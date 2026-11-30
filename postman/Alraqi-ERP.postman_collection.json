@@ -102,6 +102,11 @@
 			"key": "templateCategoryId",
 			"value": "1",
 			"type": "string"
+		},
+		{
+			"key": "announcementId",
+			"value": "1",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -3244,6 +3249,267 @@
 							]
 						},
 						"description": "§8.6 — streams the file inline, never cached. Replace 1 with a filed row id. 403 «لا تملك صلاحية الاطلاع على هذه الوثيقة.» for a salary type without the reach; 404 another employee's row or a missing file."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Announcements",
+			"description": "API_DOCUMENTATION.md §21 (2026-11-28). The system administrator or the HR manager sends a title, a text and files to everyone, the managers or a unit; recipients read them under /api/me. Set `announcementId` and `departmentId` to ids.",
+			"item": [
+				{
+					"name": "Send an announcement",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/announcements",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"announcements"
+							]
+						},
+						"description": "§21.1 — the system administrator or the HR manager (the HR unit's own manager). title ≤ 150; body ≤ 5000, plain text; audience 1 الجميع, 2 المدراء or 3 وحدة (unit_id required, and the units under it); attachments[] up to 10, each ≤ 20 MB, of pdf/jpg/jpeg/png/webp/gif/doc/docx/xls/xlsx/ppt/pptx/txt. The sender is not a recipient. 201 «تم إرسال الإعلان.»; 403 «لا يرسل الإعلانات إلا مدير النظام ومدير الموارد البشرية.»; 422 «لا يصل هذا الإعلان إلى أحد.».",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "اجتماع عام",
+									"type": "text"
+								},
+								{
+									"key": "body",
+									"value": "يعقد اجتماع عام يوم الخميس الساعة العاشرة.",
+									"type": "text"
+								},
+								{
+									"key": "audience",
+									"value": "3",
+									"type": "text"
+								},
+								{
+									"key": "unit_id",
+									"value": "{{departmentId}}",
+									"type": "text"
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "List sent announcements",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/announcements?page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"announcements"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§21.2 — newest first, each with recipients_count. The caller's own; the system administrator sees all."
+					},
+					"response": []
+				},
+				{
+					"name": "Show a sent announcement",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/announcements/{{announcementId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"announcements",
+								"{{announcementId}}"
+							]
+						},
+						"description": "§21.2 — its sender or the system administrator; another sender 403; a deleted one 410 «حُذف هذا الإعلان.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Sent announcement file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/announcements/{{announcementId}}/attachments/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"announcements",
+								"{{announcementId}}",
+								"attachments",
+								"1"
+							]
+						},
+						"description": "§21.2 — streams the file, never cached. Replace 1 with an attachment id; one of another announcement is 404."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete an announcement",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/announcements/{{announcementId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"announcements",
+								"{{announcementId}}"
+							]
+						},
+						"description": "§21.4 — its sender or the system administrator. 200 «تم حذف الإعلان.»; it leaves every list and answers 410 after. Recipients and files are kept."
+					},
+					"response": []
+				},
+				{
+					"name": "List my announcements",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/announcements?page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"announcements"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§21.3 — what the caller received, newest first, each with read_at (null while unread). Deleted ones are left out."
+					},
+					"response": []
+				},
+				{
+					"name": "Open my announcement",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/announcements/{{announcementId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"announcements",
+								"{{announcementId}}"
+							]
+						},
+						"description": "§21.3 — a recipient only; anyone else 404. The first open sets read_at. A deleted one 410 «حُذف هذا الإعلان.». The announcement.sent notification's tap opens this."
+					},
+					"response": []
+				},
+				{
+					"name": "My announcement file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/announcements/{{announcementId}}/attachments/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"announcements",
+								"{{announcementId}}",
+								"attachments",
+								"1"
+							]
+						},
+						"description": "§21.3 — a recipient only; the same 404 and 410 rules. Replace 1 with an attachment id."
 					},
 					"response": []
 				}

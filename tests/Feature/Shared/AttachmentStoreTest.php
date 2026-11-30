@@ -10,8 +10,10 @@ use App\Shared\Models\Attachment;
 use App\Shared\Services\AttachmentStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -77,6 +79,24 @@ class AttachmentStoreTest extends TestCase
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('report.pdf', (string) $response->headers->get('Content-Disposition'));
+    }
+
+    public function test_a_row_that_fails_to_save_leaves_no_file(): void
+    {
+        DB::connection()->beforeExecuting(static function (string $query): void {
+            if (preg_match('/^insert into [`"]?attachments\b/i', $query) === 1) {
+                throw new RuntimeException('The database is down.');
+            }
+        });
+
+        try {
+            $this->store();
+            $this->fail('the insert should have thrown');
+        } catch (RuntimeException $e) {
+            $this->assertSame('The database is down.', $e->getMessage());
+        }
+
+        $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
     public function test_files_can_be_deleted_by_path(): void

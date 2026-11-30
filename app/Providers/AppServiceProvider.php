@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Modules\Announcements\Models\Announcement;
+use App\Modules\Announcements\Services\AnnouncementSenders;
 use App\Modules\Approvals\Models\Approval;
 use App\Modules\Approvals\Models\ApprovalReassignment;
 use App\Modules\Approvals\Models\ApprovalStep;
@@ -219,6 +221,7 @@ class AppServiceProvider extends ServiceProvider
             'document_template_category' => DocumentTemplateCategory::class,
             'document_counter'       => DocumentCounter::class,
             'document_reference_sequence' => DocumentReferenceSequence::class,
+            'announcement'           => Announcement::class,
         ]);
 
         // Super-admin bypass: a super admin passes EVERY Gate/policy check
@@ -240,6 +243,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('documents.stamps.manage', static fn (): bool => false);
         Gate::define('documents.signatures.delete', static fn (): bool => false);
         Gate::define('documents.close', static fn (): bool => false);
+
+        // Sending an announcement (D26.1): the HR manager here, the system
+        // administrator through the bypass above. Never a permission row.
+        Gate::define('announcements.send', static fn (User $user): bool => app(AnnouncementSenders::class)->canSend($user));
 
         // The baseline limit for every API route ($middleware->throttleApi() in
         // bootstrap/app.php applies it). Keyed on the authenticated user where

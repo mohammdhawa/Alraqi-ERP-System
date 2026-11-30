@@ -11,6 +11,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * Writes and streams attachments (LEAVE_BUILD.md §5) — the selfie store's
@@ -34,16 +35,26 @@ class AttachmentStore
         $extension = strtolower($file->extension() ?: $file->getClientOriginalExtension() ?: 'bin');
         $path = $file->storeAs($directory, Str::uuid().'.'.$extension, self::DISK);
 
-        return Attachment::create([
-            'attachable_type' => $attachable->getMorphClass(),
-            'attachable_id'   => $attachable->getKey(),
-            'disk'            => self::DISK,
-            'path'            => $path,
-            'original_name'   => mb_substr($file->getClientOriginalName(), 0, 255),
-            'mime_type'       => (string) $file->getMimeType(),
-            'size'            => (int) $file->getSize(),
-            'uploaded_by'     => $by->getKey(),
-        ]);
+        // The file is written before its row: a row that fails to save takes
+        // the file with it, since the caller never learns its path.
+        try {
+            return Attachment::create([
+                'attachable_type' => $attachable->getMorphClass(),
+                'attachable_id'   => $attachable->getKey(),
+                'disk'            => self::DISK,
+                'path'            => $path,
+                'original_name'   => mb_substr($file->getClientOriginalName(), 0, 255),
+                'mime_type'       => (string) $file->getMimeType(),
+                'size'            => (int) $file->getSize(),
+                'uploaded_by'     => $by->getKey(),
+            ]);
+        } catch (Throwable $e) {
+            if (is_string($path)) {
+                $this->deleteFiles([$path]);
+            }
+
+            throw $e;
+        }
     }
 
     /**

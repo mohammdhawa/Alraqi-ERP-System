@@ -178,6 +178,9 @@ class AuditLogDetailResource extends AuditLogResource
         'document_template_category' => ['documents.view'],
         'document_counter'       => ['documents.view'],
         'document_reference_sequence' => ['documents.view'],
+        // An announcement: who sent what to whom. It has no permission of its
+        // own (the senders are a gate), so reading the trail is enough.
+        'announcement'           => ['auth.audit.view'],
     ];
 
     /**
