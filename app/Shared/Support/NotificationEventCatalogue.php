@@ -106,6 +106,11 @@ final class NotificationEventCatalogue
 
     public const DOCUMENT_REFUSED = 'document.refused';
 
+    // Announcements — to every recipient, when the system administrator or
+    // the HR manager sends one (documents design §12). Its tap opens
+    // /api/me/announcements/{id}.
+    public const ANNOUNCEMENT_SENT = 'announcement.sent';
+
     /**
      * Arabic display labels — the `type_label` a client shows verbatim (C20).
      *
@@ -141,6 +146,7 @@ final class NotificationEventCatalogue
         self::DOCUMENT_AWAITING_SIGNATURE  => 'مستند بانتظار توقيع موظف',
         self::DOCUMENT_SIGNED              => 'وقّع موظف على مستند',
         self::DOCUMENT_REFUSED             => 'رفض موظف مستنداً',
+        self::ANNOUNCEMENT_SENT            => 'إعلان',
     ];
 
     /**

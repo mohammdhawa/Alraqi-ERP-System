@@ -95,6 +95,7 @@ final class AuditTargetStub
         'document_template_category' => 'تصنيف قوالب المستندات',
         'document_counter'       => 'عدّاد سجل الصادر',
         'document_reference_sequence' => 'تسلسل مراجع المستندات',
+        'announcement'           => 'إعلان',
     ];
 
     /**

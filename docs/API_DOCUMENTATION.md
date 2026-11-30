@@ -1031,7 +1031,7 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 
 - `reference` is `null` when the notification isn't linked to a record; otherwise a `{ type, id }` pair you can use to deep‑link.
 - `type` / `body` may be `null`.
-- `type_label` (added 2026-10-10) is the Arabic name of `type`, to show verbatim. It is **`null` for a type the server does not catalogue** — show the raw `type` then, never guess. The v1 types are `leave.submitted`, `leave.approved`, `leave.rejected`, `leave.cancelled`, `leave.excuse_filed`, `leave.excuse_cancelled`, `approval.step_pending`, `approval.step_assigned`, `leave.returned_to_work`, `attendance.checkout_reminder`, `attendance.missing_checkout`, `attendance.record_rejected`, `attendance.record_unrejected`; ⚙️ since 2026-11-10 (work shifts piece 2, §19.6–§19.8) `shift.change_recorded`, `shift.change_removed`, `shift_swap.submitted`, `shift_swap.requested`, `shift_swap.approved`, `shift_swap.rejected`, `shift_swap.withdrawn`, `shift_swap.cancelled`; ⚙️ since 2026-11-22 the documents' (§20.13) `document.approved`, `document.rejected`, `document.rejected_by_manager`, `document.stamp_missing`, `document.not_completed`, and since 2026-11-26 (§20.17) `document.awaiting_signature`, `document.signed`, `document.refused`. Route a tap by the prefix (`leave.*` → the leave screen) and open the `reference`.
+- `type_label` (added 2026-10-10) is the Arabic name of `type`, to show verbatim. It is **`null` for a type the server does not catalogue** — show the raw `type` then, never guess. The v1 types are `leave.submitted`, `leave.approved`, `leave.rejected`, `leave.cancelled`, `leave.excuse_filed`, `leave.excuse_cancelled`, `approval.step_pending`, `approval.step_assigned`, `leave.returned_to_work`, `attendance.checkout_reminder`, `attendance.missing_checkout`, `attendance.record_rejected`, `attendance.record_unrejected`; ⚙️ since 2026-11-10 (work shifts piece 2, §19.6–§19.8) `shift.change_recorded`, `shift.change_removed`, `shift_swap.submitted`, `shift_swap.requested`, `shift_swap.approved`, `shift_swap.rejected`, `shift_swap.withdrawn`, `shift_swap.cancelled`; ⚙️ since 2026-11-22 the documents' (§20.13) `document.approved`, `document.rejected`, `document.rejected_by_manager`, `document.stamp_missing`, `document.not_completed`, and since 2026-11-26 (§20.17) `document.awaiting_signature`, `document.signed`, `document.refused`, and since 2026-11-28 the announcements' (§21.5) `announcement.sent`. Route a tap by the prefix (`leave.*` → the leave screen) and open the `reference`.
 - **Push.** Every notification is also pushed to each device the recipient registered (§6.5), after the action that caused it commits. The push's data payload carries `type`, `reference_type` and `reference_id` as strings. ⚙️ **Since 2026-11-21 Android gets a data-only push:** no FCM `notification`, `title` and `body` in the data, `android.priority` `high`; **the app draws it** (in its own group, under its own summary). iOS gets the same data with an APNs `alert`, which the system draws. A client that shows only a push's `notification` shows nothing on Android.
 
 **What a tap opens** (decided 2026-10-14). A notification opens **where its recipient acts on it**, chosen by `type` first and `reference` second. The server never sends a URL: each client maps the pair to its own screen. When a type has no destination, the client shows the notification's full text instead.
@@ -1050,6 +1050,7 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `document.signed`, `document.refused` (2026-11-26) | the sender (§20.17) | the document | the document | the document, in the outgoing box |
 | `document.approved`, `document.rejected`, `document.rejected_by_manager`, `document.not_completed` (§20.13) | the creator | the document | the document | the document, in the outgoing box |
 | `document.stamp_missing` (§20.13) | the system administrators | **the unit** (`department`), not a document | the full text | the full text |
+| `announcement.sent` (2026-11-28) | every recipient of an announcement (§21) | the announcement (`announcement`) | the full text | the announcement (`GET /api/me/announcements/{id}`) |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
@@ -2155,6 +2156,14 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzv| POST     | `/api/documents/{document}/refuse`           | bearer   | the recipient alone (§20.17) |
 | 18zzzw| GET      | `/api/hr/employees/{employee}/filed-documents` | bearer | `hr.employees.view` + row scope; salary types need `hr.employees.viewSalary` (§8.6) |
 | 18zzzx| GET      | `/api/hr/employees/{employee}/filed-documents/{document}/file` | bearer | the same (§8.6) |
+| 18zzzy| POST     | `/api/announcements`                         | bearer   | the system administrator or the HR manager (§21.1) |
+| 18zzzz| GET      | `/api/announcements`                         | bearer   | the same; own, or all for the administrator (§21.2) |
+| 18zzzza| GET     | `/api/announcements/{announcement}`          | bearer   | its sender or the administrator (§21.2) |
+| 18zzzzb| GET     | `/api/announcements/{announcement}/attachments/{attachment}` | bearer | the same (§21.2) |
+| 18zzzzc| DELETE  | `/api/announcements/{announcement}`          | bearer   | its sender or the administrator (§21.4) |
+| 18zzzzd| GET     | `/api/me/announcements`                      | bearer   | — (self-scoped, §21.3) |
+| 18zzzze| GET     | `/api/me/announcements/{announcement}`       | bearer   | a recipient (§21.3) |
+| 18zzzzf| GET     | `/api/me/announcements/{announcement}/attachments/{attachment}` | bearer | a recipient (§21.3) |
 | 19| GET         | `/api/auth/audit-logs`                       | bearer   | `auth.audit.view`      |
 | 20| GET         | `/api/auth/audit-logs/{auditLog}`            | bearer   | `auth.audit.view`      |
 | 21| GET         | `/api/departments`                           | bearer   | `departments.view`     |
@@ -5735,3 +5744,143 @@ The sender is the account that sent it (`created_by`).
 while a filed row points at it). The HR unit is the one whose code is
 `config('leave.hr_unit_code')`; no unit with that code means nobody can send.
 The filing types `9`–`12` are new values of the record's type (§8.6).
+
+---
+
+## 21. Announcements — الإعلانات
+
+⚙️ **New 2026-11-28** (documents piece 5, D26 of the documents round): the
+system administrator or the HR manager sends a **title, a text and files** to
+**every account, the managers, or one unit and every unit under it**. Each
+recipient is told by a notification (§6) and opens it in the app. There are no
+company-wide circular *documents*; announcements take their place.
+
+**Who.**
+
+| Action | Who |
+|---|---|
+| Send, the sent list, an announcement's page and files | the system administrator, and **the HR manager**: the manager of the HR unit itself (code `config('leave.hr_unit_code')`), while that unit is active. A manager of a unit **under** HR does not send (unlike §20.17). Anyone else: **403** «لا يرسل الإعلانات إلا مدير النظام ومدير الموارد البشرية.» |
+| The sent list's contents | each sender sees **what they sent**; the system administrator sees **every** announcement |
+| Receive, open, its files | **the recipients alone**, under `/api/me` — anyone else **404**, even the administrator and even for an id that exists |
+| Delete | its sender or the system administrator; another sender **403**. `can.delete` is `true` only for a current sender (a former HR manager sees `false`) |
+
+`announcements.send` is a gate ability (true for the HR manager, the super-admin
+bypass for the administrator), **never a permission row**: no role editor can
+grant it.
+
+**The audience** (`audience`), resolved **once, when it is sent**:
+
+| Value | Label | Who receives it |
+|---|---|---|
+| `1` | الجميع | every **active** account linked to an employee |
+| `2` | المدراء | the active account of the manager of every **active** unit (the root's manager whatever its flag); a vacant post reaches no one |
+| `3` | وحدة | the active accounts of the employees of `unit_id` **and of every unit under it**, at any depth, whatever the flag of the units in between |
+
+- **The sender is left out** of their own recipients; they see it in their sent
+  list.
+- An account with no employee (the administrator's), an inactive account and a
+  deleted employee are never reached. Employment status is not consulted.
+- **The recipients never change afterwards**: someone who joins the unit later
+  does not get it, and someone who leaves keeps it.
+- An audience that reaches nobody is refused: **422** «لا يصل هذا الإعلان إلى أحد.».
+
+### 21.1 Send
+
+```
+POST /api/announcements        multipart/form-data
+```
+
+| Field | Rule | 422 |
+|---|---|---|
+| `title` | required, ≤ 150 characters | «عنوان الإعلان مطلوب.» · «عنوان الإعلان لا يزيد على 150 حرفاً.» |
+| `body` | required, ≤ 5000 characters, **plain text** (line breaks kept; show it as text, never as HTML) | «نص الإعلان مطلوب.» · «نص الإعلان لا يزيد على 5000 حرف.» |
+| `audience` | required, `1`, `2` or `3` | «الفئة المستهدفة مطلوبة.» · «الفئة المستهدفة غير صالحة.» |
+| `unit_id` | required when `audience` is `3`, a unit that is not deleted; **refused** for `1` and `2` | «حدد الوحدة المستهدفة.» · «الوحدة المحددة غير موجودة.» · «لا تُحدد وحدة إلا لإعلان موجّه إلى وحدة.» |
+| `attachments[]` | optional, up to **10**, each ≤ **20 MB**, of `pdf, jpg, jpeg, png, webp, gif, doc, docx, xls, xlsx, ppt, pptx, txt` | «لا تزيد المرفقات على 10.» · «المرفق يجب أن يكون ملفاً أو صورة شائعة لا يتجاوز 20 ميغابايت.» (under `attachments.{i}`) |
+
+The sender check runs **before** the fields: a non-sender gets the 403, never
+field errors. **201** «تم إرسال الإعلان.» with the announcement:
+
+```json
+{
+  "id": 7,
+  "title": "اجتماع عام",
+  "body": "يعقد اجتماع عام يوم الخميس.",
+  "audience": { "value": 3, "label": "وحدة" },
+  "unit": { "id": 12, "name": "إدارة المالية" },
+  "sender": { "id": 4, "name": "…" },
+  "recipients_count": 41,
+  "created_at": "2026-11-28T09:00:00+03:00",
+  "attachments": [
+    { "id": 90, "original_name": "جدول.pdf", "mime_type": "application/pdf", "size": 52311, "is_image": false }
+  ],
+  "can": { "delete": true }
+}
+```
+
+`unit` is `null` for audiences `1` and `2`. `is_image` is `true` when the
+stored type starts with `image/`: show it as a picture, everything else as a
+file to open. One transaction writes the announcement, its recipients, its
+files and one inbox row each, 500 people to an insert; a failure anywhere
+leaves nothing (no row, no file, no notification). The pushes follow once it
+has committed.
+
+**No editing.** A sent announcement is never changed; delete it and send again.
+
+### 21.2 The sender's side
+
+```
+GET /api/announcements?page=&per_page=
+GET /api/announcements/{announcement}
+GET /api/announcements/{announcement}/attachments/{attachment}
+```
+
+The list is newest first, paginated (§1), each item as in §21.1 with its
+`recipients_count`. An announcement of another sender is **403** (the
+administrator reads all). A deleted one answers **410** «حُذف هذا الإعلان.». A
+file streams with `Cache-Control: private, no-store`; a file of another
+announcement, or a deleted file, is **404**.
+
+### 21.3 The recipient's side
+
+```
+GET /api/me/announcements?page=&per_page=
+GET /api/me/announcements/{announcement}
+GET /api/me/announcements/{announcement}/attachments/{attachment}
+```
+
+What the caller **received**, newest first, paginated; each item as in §21.1
+plus **`read_at`** — the caller's first open, or `null` while unread. Deleted
+ones are left out. **Opening one sets `read_at` the first time** and never
+changes it after. Show an unread marker while it is `null`.
+
+- Not a recipient (or no such id): **404**, the same answer either way.
+- A recipient of a deleted one: **410** «حُذف هذا الإعلان.» — a notification may
+  still point at it. `read_at` is not set.
+- A file of another announcement, or a deleted file: **404**.
+
+### 21.4 Delete
+
+```
+DELETE /api/announcements/{announcement}
+```
+
+Its sender or the system administrator: **200** «تم حذف الإعلان.». It is
+soft-deleted with `deleted_by`, leaves every list (the sender's, the
+administrator's and the recipients') and answers **410** to its recipients,
+its sender and the administrator when they open it (anyone else still gets
+**403** or **404**, §21.2–§21.3). Its recipient rows and files are kept for the audit trail. Another sender:
+**403**; a second delete: **410**.
+
+### 21.5 The notification
+
+| Type | To | Title / body | `reference` |
+|---|---|---|---|
+| `announcement.sent` «إعلان» | every recipient | the announcement's title / its text, cut to 200 characters | the announcement (`announcement`) |
+
+A tap opens `GET /api/me/announcements/{reference.id}` (§6). The audit trail
+labels the announcement «إعلان»; reading its entries needs `auth.audit.view`.
+The recipient rows are not audited one by one.
+
+**Deploy notes (piece 5).** `php artisan migrate` (two tables,
+`announcements` and `announcement_recipients`). No permission to seed.

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Announcements\Controllers\MyAnnouncementController;
 use App\Modules\Approvals\Controllers\MyApprovalsController;
 use App\Modules\Attendance\Controllers\MyAttendanceController;
 use App\Modules\Documents\Controllers\MySignatureController;
@@ -147,4 +148,19 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
     Route::post('/shift-swaps/{swap}/cancel', [MyShiftSwapController::class, 'cancel'])
         ->whereNumber('swap')
         ->name('me.shift-swaps.cancel');
+
+    // Announcements the caller received (documents design §12): only a
+    // recipient sees one, anyone else gets 404; a deleted one answers 410 to
+    // its recipients, so the bindings include it. The first open marks it read.
+    Route::get('/announcements', [MyAnnouncementController::class, 'index'])
+        ->name('me.announcements.index');
+    Route::get('/announcements/{announcement}', [MyAnnouncementController::class, 'show'])
+        ->whereNumber('announcement')
+        ->withTrashed()
+        ->name('me.announcements.show');
+    Route::get('/announcements/{announcement}/attachments/{attachment}', [MyAnnouncementController::class, 'attachment'])
+        ->whereNumber(['announcement', 'attachment'])
+        ->withTrashed()
+        ->scopeBindings()
+        ->name('me.announcements.attachment');
 });

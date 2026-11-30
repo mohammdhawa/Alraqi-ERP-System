@@ -1409,6 +1409,15 @@ as work shifts did:
   answers. Deploy: `migrate` (one column). See work order §8, 2026-11-26, and
   `API_DOCUMENTATION.md` §20.17 and §8.6. Next: piece 5,
   announcements.
+  **Piece 5 (announcements) is built too** (2026-11-28, branch
+  `announcements`, not committed): the system administrator or the HR unit's own
+  manager sends a title, a plain text and up to ten files to every account, the
+  managers, or a unit and every unit under it; the recipients are fixed at
+  sending, the sender left out, and each is told by an `announcement.sent`
+  notification. Recipients read theirs under `/api/me/announcements` (anyone
+  else 404; deleted 410); the sender or the administrator deletes. Deploy:
+  `migrate` (two tables). See work order §8, 2026-11-28, and
+  `API_DOCUMENTATION.md` §21. Next: piece 6, the dashboard's screens.
 - **Employee performance evaluation** (تقييم الأداء). In neither system; it is
   what sets `employees.distinction_grade` (§11 question 3), and payroll reads
   it (`EMPLOYEE_APP_REQUIREMENTS.md` §5.1). The owner will describe how it

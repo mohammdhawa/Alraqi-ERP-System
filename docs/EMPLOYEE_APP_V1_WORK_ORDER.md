@@ -2711,3 +2711,77 @@ No new package, no seeder.
 Documented in `API_DOCUMENTATION.md` §20.17 (and §20.5–§20.13, §6 and §8.6 where
 they touch it), and in the Postman collection's folder "Documents - to
 employees". **Next:** piece 5, announcements (documents design §17).
+
+### 2026-11-28 — documents piece 5 (announcements) built
+
+Piece 5 of the documents module is built on branch `announcements` (spec
+`docs/superpowers/specs/2026-11-22-documents-design.md` §12, plan
+`docs/superpowers/plans/2026-11-28-announcements.md`; **nothing committed**,
+the owner's rule). It is D26: the system administrator or the HR manager sends a
+title, a text and files to a chosen audience, and each recipient is told by a
+notification. A new module, `app/Modules/Announcements`, with two tables. The
+decisions as built:
+
+- **Who sends.** The system administrator, and the manager of the **HR unit
+  itself** while that unit is active. A gate ability, `announcements.send`,
+  never a permission row.
+- **The audience**, resolved **once, when sent**: every active account linked
+  to an employee; or the managers of active units (the root's whatever its
+  flag); or one unit **and every unit under it**, whatever the flag of the
+  units in between. Only active accounts of non-deleted employees; the sender
+  is left out. An audience of nobody is refused. Someone who joins later does
+  not get it.
+- **What it carries.** A title (≤ 150), a plain text (≤ 5000), up to ten files
+  of any common type (≤ 20 MB each); a file whose type starts with `image/` is
+  shown as a picture.
+- **Delivery.** One transaction writes the announcement, its recipient rows (in
+  bulk, 500 at a time, the same few queries for 30 accounts or 300), its files
+  and one inbox row each (`announcement.sent` «إعلان», the text cut to 200
+  characters). A failure anywhere leaves no row, no file and no notification;
+  the pushes follow the commit.
+- **Reading.** A recipient lists and opens what they received under
+  `/api/me/announcements`; the first open sets `read_at`. Anyone else gets
+  **404**, even the administrator. A sender lists what they sent with its
+  recipient count; the administrator sees every announcement.
+- **Deleting.** The sender or the administrator soft-deletes it, with
+  `deleted_by`. It leaves every list and answers **410** «حُذف هذا الإعلان.»
+  to whoever opens it, a notification's tap included. Recipient rows and files
+  are kept. No editing.
+- **The approvals, leave, scheduling and documents modules are unchanged**, and
+  so is `NotificationService`; every earlier test passes unchanged.
+
+**Calls made in the plan, for the owner to check:**
+
+1. "The HR manager" is the HR unit's own manager, not the managers of HR's
+   sections: D26.1 says "the HR manager", where D29 (sending documents) said
+   every manager inside HR.
+2. The sender is not among their own recipients; they see it in their sent list.
+3. Recipient rows are written in bulk, not audited one by one; the announcement
+   itself is audited.
+4. "Managers" means the managers of active units, as documents count managers.
+   A vacant post reaches no one.
+5. Files of any common type, up to 10, each ≤ 20 MB.
+6. The text is plain text; formatting would need piece 3's editor and sanitiser.
+7. The administrator sees every announcement in the sent list, so they can find
+   one to delete.
+
+**Rulings made while building:** the sender's 403 is raised by the request and
+the controller in its own words, not by a `can:` middleware (whose refusal is
+the generic one); two messages the plan did not word, «حدد الوحدة المستهدفة.»
+(a unit audience without a unit) and «لا تُحدد وحدة إلا لإعلان موجّه إلى
+وحدة.» (a unit with another audience); a deleted announcement answers 410 on
+the sender's side too; the sender's name is their employee's, or the account's
+email for the administrator. After the final review: a deleted sender's
+account no longer breaks the lists; the notifications go 500 to an insert, like
+the recipient rows, so a company-wide audience stays under MySQL's placeholder
+limit; the audience is read inside the sending transaction; `can.delete` is
+offered only to a current sender; a deleted file is 404. **One shared change:**
+`AttachmentStore::store()` now deletes the file it wrote when the attachment's
+row fails to save (documents and leave benefit too; their tests are
+unchanged).
+
+**Deploy:** `php artisan migrate` (two tables). No new package, no seeder, no
+permission.
+
+Documented in `API_DOCUMENTATION.md` §21 (and §6, §10), and in the Postman
+collection's folder "Announcements". **Next: piece 6, the dashboard's screens.**
