@@ -261,7 +261,29 @@ class EmployeeService
             $this->applySearch($query, (string) $filters['search']);
         }
 
+        if (array_key_exists('has_account', $filters) && $filters['has_account'] !== null) {
+            $this->applyHasAccount($query, filter_var($filters['has_account'], FILTER_VALIDATE_BOOLEAN));
+        }
+
         return $this->applySort($query, $sort);
+    }
+
+    /**
+     * Whether the employee can sign in: an active user account linked to them.
+     * The pickers for a document's recipient and a reassigned approver ask for
+     * it, since the server refuses anyone who cannot act.
+     *
+     * @param  Builder<Employee>  $query
+     */
+    private function applyHasAccount(Builder $query, bool $has): void
+    {
+        $active = static fn ($sub) => $sub
+            ->selectRaw('1')
+            ->from((new User)->getTable())
+            ->whereColumn('users.employee_id', 'employees.id')
+            ->where('users.is_active', true);
+
+        $has ? $query->whereExists($active) : $query->whereNotExists($active);
     }
 
     /**

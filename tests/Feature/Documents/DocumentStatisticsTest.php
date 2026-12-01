@@ -35,6 +35,11 @@ class DocumentStatisticsTest extends TestCase
     {
         parent::setUp();
 
+        // The documents are made at the same "now" the summary is asked for:
+        // otherwise a run on another month (first seen 2026-12-01) creates
+        // them outside the twelve months the test reads.
+        $this->travelTo($this->now());
+
         Storage::fake('local');
 
         $root = Department::create(['name' => 'الإدارة العامة', 'level' => 1]);

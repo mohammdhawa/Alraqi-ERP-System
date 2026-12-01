@@ -1453,6 +1453,7 @@ carries **that** permission decides which employees it reaches.
 | `job_title_id` | int | must exist and not be deleted |
 | `activity_type` | int | 1–5. ⚙️ **Gated by `hr.employees.viewSalary` (2026-09-26)** — it is a pay input, and a filter reads it. Without the permission: **422** on `activity_type` (`لا تملك صلاحية التصفية حسب حقول الرواتب ومعاييرها.`). With it over some units only: the rows are limited to those units, as with every other scoped read (see Row scope below) |
 | `search` | string | matches any name part or `employee_number` |
+| `has_account` | boolean | ⚙️ *2026-12-01:* `1` only employees with an **active** user account (who can sign in); `0` only those without one (none, or disabled). Used by the dashboard's pickers for a document's recipient and a reassigned approver, since the server refuses anyone who cannot act. Any other value → 422 «قيمة تصفية الحساب غير صحيحة.» |
 | `sort` | string | `employee_number`, `first_name`, `last_name`, `hire_date`, `created_at`; prefix `-` for descending |
 
 ⚠️ An unknown `sort` or an invalid filter is a **422**, not a silent fallback —

@@ -54,6 +54,8 @@ class EmployeeIndexRequest extends FormRequest
             'job_title_id'  => ['sometimes', 'integer',
                 Rule::exists('job_titles', 'id')->whereNull('deleted_at')],
             'search'        => ['sometimes', 'string', 'max:255'],
+            // 1: only employees with an active user account; 0: only those without.
+            'has_account'   => ['sometimes', 'boolean'],
             'sort'          => ['sometimes', 'string', Rule::in($this->sortKeys())],
         ]);
     }
@@ -115,6 +117,7 @@ class EmployeeIndexRequest extends FormRequest
             'department_id.exists' => 'الوحدة التنظيمية المحددة غير موجودة أو تم حذفها.',
             'job_title_id.exists'  => 'المسمى الوظيفي المحدد غير موجود أو تم حذفه.',
             'sort.in'              => 'حقل الترتيب المحدد غير مدعوم.',
+            'has_account.boolean'  => 'قيمة تصفية الحساب غير صحيحة.',
             ...$this->gatedFilterMessages(),
         ];
     }
