@@ -73,11 +73,14 @@ final class DocumentDecisions
 
         $stamp = $this->stamps->current($unit) ?? $this->refuseForMissingStamp($signer, $unit);
 
-        $signature = $this->signatures->current($signer) ?? throw new SignatureRequiredException;
-
+        // The password before the pad (owner's ruling, 2026-12-01): a 428 sends
+        // the caller to draw a permanent signature, so only the account's owner
+        // may reach it.
         if ($by === Confirmation::Password && ! Hash::check((string) $password, (string) $actor->password)) {
             throw new DocumentDecisionException('كلمة المرور غير صحيحة.');
         }
+
+        $signature = $this->signatures->current($signer) ?? throw new SignatureRequiredException;
 
         DB::transaction(function () use ($document, $actor, $decision, $note, $by, $step, $signer, $unit, $stamp, $signature): void {
             $approval = $this->gate->through(

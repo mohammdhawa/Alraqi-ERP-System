@@ -320,15 +320,22 @@ class AnswerDocumentTest extends TestCase
             ->assertStatus(428)
             ->assertJsonPath('message', self::NO_SIGNATURE);
 
-        // The signature is asked before the password is read.
+        // The password is read before the pad is asked for (owner's ruling,
+        // 2026-12-01): otherwise anyone at an open session is sent to the pad
+        // and stores a permanent signature without knowing the password.
         $this->sign($document, body: ['confirmed_by' => Confirmation::Password->value, 'password' => 'not-the-password'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'كلمة المرور غير صحيحة.');
+
+        $this->sign($document, body: ['confirmed_by' => Confirmation::Password->value, 'password' => 'password'])
             ->assertStatus(428);
 
         $this->assertUnanswered($document);
 
         $this->as('e')->post('/api/me/signature', [
-            'signature' => UploadedFile::fake()->image('signature.png', 600, 200),
-            'drawn_on'  => SignatureSource::App->value,
+            'signature'    => UploadedFile::fake()->image('signature.png', 600, 200),
+            'drawn_on'     => SignatureSource::App->value,
+            'confirmed_by' => Confirmation::Biometric->value,
         ], ['Accept' => 'application/json'])->assertCreated();
 
         $this->sign($document)->assertOk();

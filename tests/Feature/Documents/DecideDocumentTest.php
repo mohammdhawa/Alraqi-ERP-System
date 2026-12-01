@@ -344,6 +344,26 @@ class DecideDocumentTest extends TestCase
         $this->assertSame(0, DocumentMark::query()->count());
     }
 
+    /**
+     * Owner's ruling, 2026-12-01: the password is read before the pad is
+     * asked for, so nobody at an open session reaches the pad without it.
+     */
+    public function test_a_wrong_password_is_refused_before_the_pad(): void
+    {
+        $this->send();
+        app(Signatures::class)->delete($this->people['a1'], $this->accounts['gm'], 'توقيع غير واضح');
+
+        $this->decide('a1', 'approve', ['confirmed_by' => Confirmation::Password->value, 'password' => 'not-the-password'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'كلمة المرور غير صحيحة.');
+
+        $this->decide('a1', 'approve', ['confirmed_by' => Confirmation::Password->value, 'password' => 'password'])
+            ->assertStatus(428);
+
+        $this->assertSame(StepStatus::Pending, $this->stepOf('a1')->status);
+        $this->assertSame(0, DocumentMark::query()->count());
+    }
+
     public function test_a_missing_stamp_holds_the_approval(): void
     {
         $admin = $this->admin();

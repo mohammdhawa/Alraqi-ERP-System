@@ -76,9 +76,57 @@ class SignatureTest extends TestCase
         return new UploadedFile($path, 'big.png', 'image/png', null, true);
     }
 
-    private function draw(?UploadedFile $file, int $drawnOn = 1): TestResponse
+    /**
+     * @param  array<string, mixed>|null  $confirmation  null sends none
+     */
+    private function draw(?UploadedFile $file, int $drawnOn = 1, ?array $confirmation = ['confirmed_by' => 1]): TestResponse
     {
-        return $this->post('/api/me/signature', array_filter(['signature' => $file, 'drawn_on' => $drawnOn]), ['Accept' => 'application/json']);
+        return $this->post(
+            '/api/me/signature',
+            array_filter(['signature' => $file, 'drawn_on' => $drawnOn, ...($confirmation ?? [])]),
+            ['Accept' => 'application/json'],
+        );
+    }
+
+    /**
+     * Owner's ruling, 2026-12-01: storing a signature confirms who is drawing
+     * it, as signing does, so nobody at an unattended session stores one.
+     */
+    public function test_drawing_needs_the_callers_confirmation(): void
+    {
+        $this->asOwner();
+
+        $this->draw($this->png(), confirmation: null)
+            ->assertStatus(422)
+            ->assertJsonPath('errors.confirmed_by.0', 'تأكيد الهوية مطلوب.');
+
+        $this->draw($this->png(), 2, ['confirmed_by' => 2])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.password.0', 'كلمة المرور مطلوبة للتأكيد.');
+
+        $this->assertSame(0, EmployeeSignature::count());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_a_wrong_password_stores_nothing(): void
+    {
+        $this->asOwner();
+
+        $this->draw($this->png(), 2, ['confirmed_by' => 2, 'password' => 'not-the-password'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'كلمة المرور غير صحيحة.');
+
+        $this->assertSame(0, EmployeeSignature::count());
+        $this->assertSame([], Storage::disk('local')->allFiles(), 'the refused drawing leaves no file');
+    }
+
+    public function test_the_right_password_stores_the_signature(): void
+    {
+        $this->asOwner();
+
+        $this->draw($this->png(), 2, ['confirmed_by' => 2, 'password' => 'password'])->assertCreated();
+
+        $this->assertSame(1, EmployeeSignature::count());
     }
 
     private function deleteAs(string $reason = 'توقيع غير صالح'): TestResponse

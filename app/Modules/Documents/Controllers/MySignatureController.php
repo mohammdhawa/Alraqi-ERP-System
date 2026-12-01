@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Documents\Controllers;
 
+use App\Modules\Documents\Enums\Confirmation;
+use App\Modules\Documents\Exceptions\DocumentDecisionException;
 use App\Modules\Documents\Exceptions\NoSignatureException;
 use App\Modules\Documents\Requests\MySignatureRequest;
 use App\Modules\Documents\Services\Signatures;
@@ -12,6 +14,7 @@ use App\Shared\Traits\ApiRespond;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -32,8 +35,16 @@ class MySignatureController extends Controller
      */
     public function store(MySignatureRequest $request): JsonResponse
     {
+        $employee = $this->self->of($request->user());
+
+        // Confirmed as signing is: a wrong password stores nothing.
+        if ($request->confirmation() === Confirmation::Password
+            && ! Hash::check((string) $request->password(), (string) $request->user()->password)) {
+            throw new DocumentDecisionException('كلمة المرور غير صحيحة.');
+        }
+
         $signature = $this->signatures->draw(
-            $this->self->of($request->user()),
+            $employee,
             $request->file('signature'),
             $request->source(),
             $request->user(),
