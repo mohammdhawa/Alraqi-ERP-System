@@ -1049,8 +1049,8 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `document.awaiting_signature` (2026-11-26) | the employee a document was sent to (§20.17) | the document | the document | the document, in the `mine` box, with its sign and refuse buttons |
 | `document.signed`, `document.refused` (2026-11-26) | the sender (§20.17) | the document | the document | the document, in the outgoing box |
 | `document.approved`, `document.rejected`, `document.rejected_by_manager`, `document.not_completed` (§20.13) | the creator | the document | the document | the document, in the outgoing box |
-| `document.stamp_missing` (§20.13) | the system administrators | **the unit** (`department`), not a document | the full text | the full text |
-| `announcement.sent` (2026-11-28) | every recipient of an announcement (§21) | the announcement (`announcement`) | the full text | the announcement (`GET /api/me/announcements/{id}`) |
+| `document.stamp_missing` (§20.13) | the system administrators | **the unit** (`department`), not a document | ⚙️ 2026-11-30 the units' stamps, filtered to those without one (§20.3) | the full text |
+| `announcement.sent` (2026-11-28) | every recipient of an announcement (§21) | the announcement (`announcement`) | ⚙️ 2026-11-30 the announcement, under «إعلاناتي» (`GET /api/me/announcements/{id}`) | the announcement (`GET /api/me/announcements/{id}`) |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
@@ -2164,6 +2164,9 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzzd| GET     | `/api/me/announcements`                      | bearer   | — (self-scoped, §21.3) |
 | 18zzzze| GET     | `/api/me/announcements/{announcement}`       | bearer   | a recipient (§21.3) |
 | 18zzzzf| GET     | `/api/me/announcements/{announcement}/attachments/{attachment}` | bearer | a recipient (§21.3) |
+| 18zzzzg| GET     | `/api/me/documents-abilities`                | bearer   | — (self-scoped, §20.18) |
+| 18zzzzh| GET     | `/api/documents/approvers`                   | bearer   | a unit's manager (§20.18) |
+| 18zzzzi| GET     | `/api/documents/statistics`                  | bearer   | `documents.view` (§20.18) |
 | 19| GET         | `/api/auth/audit-logs`                       | bearer   | `auth.audit.view`      |
 | 20| GET         | `/api/auth/audit-logs/{auditLog}`            | bearer   | `auth.audit.view`      |
 | 21| GET         | `/api/departments`                           | bearer   | `departments.view`     |
@@ -4889,6 +4892,18 @@ GET /api/documents?box=incoming|outgoing|mine|all&status=&search=&page=&per_page
 | `status` | optional, `1`–`7` (§20.5; `4`–`6` are a document to an employee's, §20.17); `7` lists the documents closed «لم يُستكمل» |
 | `search` | optional, ≤ 200 — in the title or the reference (§20.16); all digits also match the وارد number (`import_number`) or the صادر number (`export_number`) exactly |
 
+⚙️ **2026-11-30** (piece 6) — the «جميع المستندات» filters of the design's
+§7.7, accepted on **every** box and meant for `all`. An unknown id narrows the
+list to nobody; it is not a 422.
+
+| Query | Rules | 422 |
+|---|---|---|
+| `kind` | `1` between managers · `2` to an employee | «نوع المستند غير صالح.» |
+| `unit_id` | integer ≥ 1 — the **creator's unit** is that unit or any unit under it, at any depth | «الوحدة المختارة غير صالحة.» |
+| `creator_id` | integer ≥ 1, an employee | «المنشئ المختار غير صالح.» |
+| `template_id` | integer ≥ 1, the template it was made from | «القالب المختار غير صالح.» |
+| `created_from`, `created_to` | `YYYY-MM-DD`, **Damascus days, both included**; either alone is fine | «تاريخ البداية غير صالح.» · «تاريخ النهاية غير صالح.» · «تاريخ النهاية يجب أن يكون بعد تاريخ البداية أو مساوياً له.» |
+
 Paginated like every list (newest first within each group), each row a
 `<document §20.8>`. A deleted document is never listed.
 
@@ -4973,6 +4988,12 @@ for the creator (or the system administrator) while the document is pending
 and nobody has decided; a closed document (status `7`) is never deletable.
 `closed_reason` is the administrator's reason once the document is closed
 (§20.14), else `null`.
+
+⚙️ **2026-11-30** (piece 6) — **`approval_id`**: the id of the document's
+approval, which §15.5's reassign takes
+(`PATCH /api/approvals/{approval_id}/steps/{step}/assignee`, the system
+administrator's alone for a document, §20.13). `null` for a document to an
+employee, which has no approval (§20.17).
 
 `GET …/file` streams the **printed copy** (the original plus the cards) once a
 decision has made one, else the original; `Content-Type: application/pdf`,
@@ -5744,6 +5765,89 @@ The sender is the account that sent it (`created_by`).
 while a filed row points at it). The HR unit is the one whose code is
 `config('leave.hr_unit_code')`; no unit with that code means nobody can send.
 The filing types `9`–`12` are new values of the record's type (§8.6).
+
+### 20.18 The dashboard's support
+
+⚙️ **New 2026-11-30** (documents piece 6, the dashboard's screens; approved by
+the owner the same day). Three reads that let a client draw only the screens and
+buttons that work. **They decide nothing**: every endpoint above still checks
+for itself, with the same rules.
+
+#### The caller's abilities
+
+```
+GET /api/me/documents-abilities
+```
+
+Self-scoped, any signed-in account, always **200**:
+
+```json
+{ "data": {
+    "creates_documents": true,
+    "unit": { "id": 3, "name": "قسم الحسابات" },
+    "register": { "id": 2, "name": "إدارة المالية" },
+    "reads_register": false,
+    "sends_to_employees": false,
+    "sends_announcements": false,
+    "is_system_admin": false } }
+```
+
+| Field | Means |
+|---|---|
+| `creates_documents` | the caller manages an active unit (§20.5): creating (§20.6), `numbers/next` and the approvers list answer |
+| `unit` | that unit, else `null` |
+| `register` | the unit's صادر register (§20.16: the unit itself at إدارة level or above, else its إدارة), else `null` |
+| `reads_register` | the caller is the register's own manager, so `GET /api/documents/registers/{register.id}` answers (§20.16). `documents.view` reads every register whatever this says |
+| `sends_to_employees` | the manager of HR or a unit under it (§20.17) |
+| `sends_announcements` | the system administrator or the HR unit's own manager (§21) |
+| `is_system_admin` | the system administrator: stamps (§20.3), deleting a signature (§20.2), the attention list, closing and reassigning a document's step (§20.14) |
+
+An account with no employee has `unit` and `register` `null` and the three
+employee abilities `false`.
+
+#### The approvers list
+
+```
+GET /api/documents/approvers?search=&page=&per_page=
+```
+
+Whom the caller may name in `approvers[]` (§20.6), exactly the people sending
+accepts: the manager of a live, **active** unit (§20.5), **على رأس عمله**, with
+an **active account**, neither the caller nor المدير العام (he is added last by
+the server). Ordered by first name, paginated like every list (`per_page` up to
+100). `search` (≤ 200) matches a part of the name or the employee number.
+
+```json
+{ "id": 9, "full_name": "…", "employee_number": "582974609", "unit": { "id": 4, "name": "إدارة المالية" } }
+```
+
+**403** «لا يُنشئ المستندات إلا مدير وحدة تنظيمية.» (the caller manages no
+active unit) · «لا يوجد موظف مرتبط بهذا الحساب.» (an account with no
+employee). **422** «نص البحث لا يزيد على 200 حرف.»
+
+#### The statistics
+
+```
+GET /api/documents/statistics
+```
+
+`documents.view`, as the list of every document: anyone else **403** «لا تملك
+صلاحية عرض جميع المستندات.». Over every live document (a deleted one counts
+nowhere), both kinds:
+
+```json
+{ "data": {
+    "total": 80,
+    "by_status": [ { "value": 1, "label": "قيد الاعتماد", "count": 12 } ],
+    "by_month": [ { "month": "2026-11", "created": 9 } ],
+    "latest": [ <document §20.8> ] } }
+```
+
+- `by_status` — all seven statuses (§20.5, §20.17), in value order, zeros
+  included; their counts add up to `total`.
+- `by_month` — the documents **created** in each of the last **12** months of
+  Damascus time, oldest first, the current month last, empty months `0`.
+- `latest` — the **10** newest documents.
 
 ---
 

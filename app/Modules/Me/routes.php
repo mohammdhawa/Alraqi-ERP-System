@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Announcements\Controllers\MyAnnouncementController;
 use App\Modules\Approvals\Controllers\MyApprovalsController;
 use App\Modules\Attendance\Controllers\MyAttendanceController;
+use App\Modules\Documents\Controllers\DocumentAbilitiesController;
 use App\Modules\Documents\Controllers\MySignatureController;
 use App\Modules\Leave\Controllers\LeaveBalanceController;
 use App\Modules\Leave\Controllers\MyLeaveController;
@@ -62,6 +63,11 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
 
     Route::get('/signature', [MySignatureController::class, 'show'])
         ->name('me.signature.show');
+
+    // What the documents screens may offer the caller (API doc §20.18): a
+    // hint for the client's menus, never the check itself.
+    Route::get('/documents-abilities', DocumentAbilitiesController::class)
+        ->name('me.documents-abilities');
 
     // The home screen (§4.8, requirements §6.2): one object of cards, each
     // null until its module can answer — today only salary (Stage 4).

@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Modules\Documents\Controllers\ApproverController;
 use App\Modules\Documents\Controllers\DocumentCommentController;
 use App\Modules\Documents\Controllers\DocumentController;
+use App\Modules\Documents\Controllers\DocumentStatisticsController;
 use App\Modules\Documents\Controllers\DocumentTemplateController;
 use App\Modules\Documents\Controllers\ExportRegisterController;
 use App\Modules\Documents\Controllers\LetterheadController;
@@ -46,6 +48,14 @@ Route::middleware(['auth:sanctum', 'audit'])
         Route::get('/attention', [DocumentController::class, 'attention'])
             ->middleware('can:documents.close')
             ->name('attention');
+
+        // المعتمدون المتاحون — whom a unit's manager may name as approvers
+        // (API doc §20.18); sending checks again.
+        Route::get('/approvers', [ApproverController::class, 'index'])->name('approvers.index');
+
+        // الإحصاءات — `documents.view` (the controller checks it, so the
+        // refusal has the all-box's own words).
+        Route::get('/statistics', DocumentStatisticsController::class)->name('statistics');
 
         // رقم الصادر التالي — a unit's manager, for their own إدارة's register.
         Route::get('/numbers/next', [ExportRegisterController::class, 'next'])->name('numbers.next');

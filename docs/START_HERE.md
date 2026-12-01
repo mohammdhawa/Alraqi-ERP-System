@@ -1418,6 +1418,15 @@ as work shifts did:
   else 404; deleted 410); the sender or the administrator deletes. Deploy:
   `migrate` (two tables). See work order §8, 2026-11-28, and
   `API_DOCUMENTATION.md` §21. Next: piece 6, the dashboard's screens.
+  **Piece 6 (the dashboard's screens) is built too** (2026-11-30, branches
+  `documents-dashboard-api` here and `documents-dashboard` in `erp-dashboard`,
+  not committed): every documents and announcements screen of the design's
+  §15.2, the page editor included (TipTap). The backend gained four reads and
+  the «جميع المستندات» filters, all additive: `GET /api/me/documents-abilities`,
+  `GET /api/documents/approvers`, `GET /api/documents/statistics`, and
+  `approval_id` on a document (§20.7, §20.8, §20.18). Deploy: backend nothing
+  new; dashboard `npm install`. See work order §8, 2026-11-30. Next: piece 7,
+  the app's screens.
 - **Employee performance evaluation** (تقييم الأداء). In neither system; it is
   what sets `employees.distinction_grade` (§11 question 3), and payroll reads
   it (`EMPLOYEE_APP_REQUIREMENTS.md` §5.1). The owner will describe how it
