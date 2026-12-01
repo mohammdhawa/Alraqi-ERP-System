@@ -172,6 +172,7 @@ moved past. This table says which one to trust for what.
 | **`GAP3_SCOPED_AUTHORIZATION_WORK_ORDER.md`** | **The build plan for row-level authorization** — the four pieces, the traps, and what is out of the first slice | Written 2026-09-24 as a handoff. The decisions it implements are §9 (14, 18, 19); this file is the *how* |
 | `phase1-completion-report.md` | Why Phase 1 is shaped the way it is; the decision index in §5 | Written before Phase 1.5; its "what comes next" (§7) is superseded |
 | `API_DOCUMENTATION.md` | The API contract, for frontend work | — |
+| ⚙️ **`TECHNICAL_DEBT.md`** | **The known shortcomings deliberately left for later**, each with where it is, what a person meets and its fix; owner checks marked | Started 2026-12-01 with the documents findings. Add an entry when a review defers one; remove it in the fix. Replaces `AI_AGENT_BASE_PROMPT.md`'s stale section |
 | `PROJECT_ARCHITECTURE_REPORT.md` | Deep architecture reference; code docblocks cite its §16 | Long; several numbering schemes coexist across docs |
 | `SYSTEM_ARCHITECTURE_GUIDE.md` | Architecture walkthrough | Overlaps the report above. ⚙️ A snapshot of 2026-07-19, except §5.1–§5.2 on tokens, corrected 2026-11-04 |
 | `al-raqi-erp-design.md` | The original nine-module vision, in Arabic | **Phases 2 and 3 are superseded**; keep it for the later modules |
@@ -1425,8 +1426,12 @@ as work shifts did:
   the «جميع المستندات» filters, all additive: `GET /api/me/documents-abilities`,
   `GET /api/documents/approvers`, `GET /api/documents/statistics`, and
   `approval_id` on a document (§20.7, §20.8, §20.18). Deploy: backend nothing
-  new; dashboard `npm install`. See work order §8, 2026-11-30. Next: piece 7,
-  the app's screens.
+  new; dashboard `npm install`. See work order §8, 2026-11-30. ⚙️ *2026-12-01:*
+  merged after the browser walk and two reviews; deploy runs `PermissionSeeder`.
+  **The app's `POST /api/me/signature` must send `confirmed_by`** (and the
+  password before a 428 is now checked first): work order §8, 2026-12-01, and
+  `API_DOCUMENTATION.md` §20.1. Deferred findings: `TECHNICAL_DEBT.md`. Next:
+  piece 7, the app's screens.
 - **Employee performance evaluation** (تقييم الأداء). In neither system; it is
   what sets `employees.distinction_grade` (§11 question 3), and payroll reads
   it (`EMPLOYEE_APP_REQUIREMENTS.md` §5.1). The owner will describe how it
