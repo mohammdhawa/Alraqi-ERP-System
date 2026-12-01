@@ -53,12 +53,14 @@ class ApproverController extends Controller
             ->whereNotIn('id', $excluded)
             ->where('status', EmployeeStatus::Active->value)
             // The engine refuses an approver who cannot sign in
-            // (`ApproverResolver::ensureCanAct`), so neither is listed.
+            // (`ApproverResolver::ensureCanAct`), so neither is listed. A raw
+            // subquery skips the model's soft-delete scope: `deleted_at` by hand.
             ->whereExists(static fn ($query) => $query
                 ->selectRaw('1')
                 ->from((new User)->getTable())
                 ->whereColumn('users.employee_id', 'employees.id')
-                ->where('users.is_active', true))
+                ->where('users.is_active', true)
+                ->whereNull('users.deleted_at'))
             ->matchingPeople(['search' => $request->search()])
             ->orderBy('first_name')
             ->orderBy('id')

@@ -70,6 +70,20 @@ class EmployeeHasAccountFilterTest extends TestCase
         $this->assertSame($expected, $this->idsFor('has_account=0'));
     }
 
+    /**
+     * A deleted account cannot sign in, even while `is_active` is still set
+     * (the final review, 2026-12-01: the raw subquery ignored `deleted_at`).
+     */
+    public function test_a_deleted_account_counts_as_none(): void
+    {
+        $deleted = Employee::factory()->create(['department_id' => $this->people['active']->department_id]);
+        User::factory()->create(['employee_id' => $deleted->id, 'is_active' => true])->delete();
+        $this->people['deleted'] = $deleted;
+
+        $this->assertSame([$this->people['active']->id], $this->idsFor('has_account=1'));
+        $this->assertContains($deleted->id, $this->idsFor('has_account=0'));
+    }
+
     public function test_no_filter_lists_everyone(): void
     {
         $this->assertCount(3, $this->idsFor('page=1'));
