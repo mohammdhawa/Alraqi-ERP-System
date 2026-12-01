@@ -1591,7 +1591,7 @@
 								"signature"
 							]
 						},
-						"description": "§20.1 — a PNG up to 512 KB, drawn once; drawn_on 1 app, 2 dashboard. 409 when one exists.",
+						"description": "§20.1 — a PNG up to 512 KB, drawn once; drawn_on 1 app, 2 dashboard. 409 when one exists. Confirms the caller (2026-12-01): confirmed_by 1 biometric or 2 password (then password); a wrong password stores nothing.",
 						"body": {
 							"mode": "formdata",
 							"formdata": [
@@ -1603,6 +1603,16 @@
 								{
 									"key": "drawn_on",
 									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "confirmed_by",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "password",
+									"value": "{{password}}",
 									"type": "text"
 								}
 							]

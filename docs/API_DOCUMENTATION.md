@@ -4644,9 +4644,17 @@ points at the exact version it printed.
 ### 20.1 My signature
 
 ```
-POST /api/me/signature        multipart: signature (file), drawn_on
+POST /api/me/signature        multipart: signature (file), drawn_on, confirmed_by, password
 GET  /api/me/signature
 ```
+
+⚙️ *2026-12-01 (owner's ruling):* storing a signature **confirms the caller**,
+as signing does: `confirmed_by` (`1` biometric, `2` password) is required, and
+`password` too when it is `2`. A wrong password is **422**
+«كلمة المرور غير صحيحة.» and **nothing is stored**. A signature is permanent, so
+nobody at an unattended signed-in session may store one for its owner. **The
+app's call must send `confirmed_by`** (a call without it is now a 422
+«تأكيد الهوية مطلوب.»).
 
 The pad's drawing, **drawn once**: the first time the employee signs (D14), or
 a manager approves (D24). Its owner **cannot delete, replace or redraw it**
@@ -4657,7 +4665,8 @@ a manager approves (D24). Its owner **cannot delete, replace or redraw it**
 - `201` `تم حفظ توقيعك.` with `{ "drawn_at": "…+03:00" }`.
 - `409` `لديك توقيع محفوظ، ولا يمكن تغييره. لحذفه راجع مدير النظام.`
 - `422` `التوقيع يجب أن يكون صورة PNG لا يتجاوز حجمها 512 كيلوبايت.` ·
-  `التوقيع مطلوب.` · `مكان رسم التوقيع غير صالح.`
+  `التوقيع مطلوب.` · `مكان رسم التوقيع غير صالح.` · `تأكيد الهوية مطلوب.` ·
+  `كلمة المرور مطلوبة للتأكيد.` · `كلمة المرور غير صحيحة.`
 - `403` `لا يوجد موظف مرتبط بهذا الحساب.` — an account with no employee.
 - `GET` streams the owner's own PNG, or `404` `لا يوجد توقيع محفوظ.`
 
@@ -5023,8 +5032,9 @@ in this order**, so each refusal makes sense:
 1. it is the caller's turn;
 2. the caller manages a unit now;
 3. that unit has a current stamp (§20.3);
-4. the caller has a current signature (§20.1);
-5. the confirmation.
+4. the confirmation — ⚙️ *2026-12-01:* the password is now read **before** the
+   signature, so a 428 (and the pad) is reached only with the right password;
+5. the caller has a current signature (§20.1).
 
 Then, in one transaction: the engine records the decision, a card is added
 (stamp, signature, name, unit, note cut to 120 characters, date) and the
@@ -5678,14 +5688,15 @@ the body is read; the system administrator passes it) → the body is validated
 (**422**: `confirmed_by` is required, and `password` too when it is `2`, **on
 the first try as well as the resend**) → the service refuses a caller who is
 not the recipient (**403**, the administrator's case) → the document still
-awaits the signature (**422**) → the caller has drawn a signature (**428**) →
-the password's match (**422**).
+awaits the signature (**422**) → the password's match (**422**) → the caller
+has drawn a signature (**428**). ⚙️ *2026-12-01 (owner's ruling):* the password
+is read **before** the signature, so only the account's owner reaches the pad.
 
 **The flow when there is no signature yet — 428.** A recipient with **no drawn
 signature** gets **428** «لم ترسم توقيعك بعد. ارسمه ثم أعد المحاولة.» and
-**nothing is recorded** (it is answered before the password is read). The
-client opens the pad, `POST /api/me/signature` (§20.1), then **sends the same
-sign request again**.
+**nothing is recorded** (it is answered after the password is checked). The
+client opens the pad, `POST /api/me/signature` (§20.1, with the same
+confirmation), then **sends the same sign request again**.
 
 Then, in one transaction (the document's row locked first, and its status read
 again): one **signature block** is added — a frame of the cards' size at the

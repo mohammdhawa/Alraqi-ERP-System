@@ -72,9 +72,12 @@ final class DocumentAnswers
 
         $this->refuseUnlessAwaiting($document);
 
-        $signature = $this->signatures->current($recipient) ?? throw new SignatureRequiredException;
-
+        // The password before the pad (owner's ruling, 2026-12-01): a 428 sends
+        // the caller to draw a permanent signature, so only the account's owner
+        // may reach it.
         $this->checkPassword($by, $confirmedBy, $password);
+
+        $signature = $this->signatures->current($recipient) ?? throw new SignatureRequiredException;
 
         return DB::transaction(function () use ($document, $recipient, $signature, $confirmedBy): Document {
             $locked = $this->lockAwaiting($document);
