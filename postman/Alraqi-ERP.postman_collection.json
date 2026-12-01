@@ -107,6 +107,16 @@
 			"key": "announcementId",
 			"value": "1",
 			"type": "string"
+		},
+		{
+			"key": "approvalId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "stepId",
+			"value": "1",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -3249,6 +3259,191 @@
 							]
 						},
 						"description": "§8.6 — streams the file inline, never cached. Replace 1 with a filed row id. 403 «لا تملك صلاحية الاطلاع على هذه الوثيقة.» for a salary type without the reach; 404 another employee's row or a missing file."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Documents - dashboard support",
+			"item": [
+				{
+					"name": "My documents abilities",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/documents-abilities",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"documents-abilities"
+							]
+						},
+						"description": "§20.18 — what the documents screens may offer the caller: creates_documents, unit, register, reads_register, sends_to_employees, sends_announcements, is_system_admin. A hint for menus; every endpoint still checks for itself."
+					},
+					"response": []
+				},
+				{
+					"name": "List approvers",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/documents/approvers?search=&per_page=100",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"documents",
+								"approvers"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "per_page",
+									"value": "100"
+								}
+							]
+						},
+						"description": "§20.18 — whom a unit's manager may name in approvers[]: managers of active units, on the job, with an active account, not the caller, not the general manager. 403 for a non-manager and for an account with no employee."
+					},
+					"response": []
+				},
+				{
+					"name": "Document statistics",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/documents/statistics",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"documents",
+								"statistics"
+							]
+						},
+						"description": "§20.18 — documents.view: total, by_status (all seven, zeros included), by_month (last 12 Damascus months, oldest first), latest (the 10 newest documents)."
+					},
+					"response": []
+				},
+				{
+					"name": "List documents - all, filtered",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/documents?box=all&kind=1&unit_id={{departmentId}}&creator_id={{employeeId}}&template_id={{templateId}}&created_from=2026-11-01&created_to=2026-11-30",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"documents"
+							],
+							"query": [
+								{
+									"key": "box",
+									"value": "all"
+								},
+								{
+									"key": "kind",
+									"value": "1"
+								},
+								{
+									"key": "unit_id",
+									"value": "{{departmentId}}"
+								},
+								{
+									"key": "creator_id",
+									"value": "{{employeeId}}"
+								},
+								{
+									"key": "template_id",
+									"value": "{{templateId}}"
+								},
+								{
+									"key": "created_from",
+									"value": "2026-11-01"
+								},
+								{
+									"key": "created_to",
+									"value": "2026-11-30"
+								}
+							]
+						},
+						"description": "§20.7 — the «جميع المستندات» filters: kind, unit_id (with every unit under it, by the creator's unit), creator_id, template_id, created_from / created_to (Damascus days, both included). Accepted on every box."
+					},
+					"response": []
+				},
+				{
+					"name": "Reassign a document step",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/approvals/{{approvalId}}/steps/{{stepId}}/assignee",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"approvals",
+								"{{approvalId}}",
+								"steps",
+								"{{stepId}}",
+								"assignee"
+							]
+						},
+						"description": "§15.5 / §20.14 — the system administrator alone for a document. approvalId is the document's approval_id (§20.8); stepId is a pending step's id, or attention.step_id from the attention list.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"employee_id\": 0,\n  \"reason\": \"المدير العام الجديد\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
 					},
 					"response": []
 				}

@@ -120,6 +120,9 @@ class DocumentResource extends JsonResource
                 'acted_at'  => $step->acted_at?->toIso8601String(),
                 'skip_reason' => $step->skip_reason?->value,
             ])->values()->all(),
+            // What §15.5's reassign takes (`/api/approvals/{approval}/…`);
+            // null for a document to an employee, which has no approval.
+            'approval_id' => $approval?->id,
 
             'attachments' => $this->attachments->map(static fn (Attachment $attachment): array => [
                 'id'            => $attachment->id,

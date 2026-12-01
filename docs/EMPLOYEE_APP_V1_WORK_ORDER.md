@@ -2785,3 +2785,91 @@ permission.
 
 Documented in `API_DOCUMENTATION.md` §21 (and §6, §10), and in the Postman
 collection's folder "Announcements". **Next: piece 6, the dashboard's screens.**
+
+### 2026-11-30 — documents piece 6 (the dashboard's screens) built
+
+Plan `erp-dashboard/docs/superpowers/plans/2026-11-30-documents-dashboard.md`,
+built natively on branch `documents-dashboard-api` here and `documents-dashboard`
+in `erp-dashboard` (**nothing committed**, the owner's rule). Every documents
+and announcements screen of the design's §15.2 is on the dashboard.
+
+**Backend additions** (the owner approved them on 2026-11-30; additive, the
+Documents module and the Me route file only; the approvals engine,
+`ManagementChain`, leave and scheduling untouched):
+
+- `GET /api/me/documents-abilities`: what the screens may offer the caller
+  (creates documents, the unit and its register, reads its register, sends to
+  employees, sends announcements, is the system administrator). A hint for the
+  menus; every endpoint still checks for itself.
+- `GET /api/documents/approvers`: whom a unit's manager may name, exactly as
+  sending accepts. **Also requires an active account**, since the engine
+  refuses an approver who cannot sign in (`ApproverResolver::ensureCanAct`);
+  the test that sends every listed approver caught it.
+- `approval_id` on a document, so the administrator can reassign a stuck step
+  from the dashboard.
+- The «جميع المستندات» filters of the design's §7.7: kind, unit with its
+  sub-units (by the creator's unit), creator, template, Damascus dates.
+- `GET /api/documents/statistics` (`documents.view`): counts by status, the
+  documents created in each of the last 12 months, the 10 latest.
+
+Documented in `API_DOCUMENTATION.md` §20.7, §20.8, the new §20.18, §6 (two
+dashboard taps), §10; Postman folder "Documents - dashboard support".
+
+**The dashboard:**
+
+- the boxes (الواردة, الصادرة, مستنداتي, جميع المستندات), with search and the
+  filters in the URL, and the statistics page;
+- a document's page: the PDF in the browser's viewer, the details, the route
+  with its decisions, the attachments, the comments, approve and reject,
+  «قرأت ووافقت» and refuse (all confirmed with the account password; the
+  signature pad opens on a 428 and the same request is sent once more),
+  deleting;
+- the administrator's stuck documents: the attention list, reassigning a step
+  and closing «لم يُستكمل», on the list and on the document's page;
+- creating a document by upload or from a template (category chips, search,
+  the form drawn from the fields, the صادر number offered and sent only when
+  typed, approvers in signing order from the approvers list, attachments);
+- HR's sending to an employee, and «وثائق الموظف» on the employee's page with
+  the administrator's signature card (dates only, delete with a reason);
+- templates and categories, with **the page editor** (TipTap 3.35.1: headings,
+  bold, italic, underline, alignment, lists, font sizes 8–36 pt, bordered
+  tables, a line, page breaks, placeholder chips), the fields editor and the
+  server's preview; a chip whose field is gone is named before saving;
+- سجل الصادر, the units' stamps, the letterhead;
+- announcements: sending (with a confirmation), the sent list, «إعلاناتي»;
+- every `document.*` notification, `approval.step_*` on a document and
+  `announcement.sent` open their screen; document rows in «بانتظار قراري» show
+  the document's own status and a missing-stamp badge.
+
+**Calls made in the plan, for the owner to check:** the thirteen in the plan's
+last section (TipTap, "activity" as documents per month, the two notification
+taps, marks shown as the route's steps, the client-worded copy, the pickers
+leaning on `hr.employees.view` and `departments.view`, blank table rows
+dropped, reassigning from both screens, the announcement confirmation, no
+«توقيعي» page).
+
+**Rulings made while building** (the full list is in the plan's ledger): the
+approvers list also requires an active account; a refused mark keeps a 422
+(a wrong password is one) in its modal and closes on 403/404/409/410; the
+template editor's unsaved changes are guarded by its own back button and the
+browser's leave warning (the app's `BrowserRouter` has no navigation blocker);
+the stamps table has no level column (the list sends only the number);
+**سجل الصادر rows do not open their document**: the register row carries no
+document id, and adding one is a backend change for the owner to decide.
+
+**Not done here:** the per-screen browser checks of the plan. No dev server
+ran, and the scenarios need several real accounts; they are in the dashboard's
+`docs/MANUAL_DASHBOARD_TEST_SCENARIOS.md` §18.2 (E2E-021–E2E-035) for a walk
+with the owner signing in.
+
+**Verified (2026-11-30):** backend `php artisan test` 1993 passed, 1 skipped, 0
+failed; `vendor/bin/pint --test` passed. Dashboard `npm test` 479 passed, 0
+failed; `npm run build` passes (with a public `VITE_API_URL`, as
+`vite.config.js` requires); `npm run lint` adds no problem in any file this
+work touched (it is red on `main`, ≈1094 problems, mostly `react/prop-types`).
+TipTap sits in the template editor's lazy chunk, not the main bundle.
+
+**Deploy:** backend: nothing new (no migration, no package). Dashboard:
+`npm install` (adds TipTap).
+
+**Next:** piece 7, the app's screens.

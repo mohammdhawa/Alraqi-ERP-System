@@ -9,6 +9,7 @@ use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Departments\Models\Department;
 use App\Modules\Documents\Enums\Confirmation;
+use App\Modules\Documents\Enums\DocumentKind;
 use App\Modules\Documents\Enums\DocumentStatus;
 use App\Modules\Documents\Enums\SignatureSource;
 use App\Modules\Documents\Models\Document;
@@ -19,6 +20,7 @@ use App\Modules\Documents\Services\UnitStamps;
 use App\Modules\HR\Models\Employee;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -374,5 +376,118 @@ class DocumentListsTest extends TestCase
         $this->getJson("/api/documents/{$document->id}")->assertForbidden();
 
         $this->assertSame([], $this->listed('c', 'box=outgoing'));
+    }
+
+    public function test_a_document_carries_its_approval_id(): void
+    {
+        $document = $this->send('طلب', ['a1']);
+
+        Sanctum::actingAs($this->accounts['c']);
+        $this->getJson("/api/documents/{$document->id}")
+            ->assertOk()
+            ->assertJsonPath('data.approval_id', $document->approval->id);
+    }
+
+    public function test_a_document_to_an_employee_has_no_approval_id(): void
+    {
+        $document = $this->send('طلب', ['a1']);
+        Document::query()->whereKey($document->id)->update(['kind' => DocumentKind::ToEmployee->value]);
+        $document->approval()->delete();
+
+        Sanctum::actingAs($this->accounts['c']);
+        $this->getJson("/api/documents/{$document->id}")
+            ->assertOk()
+            ->assertJsonPath('data.approval_id', null);
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function allBox(string $query): array
+    {
+        $this->actingAsUserWithPermissions(['documents.view']);
+
+        $response = $this->getJson("/api/documents?box=all&{$query}")->assertOk();
+
+        return array_map('intval', array_column($response->json('data'), 'id'));
+    }
+
+    public function test_all_box_filters_by_kind(): void
+    {
+        $internal = $this->send('بين المدراء', ['a1']);
+        $sent = $this->send('إلى موظف', ['a1']);
+        Document::query()->whereKey($sent->id)->update(['kind' => DocumentKind::ToEmployee->value]);
+
+        $this->assertSame([$internal->id], $this->allBox('kind=1'));
+        $this->assertSame([$sent->id], $this->allBox('kind=2'));
+    }
+
+    public function test_all_box_filters_by_unit_and_its_sub_units(): void
+    {
+        $fromDivision = $this->send('من الإدارة', ['a1'], 'c');
+        $fromSection = $this->send('من القسم', ['a2'], 'a1');
+        $fromRoot = $this->send('من المدير العام', ['a1'], 'gm');
+
+        $division = Department::query()->where('manager_id', $this->people['c']->id)->value('id');
+        $section = Department::query()->where('manager_id', $this->people['a1']->id)->value('id');
+
+        $this->assertSame([$fromSection->id, $fromDivision->id], $this->allBox("unit_id={$division}"));
+        $this->assertSame([$fromSection->id], $this->allBox("unit_id={$section}"));
+        $this->assertNotContains($fromRoot->id, $this->allBox("unit_id={$division}"));
+    }
+
+    public function test_all_box_filters_by_creator_and_template(): void
+    {
+        $byC = $this->send('من ج', ['a1'], 'c');
+        $byA1 = $this->send('من أ', ['a2'], 'a1');
+
+        $category = DocumentTemplateCategory::create(['name' => 'تعاميم', 'sort' => 1]);
+        $template = DocumentTemplate::create([
+            'category_id'      => $category->id,
+            'name'             => 'تعميم',
+            'reference_prefix' => 'CIR',
+            'fields'           => [],
+            'body'             => '<p>نص</p>',
+        ]);
+        Document::query()->whereKey($byA1->id)->update(['template_id' => $template->id]);
+
+        $this->assertSame([$byC->id], $this->allBox('creator_id='.$this->people['c']->id));
+        $this->assertSame([$byA1->id], $this->allBox("template_id={$template->id}"));
+    }
+
+    public function test_all_box_filters_by_damascus_day(): void
+    {
+        $document = $this->send('بعد منتصف الليل', ['a1']);
+        Document::query()->whereKey($document->id)->update([
+            'created_at' => Carbon::parse('2026-11-29T22:30:00Z')->setTimezone('Asia/Damascus'),
+        ]);
+
+        $this->assertSame([$document->id], $this->allBox('created_from=2026-11-30&created_to=2026-11-30'));
+        $this->assertSame([], $this->allBox('created_to=2026-11-29'));
+        $this->assertSame([$document->id], $this->allBox('created_from=2026-11-29'));
+    }
+
+    public function test_an_inverted_window_is_refused(): void
+    {
+        $this->actingAsUserWithPermissions(['documents.view']);
+
+        $this->getJson('/api/documents?box=all&created_from=2026-11-30&created_to=2026-11-01')
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.created_to.0', 'تاريخ النهاية يجب أن يكون بعد تاريخ البداية أو مساوياً له.');
+
+        $this->getJson('/api/documents?box=all&kind=3&unit_id=x&creator_id=0&template_id=-1&created_from=2026-02-30')
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.kind.0', 'نوع المستند غير صالح.')
+            ->assertJsonPath('errors.unit_id.0', 'الوحدة المختارة غير صالحة.')
+            ->assertJsonPath('errors.creator_id.0', 'المنشئ المختار غير صالح.')
+            ->assertJsonPath('errors.template_id.0', 'القالب المختار غير صالح.')
+            ->assertJsonPath('errors.created_from.0', 'تاريخ البداية غير صالح.');
+    }
+
+    public function test_an_unknown_unit_lists_nothing(): void
+    {
+        $this->send('طلب', ['a1']);
+
+        $this->assertSame([], $this->allBox('unit_id=999999'));
     }
 }

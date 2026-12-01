@@ -7,6 +7,7 @@ namespace App\Modules\Documents\Controllers;
 use App\Modules\Approvals\Enums\Decision;
 use App\Modules\Approvals\Enums\StepStatus;
 use App\Modules\Approvals\Models\ApprovalStep;
+use App\Modules\Departments\Models\Department;
 use App\Modules\Documents\Enums\DocumentKind;
 use App\Modules\Documents\Exceptions\DocumentDeletedException;
 use App\Modules\Documents\Exceptions\ViewAllDocumentsForbiddenException;
@@ -30,6 +31,7 @@ use App\Modules\Me\Services\SelfEmployee;
 use App\Shared\Models\Attachment;
 use App\Shared\Services\AttachmentStore;
 use App\Shared\Traits\ApiRespond;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -44,6 +46,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class DocumentController extends Controller
 {
     use ApiRespond;
+
+    private const TIMEZONE = 'Asia/Damascus';
 
     /**
      * GET /api/documents?box=incoming|outgoing|mine|all — «mine» is what was
@@ -73,6 +77,8 @@ class DocumentController extends Controller
         if (($search = $request->search()) !== null) {
             $documents->matching($search);
         }
+
+        $this->applyFilters($documents, $request->filters());
 
         if ($box === 'incoming' && $employeeId !== null) {
             $documents->orderByRaw($this->myTurnSql().' desc', [
@@ -272,6 +278,41 @@ class DocumentController extends Controller
         ]);
 
         return $this->paginated(JsonResource::collection($page));
+    }
+
+    /**
+     * The «جميع المستندات» filters (documents design §7.7). A unit stands for
+     * itself and every unit under it, by the creator's unit; the dates are
+     * Damascus days, both ends included.
+     *
+     * @param  Builder<Document>  $documents
+     * @param  array<string, mixed>  $filters
+     */
+    private function applyFilters(Builder $documents, array $filters): void
+    {
+        if (isset($filters['kind'])) {
+            $documents->where('documents.kind', $filters['kind']->value);
+        }
+
+        if (isset($filters['unit_id'])) {
+            $documents->whereIn('documents.creator_unit_id', Department::subtreeIds([$filters['unit_id']]));
+        }
+
+        if (isset($filters['creator_id'])) {
+            $documents->where('documents.creator_id', $filters['creator_id']);
+        }
+
+        if (isset($filters['template_id'])) {
+            $documents->where('documents.template_id', $filters['template_id']);
+        }
+
+        if (isset($filters['created_from'])) {
+            $documents->where('documents.created_at', '>=', CarbonImmutable::parse($filters['created_from'], self::TIMEZONE)->startOfDay());
+        }
+
+        if (isset($filters['created_to'])) {
+            $documents->where('documents.created_at', '<=', CarbonImmutable::parse($filters['created_to'], self::TIMEZONE)->endOfDay());
+        }
     }
 
     private function refuseIfDeleted(Document $document): void
