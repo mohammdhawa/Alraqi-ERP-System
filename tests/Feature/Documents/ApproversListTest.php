@@ -126,6 +126,18 @@ class ApproversListTest extends TestCase
         $this->assertSame([$this->financeManager->id], $this->listedIds());
     }
 
+    /**
+     * A deleted account cannot act, even while `is_active` is still set: the
+     * engine (`ApproverResolver::ensureCanAct`, through the model) does not
+     * find it. Final review, 2026-12-01.
+     */
+    public function test_leaves_out_a_manager_whose_account_was_deleted(): void
+    {
+        User::query()->where('employee_id', $this->treasuryManager->id)->firstOrFail()->delete();
+
+        $this->assertSame([$this->financeManager->id], $this->listedIds());
+    }
+
     public function test_search_by_name_part_or_number(): void
     {
         $this->assertSame([$this->treasuryManager->id], $this->listedIds('?search=الخازن'));

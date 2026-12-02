@@ -269,9 +269,11 @@ class EmployeeService
     }
 
     /**
-     * Whether the employee can sign in: an active user account linked to them.
-     * The pickers for a document's recipient and a reassigned approver ask for
-     * it, since the server refuses anyone who cannot act.
+     * Whether the employee can sign in: an active, not deleted user account
+     * linked to them. The pickers for a document's recipient and a reassigned
+     * approver ask for it, since the server refuses anyone who cannot act. A
+     * raw subquery skips the model's soft-delete scope, so `deleted_at` is
+     * checked here by hand.
      *
      * @param  Builder<Employee>  $query
      */
@@ -281,7 +283,8 @@ class EmployeeService
             ->selectRaw('1')
             ->from((new User)->getTable())
             ->whereColumn('users.employee_id', 'employees.id')
-            ->where('users.is_active', true);
+            ->where('users.is_active', true)
+            ->whereNull('users.deleted_at');
 
         $has ? $query->whereExists($active) : $query->whereNotExists($active);
     }
