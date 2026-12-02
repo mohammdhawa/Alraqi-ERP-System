@@ -2873,3 +2873,41 @@ TipTap sits in the template editor's lazy chunk, not the main bundle.
 `npm install` (adds TipTap).
 
 **Next:** piece 7, the app's screens.
+
+### 2026-12-01 — documents piece 6 closed: the walk, two reviews, and what piece 7 must send
+
+Piece 6 was walked in the browser with the owner signing in (E2E-021–E2E-035;
+every part but two is walked, see `TECHNICAL_DEBT.md`) and reviewed twice
+across both repositories. The fixes are merged. Two of them change what the
+**app** must send, so piece 7 starts from these:
+
+- ⚠️ **`POST /api/me/signature` requires `confirmed_by`** (owner's ruling,
+  2026-12-01; `API_DOCUMENTATION.md` §20.1). The app's pad sends, beside
+  `signature` and `drawn_on: 1`:
+  - `confirmed_by: 1` when the employee confirmed with the device's biometric,
+    as for signing; or
+  - `confirmed_by: 2` and `password`, the password the employee just typed for
+    the decision or the signing that answered 428.
+
+  Without `confirmed_by` the server answers **422 «تأكيد الهوية مطلوب.»**; with
+  a wrong password **422 «كلمة المرور غير صحيحة.»**, and nothing is stored. A
+  signature is permanent, so nobody at an unattended signed-in session may store
+  one for its owner.
+- ⚠️ **The password is checked before the 428** on `POST /api/documents/{id}/decision`
+  and `/sign` (§20.9, §20.17). A wrong password is now a 422 before the pad, not
+  a 428. The app's retry is unchanged: on 428, draw, store with the same
+  confirmation, send the same request once more.
+- The pickers for a document's recipient and a reassigned approver list only
+  employees who can sign in: `GET /api/hr/employees?has_account=1` (an active,
+  not deleted account). The approvers list (§20.18) follows the same rule.
+
+**Deploy for piece 6:** run `php artisan db:seed --class=PermissionSeeder` (it
+adds `documents.view` and `documents.templates.manage`, and only adds); no
+migration. Dashboard: `npm install` (TipTap).
+
+**Deferred:** every finding left for later is in
+[`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md), with its fix, including the owner's
+check that every manager of a unit under HR who should send documents holds
+`hr.employees.view`.
+
+**Next:** piece 7, the app's screens.
