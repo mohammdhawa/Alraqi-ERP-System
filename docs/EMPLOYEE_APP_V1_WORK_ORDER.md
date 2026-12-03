@@ -2911,3 +2911,62 @@ check that every manager of a unit under HR who should send documents holds
 `hr.employees.view`.
 
 **Next:** piece 7, the app's screens.
+
+### 2026-12-03 — documents piece 7 (the app's screens) built
+
+Piece 7 is built in `../alraqi-erp-app` on branch `documents-app` (plan
+`docs/superpowers/plans/2026-12-03-documents-app.md` there; **nothing
+committed**, the owner's rule). **No backend change**: everything the app needs
+already exists, §20.18 included.
+
+**What was built:**
+
+- **Deciding and signing.** A document at the user's turn opens from
+  «بانتظار قراري» (its row shows the status line and «لم يُرفع ختم وحدتك» when
+  the unit has no stamp) or from its push. The screen shows the PDF
+  full-screen from a card, the details, the route, the attachments and the
+  comments. «موافقة»/«رفض» for a manager, «قرأت ووافقت»/«رفض» for an employee,
+  with the confirmation sheet: the fingerprint or face, or the account
+  password. On a 428 the pad opens, the signature is stored **with the same
+  confirmation** (no second prompt), and the request is sent once more.
+- **Creating.** «طلب جديد» → «مستند»: a PDF, a photo or a template (with its
+  fields and صادر number), up to 10 approvers in signing order, up to 10
+  supporting files. «مستند إلى موظف» for HR's senders: the recipient, the
+  filing type, a file or a template.
+- **Reading.** «طلباتي» gains a «المستندات» kind (what the user sent);
+  حسابي gains «مستنداتي» (sent to the user, by status) and «توقيعي» (view
+  only). Announcements open from their notification.
+- **Notifications.** `document.*` and `approval.step_*` about a document open
+  it; `announcement.sent` opens the announcement; `document.stamp_missing`
+  shows its text.
+
+**The owner's six answers (2026-12-03):** no new tab, documents live in
+الطلبات and حسابي; only the fingerprint or face is `confirmed_by: 1`, never the
+phone's PIN; up to 10 supporting attachments from the app; announcements from
+their notification only; files the app cannot draw show a note; a document's
+PDF can be shared through the share sheet.
+
+**What piece 6 asked of the app, done:** `POST /api/me/signature` sends
+`confirmed_by` (and `password` when it is 2); a wrong password is a 422 before
+the pad; the recipient picker asks `GET /api/hr/employees?has_account=1`.
+D-16 is closed.
+
+**Calls made in the plan** (its last section, for the owner to check): among
+them, the pad is hand-drawn with no package; a 409 when storing the signature
+shows its message and resends once; a mark whose answer is lost re-reads the
+document before saying anything; the share folder keeps the last file until
+the next share or sign-out; the home screen is unchanged; the full «الواردة»
+box is not drawn in the app — **piece 8's plan should decide** whether legacy
+documents, which a manager reaches only in `box=incoming`, need that list.
+
+**New packages:** `local_auth` 3.x (biometrics) and `share_plus` 12.x.
+**Platform setup:** Android's `MainActivity` is a `FlutterFragmentActivity` and
+the manifest asks `USE_BIOMETRIC`; iOS's `Info.plist` has
+`NSFaceIDUsageDescription`.
+
+**Not verified here:** `flutter build apk --debug` could not run in the agent's
+sandbox (Gradle could not open a loopback socket); the owner runs it. The
+manual scenarios are in the app's
+`docs/manual-test-scenarios/documents-app.md`, three of them on a real phone.
+
+**Next:** piece 8, moving legacy documents.

@@ -47,7 +47,20 @@ unless it says the backend.
 | # | What | State |
 |---|---|---|
 | D-15 | **(owner)** «إرسال مستند إلى موظف» needs `hr.employees.view` for its recipient picker. Every manager of a unit under HR who should send must hold it | Checked on the local data, 2026-12-01: إدارة الموارد البشرية's manager holds it; قسم الاستقطاب والتوظيف's manager has **no user account yet**, so no permission. Check the production data before the release |
-| D-16 | **(owner)** The app's `POST /api/me/signature` must send `confirmed_by` (and `password` when it is `2`) — required since 2026-12-01 | Recorded for piece 7 in `EMPLOYEE_APP_V1_WORK_ORDER.md` §8 and in `API_DOCUMENTATION.md` §20.1 |
+
+## Documents app (piece 7) — recorded 2026-12-03
+
+From the whole-branch review of piece 7. Repository: `alraqi-erp-app`.
+
+| # | Where | What a person meets | Fix |
+|---|---|---|---|
+| D-17 | `documents/presentation/widgets/mark_sheet.dart` | If the biometric check throws an error the gate does not catch, the sheet's confirm button stays disabled | Treat any error from `available()` as "no biometric" |
+| D-18 | `documents/data/document_share.dart` | «مشاركة» fails on an iPad with the generic error: the share sheet needs an anchor there | Pass the button's rect as `sharePositionOrigin` |
+| D-19 | the file and photo pickers (documents and leave) | Copies of uploaded files stay in the app's cache after sign-out | `FilePicker.platform.clearTemporaryFiles()` and the photos' folder in the sign-out wipes |
+| D-20 | `documents/presentation/screens/document_screen.dart` | After a decision, a later pull-to-refresh may briefly show the decision's answer instead of the newer read; a double tap opens two confirmation sheets | Drop the stand-in once the re-read lands; guard the buttons while a sheet is open |
+| D-21 | `documents/presentation/widgets/template_fields_form.dart` | An optional date or select field cannot be emptied once filled | A clear button on both |
+| D-22 | `documents/presentation/widgets/document_comments_section.dart` | A comment whose answer was lost may be added twice on retry | Re-read the thread before showing the failure |
+| D-23 | create and send in the app | **(owner)** A lost answer after the upload began says the document may exist and sends the person to «المستندات»; it does not find the document itself | An idempotency key on `POST /documents` and `/documents/to-employee` (a backend change) |
 
 ### Not exercised in the browser walk
 
