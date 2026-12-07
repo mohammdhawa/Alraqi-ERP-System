@@ -12,10 +12,15 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Departments\Models\Department;
 use App\Modules\Documents\Enums\DocumentKind;
 use App\Modules\Documents\Enums\DocumentStatus;
+use App\Modules\Documents\Enums\MarkKind;
+use App\Modules\Documents\Exceptions\DocumentDecisionException;
 use App\Modules\Documents\Exceptions\DocumentRouteException;
 use App\Modules\Documents\Exceptions\NotAUnitManagerException;
+use App\Modules\Documents\Exceptions\SignatureRequiredException;
 use App\Modules\Documents\Models\Document;
+use App\Modules\Documents\Pdf\DocumentPrinter;
 use App\Modules\Documents\Support\CreateDocumentInput;
+use App\Modules\Documents\Support\CreatorSigning;
 use App\Modules\Documents\Support\SystemValues;
 use App\Modules\HR\Enums\EmployeeStatus;
 use App\Modules\HR\Models\Employee;
@@ -47,6 +52,13 @@ use Throwable;
  *
  * WHO: the creator is the caller's own employee; the route names the
  * approvers, in the order they sign, and المدير العام always decides last.
+ *
+ * SIGNING FIRST (owner, 2026-12-03): with `signFirst`, the route opens with a
+ * step naming the creator, which the engine records skipped as the
+ * requester's (it is not changed). The creator's stamp, confirmation and
+ * signature are checked with the others, before a byte is written; inside
+ * the transaction their approval card goes on that step and the printed copy
+ * is made, as a decision would.
  */
 final class DocumentCreation
 {
@@ -55,12 +67,17 @@ final class DocumentCreation
         private readonly DocumentOriginals $originals,
         private readonly AttachmentStore $attachments,
         private readonly ApprovalService $approvals,
+        private readonly ApprovalCards $cards,
+        private readonly DocumentPrinter $printer,
     ) {}
 
     /**
      * @throws NotAUnitManagerException
      * @throws DocumentRouteException
-     * @throws ValidationException a template's values, under `field_values.{key}`
+     * @throws DocumentDecisionException the creator's stamp or password, signing first
+     * @throws SignatureRequiredException the creator has no signature, signing first
+     * @throws ValidationException a template's values, under `field_values.{key}`;
+     *                             المدير العام signing first with nobody named
      */
     public function create(Employee $creator, User $by, CreateDocumentInput $input): Document
     {
@@ -70,6 +87,12 @@ final class DocumentCreation
             ?? throw new DocumentRouteException('لا يوجد مدير عام في الهيكل التنظيمي، فلا يمكن إرسال المستند.');
 
         $this->checkApprovers($creator, $generalManager, $input->approverIds);
+
+        // المدير العام's own steps are skipped as his: with nobody named, the
+        // engine would have nobody to ask.
+        if ($input->signFirst && $input->approverIds === [] && $creator->is($generalManager)) {
+            throw ValidationException::withMessages(['approvers' => 'اختر معتمداً واحداً على الأقل.']);
+        }
 
         $register = $this->managers->registerOf($unit);
         $this->checkImportNumber($register, $input->importNumber);
@@ -81,6 +104,14 @@ final class DocumentCreation
                 $register,
                 $input->exportNumber,
             );
+        }
+
+        // The creator's own card: checked now, added inside the transaction.
+        $signing = null;
+
+        if ($input->signFirst) {
+            [$stamp, $signature] = $this->cards->check($creator, $unit, $by, $input->confirmation ?? throw new \LogicException('signFirst without a confirmation'), $input->password, passwordAsField: true);
+            $signing = new CreatorSigning($creator, $unit, $stamp, $signature, $input->confirmation);
         }
 
         $folder = (string) Str::uuid();
@@ -107,7 +138,7 @@ final class DocumentCreation
             // checked again (ruling R4), its numbers claimed and its page
             // printed, so an edit or a deactivation since the checks is
             // caught there.
-            return $this->persist($input, $by, $generalManager, $directory, fn (): array => $row + $this->originals->printTemplate(
+            return $this->persist($input, $by, $generalManager, $directory, $signing, fn (): array => $row + $this->originals->printTemplate(
                 $this->originals->template($templateId, forEmployees: false),
                 $input->fieldValues,
                 $register,
@@ -121,19 +152,20 @@ final class DocumentCreation
         // Before the transaction (ruling R1); it removes the folder if it throws.
         $columns = $row + $this->originals->storeUpload($input->file, $directory)->columns();
 
-        return $this->persist($input, $by, $generalManager, $directory, static fn (): array => $columns);
+        return $this->persist($input, $by, $generalManager, $directory, $signing, static fn (): array => $columns);
     }
 
     /**
      * One transaction: the row's columns (for a template, its numbers claimed
      * and its page printed first), the row, its attachments, then the
-     * approval's submission.
+     * approval's submission; signing first, the creator's card and the
+     * printed copy, in the folder the failure removes.
      *
      * @param  Closure(): array<string, mixed>  $columns
      */
-    private function persist(CreateDocumentInput $input, User $by, Employee $generalManager, string $directory, Closure $columns): Document
+    private function persist(CreateDocumentInput $input, User $by, Employee $generalManager, string $directory, ?CreatorSigning $signing, Closure $columns): Document
     {
-        return DB::transaction(function () use ($input, $by, $generalManager, $directory, $columns): Document {
+        return DB::transaction(function () use ($input, $by, $generalManager, $directory, $signing, $columns): Document {
             $storedAttachments = [];
 
             // Inside the transaction, not around it: Laravel runs after-commit
@@ -147,7 +179,11 @@ final class DocumentCreation
                     $storedAttachments[] = $this->attachments->store($file, $document, $by)->path;
                 }
 
-                $this->approvals->submit($document, $this->route($input->approverIds, $generalManager));
+                $this->approvals->submit($document, $this->route($signing?->creator, $input->approverIds, $generalManager));
+
+                if ($signing !== null) {
+                    $this->signFirst($document, $signing);
+                }
 
                 return $document;
             } catch (Throwable $e) {
@@ -160,11 +196,43 @@ final class DocumentCreation
     }
 
     /**
+     * The creator's card on the first step, the one the engine stored skipped
+     * as theirs, then the printed copy that carries it.
+     */
+    private function signFirst(Document $document, CreatorSigning $signing): void
+    {
+        $step = $document->approval()->firstOrFail()->steps()
+            ->where('step_order', 1)
+            ->where('approver_id', $signing->creator->getKey())
+            ->firstOrFail();
+
+        $this->cards->add(
+            $document,
+            $step,
+            MarkKind::ApprovalCard,
+            $signing->creator,
+            $signing->unit,
+            $signing->stamp,
+            $signing->signature,
+            $signing->confirmation,
+            null,
+            now(),
+        );
+
+        $document->update(['printed_path' => $this->printer->print($document)]);
+    }
+
+    /**
      * @param  array<int, int>  $approverIds
      */
-    private function route(array $approverIds, Employee $generalManager): ApprovalRoute
+    private function route(?Employee $signsFirst, array $approverIds, Employee $generalManager): ApprovalRoute
     {
         $steps = array_map(static fn (int $id): StepDefinition => StepDefinition::namedEmployee($id), $approverIds);
+
+        if ($signsFirst !== null) {
+            array_unshift($steps, StepDefinition::namedEmployee((int) $signsFirst->getKey()));
+        }
+
         $steps[] = StepDefinition::namedEmployee((int) $generalManager->getKey())->decisive();
 
         return ApprovalRoute::sequential(RejectionPolicy::Advisory, ...$steps);

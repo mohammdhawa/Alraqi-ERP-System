@@ -273,6 +273,30 @@ class CreateFromTemplateTest extends TestCase
             ->assertJsonPath('data.template.version', 3);
     }
 
+    /** The creator signs first (owner, 2026-12-03): one number, the card printed. */
+    public function test_a_template_document_signed_first_claims_one_number_and_prints_the_card(): void
+    {
+        app(UnitStamps::class)->replace($this->division, UploadedFile::fake()->image('stamp.png', 300, 300), $this->accounts['c']);
+        app(Signatures::class)->draw($this->people['c'], UploadedFile::fake()->image('s.png', 600, 200), SignatureSource::App, $this->accounts['c']);
+
+        $this->send($this->payload([
+            'export_number' => 186,
+            'sign_first'    => '1',
+            'confirmed_by'  => Confirmation::Biometric->value,
+        ]))->assertCreated()->assertJsonPath('data.export_number', 186);
+
+        $document = Document::query()->sole();
+        $this->assertSame(186, $this->counter());
+        $this->assertSame(1, $this->sequence());
+
+        $mark = $document->marks()->sole();
+        $this->assertSame(MarkKind::ApprovalCard, $mark->kind);
+        $this->assertSame($this->people['c']->id, $mark->employee_id);
+        $this->assertNotNull($document->printed_path);
+        $this->assertNotSame($document->original_path, $document->printed_path);
+        $this->assertStringStartsWith('%PDF', (string) Storage::disk('local')->get($document->printed_path));
+    }
+
     public function test_the_first_document_of_a_register_needs_its_number(): void
     {
         $this->send($this->payload())

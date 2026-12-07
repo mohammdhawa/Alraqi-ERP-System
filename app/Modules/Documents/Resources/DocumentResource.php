@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Documents\Resources;
 
+use App\Modules\Approvals\Enums\SkipReason;
+use App\Modules\Approvals\Enums\StepStatus;
 use App\Modules\Approvals\Models\ApprovalStep;
 use App\Modules\Auth\Models\User;
 use App\Modules\Documents\Enums\DocumentKind;
 use App\Modules\Documents\Enums\DocumentStatus;
+use App\Modules\Documents\Enums\MarkKind;
 use App\Modules\Documents\Models\Document;
+use App\Modules\Documents\Models\DocumentMark;
 use App\Shared\Models\Attachment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -42,6 +46,7 @@ class DocumentResource extends JsonResource
         'template:id,name',
         'approval.steps.approver',
         'attachments',
+        'marks',
     ];
 
     /**
@@ -62,6 +67,13 @@ class DocumentResource extends JsonResource
                 && $step->step_order === $currentOrder
                 && (int) $step->approver_id === $employeeId,
         );
+
+        // The creator who signed first while sending (owner, 2026-12-03): the
+        // engine keeps their step skipped as the requester's; the document
+        // shows it approved, at their card's time.
+        $signedFirst = $this->marks
+            ->filter(static fn (DocumentMark $mark): bool => $mark->kind === MarkKind::ApprovalCard && $mark->approval_step_id !== null)
+            ->keyBy('approval_step_id');
 
         $sent = $this->kind === DocumentKind::ToEmployee;
         $awaiting = $this->status === DocumentStatus::AwaitingSignature;
@@ -110,16 +122,29 @@ class DocumentResource extends JsonResource
             'refused_at'       => $this->refused_at?->toIso8601String(),
             'refusal_reason'   => $this->refusal_reason,
 
-            'steps' => $steps->map(static fn (ApprovalStep $step): array => [
-                'id'        => $step->id,
-                'order'     => $step->step_order,
-                'approver'  => $step->approver === null ? null : ['id' => $step->approver->id, 'full_name' => $step->approver->full_name],
-                'status'    => ['value' => $step->status->value, 'label' => $step->status->label()],
-                'decisive'  => $step->decisive,
-                'note'      => $step->note,
-                'acted_at'  => $step->acted_at?->toIso8601String(),
-                'skip_reason' => $step->skip_reason?->value,
-            ])->values()->all(),
+            'steps' => $steps->map(static function (ApprovalStep $step) use ($signedFirst): array {
+                $card = $step->status === StepStatus::Skipped && $step->skip_reason === SkipReason::Requester
+                    ? $signedFirst->get($step->id)
+                    : null;
+                $status = $card === null ? $step->status : StepStatus::Approved;
+
+                // A step never asked says why (owner, 2026-12-07): its
+                // reason's words in place of the bare «لم تُطلب».
+                $label = $status === StepStatus::Skipped
+                    ? ($step->skip_reason?->label() ?? $status->label())
+                    : $status->label();
+
+                return [
+                    'id'          => $step->id,
+                    'order'       => $step->step_order,
+                    'approver'    => $step->approver === null ? null : ['id' => $step->approver->id, 'full_name' => $step->approver->full_name],
+                    'status'      => ['value' => $status->value, 'label' => $label],
+                    'decisive'    => $step->decisive,
+                    'note'        => $step->note,
+                    'acted_at'    => ($card?->marked_at ?? $step->acted_at)?->toIso8601String(),
+                    'skip_reason' => $card === null ? $step->skip_reason?->value : null,
+                ];
+            })->values()->all(),
             // What §15.5's reassign takes (`/api/approvals/{approval}/…`);
             // null for a document to an employee, which has no approval.
             'approval_id' => $approval?->id,

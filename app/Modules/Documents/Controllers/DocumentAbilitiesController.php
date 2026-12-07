@@ -34,6 +34,9 @@ class DocumentAbilitiesController extends Controller
 
         return $this->success([
             'creates_documents'   => $unit !== null,
+            // Signing first while sending (owner, 2026-12-03): every creator,
+            // المدير العام included.
+            'signs_when_sending'  => $unit !== null,
             'unit'                => $unit === null ? null : ['id' => $unit->id, 'name' => $unit->name],
             'register'            => $register === null ? null : ['id' => $register->id, 'name' => $register->name],
             // A register is read by its own إدارة's manager (or `documents.view`).

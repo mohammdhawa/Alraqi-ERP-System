@@ -9,25 +9,18 @@ use App\Modules\Approvals\Exceptions\ApprovalException;
 use App\Modules\Approvals\Models\Approval;
 use App\Modules\Approvals\Models\ApprovalStep;
 use App\Modules\Approvals\Services\ApprovalService;
-use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Services\NotificationService;
-use App\Modules\Departments\Models\Department;
 use App\Modules\Documents\Enums\Confirmation;
 use App\Modules\Documents\Enums\MarkKind;
 use App\Modules\Documents\Exceptions\DocumentDecisionException;
 use App\Modules\Documents\Exceptions\SignatureRequiredException;
 use App\Modules\Documents\Models\Document;
-use App\Modules\Documents\Models\DocumentMark;
-use App\Modules\Documents\Models\EmployeeSignature;
-use App\Modules\Documents\Models\UnitStamp;
 use App\Modules\Documents\Pdf\DocumentPrinter;
 use App\Modules\Documents\Pdf\PdfWorkspace;
 use App\Modules\HR\Models\Employee;
 use App\Shared\Support\NotificationEventCatalogue;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -52,8 +45,7 @@ final class DocumentDecisions
         private readonly ApprovalService $approvals,
         private readonly DecisionGate $gate,
         private readonly UnitManagers $managers,
-        private readonly UnitStamps $stamps,
-        private readonly Signatures $signatures,
+        private readonly ApprovalCards $cards,
         private readonly DocumentPrinter $printer,
         private readonly NotificationService $notifications,
     ) {}
@@ -71,16 +63,8 @@ final class DocumentDecisions
         $unit = $this->managers->unitOf($signer)
             ?? throw new DocumentDecisionException('لا تدير وحدة تنظيمية حالياً، فلا يمكنك التوقيع على المستندات. يُرجى مراجعة مدير النظام لإعادة إسناد الخطوة.');
 
-        $stamp = $this->stamps->current($unit) ?? $this->refuseForMissingStamp($signer, $unit);
-
-        // The password before the pad (owner's ruling, 2026-12-01): a 428 sends
-        // the caller to draw a permanent signature, so only the account's owner
-        // may reach it.
-        if ($by === Confirmation::Password && ! Hash::check((string) $password, (string) $actor->password)) {
-            throw new DocumentDecisionException('كلمة المرور غير صحيحة.');
-        }
-
-        $signature = $this->signatures->current($signer) ?? throw new SignatureRequiredException;
+        // The stamp, the confirmation, the signature: `ApprovalCards`' order.
+        [$stamp, $signature] = $this->cards->check($signer, $unit, $actor, $by, $password);
 
         DB::transaction(function () use ($document, $actor, $decision, $note, $by, $step, $signer, $unit, $stamp, $signature): void {
             $approval = $this->gate->through(
@@ -91,7 +75,21 @@ final class DocumentDecisions
             // The engine told the document its outcome on its own copy.
             $document->refresh();
 
-            $this->addMark($document, $approval, $step, $decision, $signer, $unit, $stamp, $signature, $by);
+            /** @var ApprovalStep $decided */
+            $decided = $approval->steps->firstWhere('id', $step->getKey());
+
+            $this->cards->add(
+                $document,
+                $decided,
+                $decision === Decision::Approve ? MarkKind::ApprovalCard : MarkKind::RejectionCard,
+                $signer,
+                $unit,
+                $stamp,
+                $signature,
+                $by,
+                $decided->note,
+                $decided->acted_at ?? now(),
+            );
 
             // The printer writes nothing when it throws.
             $printed = $this->printer->print($document);
@@ -146,68 +144,6 @@ final class DocumentDecisions
             && (int) $step->approver_id === $employeeId);
 
         return $current ?? throw new ApprovalException('ليس دورك في اعتماد هذا الطلب.');
-    }
-
-    /**
-     * D21.2: the step stays pending, and the system administrators are told
-     * once per unit until a stamp is uploaded (`UnitStamps::replace()` forgets
-     * the key).
-     *
-     * @throws DocumentDecisionException
-     */
-    private function refuseForMissingStamp(Employee $signer, Department $unit): never
-    {
-        if (Cache::add(UnitStamps::missingKey($unit), true)) {
-            $admins = Role::query()->where('name', User::SUPER_ADMIN_ROLE)->first();
-
-            if ($admins !== null) {
-                $this->notifications->sendToRole(
-                    $admins,
-                    'ختم وحدة غير مرفوع',
-                    "حاول {$signer->full_name} التوقيع باسم «{$unit->name}» ولا ختم لها بعد.",
-                    type: NotificationEventCatalogue::DOCUMENT_STAMP_MISSING,
-                    reference: $unit,
-                );
-            }
-        }
-
-        throw new DocumentDecisionException("لم يُرفع الختم الرسمي لوحدتك «{$unit->name}» بعد، ولا يمكن التوقيع قبل رفعه. تم إبلاغ مدير النظام.");
-    }
-
-    /**
-     * The card, after the engine recorded the decision: the next position
-     * is read under the approval's lock, which `act()` holds to the commit.
-     */
-    private function addMark(
-        Document $document,
-        Approval $approval,
-        ApprovalStep $step,
-        Decision $decision,
-        Employee $signer,
-        Department $unit,
-        UnitStamp $stamp,
-        EmployeeSignature $signature,
-        Confirmation $by,
-    ): DocumentMark {
-        /** @var ApprovalStep $decided */
-        $decided = $approval->steps->firstWhere('id', $step->getKey());
-
-        return DocumentMark::create([
-            'document_id'      => $document->getKey(),
-            'position'         => (int) $document->marks()->max('position') + 1,
-            'kind'             => $decision === Decision::Approve ? MarkKind::ApprovalCard : MarkKind::RejectionCard,
-            'approval_step_id' => $decided->getKey(),
-            'employee_id'      => $signer->getKey(),
-            'employee_name'    => $signer->full_name,
-            'unit_id'          => $unit->getKey(),
-            'unit_name'        => $unit->name,
-            'stamp_id'         => $stamp->getKey(),
-            'signature_id'     => $signature->getKey(),
-            'decisive'         => $decided->decisive,
-            'note'             => $decided->note,
-            'confirmed_by'     => $by,
-            'marked_at'        => $decided->acted_at ?? now(),
-        ]);
     }
 
     /**
