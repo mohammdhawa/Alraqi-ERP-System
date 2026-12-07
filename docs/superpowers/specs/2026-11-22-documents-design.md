@@ -216,12 +216,13 @@ by name only (D1). The documents screens read both.
 |---|---|---|
 | Create a document between managers | A unit's manager, at any level, المدير العام included | D4 |
 | Be named as an approver (documents between managers only) | A unit's manager who is active, has an active account, and is neither the creator nor المدير العام: he is always added last | D5.1, D21.3 |
+| Sign first, while sending (amended 2026-12-03) | The creator, المدير العام included: the first approver, by `sign_first` (§7.1), never elsewhere on the route | D33 |
 | Send a document to an employee | The HR manager, or the manager of any unit under HR. Directly, with no approver | D29 (kept 2026-11-22), §1.4 |
 | Decide a step | Its approver (the engine's rule: it is a turn, not a permission) | — |
 | Sign or refuse a document sent to them | Its one recipient | D11, D17 |
 | See a document | Its creator; anyone holding a step on it (decided or skipped steps included); its recipient, once it is sent to them; holders of `documents.view` | I.5 |
 | Comment | Anyone who can see it, except its recipient | I.3; the recipient part is a call, §18 |
-| Delete a document before its first signature | Its creator, or the system administrator | D7, D31.1 |
+| Delete a document before its first signature | Its creator, or the system administrator. The creator's own card, signed first (D33), is not counted | D7, D31.1, D33.3 |
 | Reassign a document's pending step | **The system administrator only**, not `approvals.reassign` | §19 Q3 (2026-11-22) |
 | Build templates, categories, the letterhead | `documents.templates.manage` | D32.3 |
 | See every document and the statistics | `documents.view`, company-wide | I.5, I.8 |
@@ -353,6 +354,33 @@ On creation, in one transaction:
    nobody to ask, and notifies the first approvers.
 3. A file stored before a failure is deleted (`AttachmentStore`'s rule).
 
+**Signing first while sending** (D33, the owner, 2026-12-03). With
+`sign_first` the route opens with a step naming the creator:
+
+```
+sequential(Advisory,
+           named(creator),                     // skipped by the engine as the requester's
+           named₁, …,                          // none, or more
+           unitManager(root code)->decisive())
+```
+
+The engine is not changed: it records the creator's step skipped
+(`SkipReason::Requester`). Before a byte is written, the creator's unit stamp,
+confirmation and signature are checked as a decision's (§7.2, §10; a 428 for a
+first signature, and the client sends the whole form again). Inside the
+transaction, after the submission, their approval card goes on that step and
+the printed copy is made. The document reports that step approved at the
+card's time; the approvals screens read the engine's record. Naming oneself in
+`approvers` is still refused. المدير العام may sign first too, naming at least
+one manager.
+
+**A skipped step says why** (the owner, 2026-12-07, D34). On a document, a step
+the engine skipped is shown with its reason's words in place of «لم تُطلب»:
+المدير العام's own decisive step «المعتمد هو مقدِّم الطلب», the steps behind the
+administrator's closing «أُغلقت بقرار مدير النظام». A named manager's rejection
+of his own document still changes nothing (D30.2 kept): it ends approved once
+his managers act, and his step keeps its true reason.
+
 **When المدير العام is the creator** (D6.2, D30.2), the same route is used. The
 engine skips his own step as the requester's (`SkipReason::Requester`), and with
 no decider left it approves once every named manager has acted, rejections
@@ -468,7 +496,8 @@ creator at creation and served as the document is.
 
 `DELETE /api/documents/{document}` by its creator or the system administrator,
 while **nobody has signed it**: no step approved or rejected, and no employee
-answer (D7, D31.1). Steps skipped at submission are not signatures.
+answer (D7, D31.1). Steps skipped at submission are not signatures, and nor is
+the creator's own card on their step signed first (D33.3).
 
 - **Both** close the approval through the engine's own `withdraw()`. For the
   administrator it is called with the creator's account, since the engine lets

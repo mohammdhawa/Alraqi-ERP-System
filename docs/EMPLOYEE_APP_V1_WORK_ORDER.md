@@ -2970,3 +2970,32 @@ manual scenarios are in the app's
 `docs/manual-test-scenarios/documents-app.md`, three of them on a real phone.
 
 **Next:** piece 8, moving legacy documents.
+
+### 2026-12-03 — documents: the creator signs first, while sending
+
+The owner asked that a manager may choose themself as an approver of their
+own document (decision D33 in `DECISION_ROUND_DOCUMENTS.md`). Built on branch
+`doc-approval-updates` in the three repositories (plan
+`docs/superpowers/plans/2026-12-03-documents-creator-signs-first.md`;
+**nothing committed**, the owner's rule). **The approvals engine is not
+changed.**
+
+- **Backend.** `POST /api/documents` takes `sign_first` with the decision's
+  confirmation (§20.6). The route opens with the creator's own step, which
+  the engine records skipped as the requester's; Documents puts the
+  creator's approval card on it and prints the copy in the same transaction.
+  The stamp, the password and the signature are checked first (428 for a
+  first signature), and a refusal stores nothing. The document reads the step
+  approved; the approvals screens still read it skipped. The creator may
+  still delete until another approver acts; المدير العام may sign first, naming
+  one manager at least. `abilities.signs_when_sending` tells the clients.
+- **Dashboard.** «أوقّع أولاً عند الإرسال» on إنشاء مستند, the creator as the
+  first row, the password modal «التوقيع والإرسال», the pad on a 428.
+- **App.** The same switch and row on «مستند جديد»; «إرسال للاعتماد» opens the
+  mark sheet «التوقيع والإرسال» (fingerprint or password), the pad on a 428,
+  and the existing uncertain line on a lost answer.
+
+**Checked:** backend suite 2021 passed (1 environment skip); dashboard 512
+tests and the build; app 1880 tests, analyze at its 5 standing issues. **Not
+checked:** the dashboard in a browser and the app on a phone (scenarios
+DOC-NEW-03 and DOC-NEW-04 in the app's `documents-app.md`).
