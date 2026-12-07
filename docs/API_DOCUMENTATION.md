@@ -2906,7 +2906,7 @@ redraw the screen from it, never from a cached copy.
 | `can_withdraw` | the caller is the requester and nobody has decided yet |
 | `can_reassign` | the caller's `approvals.reassign` reaches this request, and it is pending |
 | `steps[].resolver` | how the approver was found: `1` المدير المباشر · `2` مدير وحدة محددة (`resolver_ref` is its code) · `3` موظف محدد |
-| `steps[].status` | `1` بانتظار القرار · `2` موافقة · `3` رفض · `4` لم تُطلب |
+| `steps[].status` | `1` بانتظار القرار · `2` موافقة · `3` رفض · `4` لم تُطلب. On a **document** (§20.8, 2026-12-07) a status-`4` step's `label` is its `skip_reason`'s words instead, e.g. «المعتمد هو مقدِّم الطلب»; this object (§15) still says «لم تُطلب» |
 | `steps[].skip_reason` | with status `4`: `1` the same approver as the step before · `2` the approver is the requester · `3` closed by a rejection · `4` closed by a withdrawal · `5` no manager above the requester (§15.7) · `6` «أُغلقت بقرار مدير النظام» — the administrator's closing of a document (§15.8) |
 | `steps[].acted_by` | the **account** that decided — `name` is its employee's name, or its email |
 
