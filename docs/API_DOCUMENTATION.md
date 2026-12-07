@@ -4807,8 +4807,34 @@ POST /api/documents        multipart/form-data
 | `template_id` | ⚙️ 2026-11-26 — instead of `file`: an active template to make the document from (§20.15). Never together with `file` |
 | `field_values` | with `template_id`: an object keyed by the template's field keys (below) |
 | `export_number` | with `template_id` only: integer 1–999999999. Send it **only if the creator typed one** (§20.16); omitted, the register gives the next |
-| `approvers[]` | required, 1–10 employee ids, in signing order |
+| `approvers[]` | required, 1–10 employee ids, in signing order — the **other** approvers. With `sign_first`: 0–10 |
 | `attachments[]` | optional, up to 10, each PDF, JPG, PNG, Word or Excel (`pdf,jpg,jpeg,png,doc,docx,xls,xlsx`) up to 20 MB |
+| `sign_first` | ⚙️ 2026-12-03 — optional boolean (`1`/`0`): the creator signs as the **first** approver, now, while sending (below) |
+| `confirmed_by` | with `sign_first`: required, `1` (fingerprint/face, as the app reports) or `2` (the account's password), as a decision's (§20.9) |
+| `password` | with `confirmed_by` 2: required, the caller's account password |
+
+**Signing first while sending** (⚙️ 2026-12-03, the owner). With `sign_first`
+the creator is the document's first approver and signs as they send: their
+approval card — their signature and their unit's stamp — is the first on the
+PDF, and the route goes on to the named approvers, then المدير العام. The
+checks are a decision's, in its order (§20.9), before anything is stored:
+the creator's unit stamp, then the password, then their signature (428: the
+client opens the pad, stores the drawing with `POST /api/me/signature`, and
+sends the **whole form** again with the same confirmation, once).
+
+- The other approvers may be none: the route is then the creator, then
+  المدير العام. **المدير العام** may sign first too, but must still name at
+  least one manager (his own steps are skipped as his, §20.5).
+- Naming oneself in `approvers[]` is still refused: `sign_first` is the only
+  way to be on one's own route, and only first.
+- The document reads the creator's step `approved` (`status.value` 2,
+  `acted_at` the card's time, `skip_reason` null) and `has_printed_copy` true.
+  The approvals engine itself records that step **skipped as the
+  requester's** (`skip_reason` 2), so the approvals screens (§15) show it so.
+- The creator may still delete the document (§20.12) until another approver
+  approves or rejects: their own card is not a signature by someone else.
+- The `abilities` endpoint says whether to offer it: `signs_when_sending`
+  (§20.18).
 
 **From a template** (⚙️ 2026-11-26, piece 3). Send `template_id` (and
 `field_values`) as multipart fields, or the same as JSON when there is no
@@ -4837,12 +4863,16 @@ any point rolls the counter and the sequence back with it.
   both `null`, and `export_number` with a file is refused.
 
 The creator is the caller's own employee, never an id in the body. Every
-approver must be a unit's manager, employed, not the creator, not المدير العام,
-and named once. Everything is checked before a byte is stored; a failure
+named approver must be a unit's manager, employed, not the creator, not
+المدير العام, and named once. Everything is checked before a byte is stored; a failure
 leaves no file behind.
 
 **201** → `{ data: <document §20.8>, message: "تم إرسال المستند للاعتماد." }`.
-The first approver is notified (§20.13).
+The first approver is notified (§20.13); signing first, the first **other**
+approver.
+
+**428** (signing first only) «لم ترسم توقيعك بعد. ارسمه ثم أعد المحاولة.» —
+nothing is stored.
 
 **403** «لا يُنشئ المستندات إلا مدير وحدة تنظيمية.»
 
@@ -4864,6 +4894,14 @@ The first approver is notified (§20.13).
   «رقم الوارد يجب أن يكون رقماً صحيحاً.» · «رقم الوارد يجب أن يكون بين 1 و
   999999999.» · «عنوان المستند لا يزيد على 255 حرفاً.» · «وصف المستند لا يزيد
   على 2000 حرف.»
+- **signing first** (⚙️ 2026-12-03): `errors.confirmed_by` «تأكيد الهوية
+  مطلوب.» · `errors.password` «كلمة المرور مطلوبة للتأكيد.» · `errors.password`
+  «كلمة المرور غير صحيحة.» (a field here, unlike a decision's `message`, so a
+  client tells the confirmation's refusals from the form's) · «لم يُرفع الختم الرسمي لوحدتك «{unit}» بعد، ولا يمكن
+  التوقيع قبل رفعه. تم إبلاغ مدير النظام.» (`message`; the system
+  administrators are told once per unit) · المدير العام with nobody named:
+  `errors.approvers` «اختر معتمداً واحداً على الأقل.» · `errors.sign_first`
+  «قيمة التوقيع عند الإرسال غير صالحة.». Each writes nothing.
 - the file's content: «يُرجى رفع الملف بصيغة PDF أو صورة.» · «تعذّر تجهيز هذا
   الملف للتوقيع. يُرجى حفظه من جديد بصيغة PDF (مثل Microsoft Print to PDF) ثم
   رفعه.»
@@ -4992,6 +5030,11 @@ is true for the sender or the administrator while the document awaits the
 signature.
 
 `steps` are the route in order; the last is المدير العام, `decisive: true`.
+⚙️ **2026-12-07** — a skipped step (`status.value` `4`) carries **its reason's
+words as `status.label`** in place of «لم تُطلب»: `skip_reason` `2` «المعتمد هو
+مقدِّم الطلب» (المدير العام's own decisive step), `6` «أُغلقت بقرار مدير النظام»,
+and so on (§15.1's list). `status.value` and `skip_reason` are unchanged; the
+creator's step signed first is still `2` «موافقة» (§20.6).
 `my_step_id` and `can.decide` are the caller's own **pending step at the
 approval's current order** — the buttons a client draws. `can.delete` is true
 for the creator (or the system administrator) while the document is pending
@@ -5796,6 +5839,7 @@ Self-scoped, any signed-in account, always **200**:
 ```json
 { "data": {
     "creates_documents": true,
+    "signs_when_sending": true,
     "unit": { "id": 3, "name": "قسم الحسابات" },
     "register": { "id": 2, "name": "إدارة المالية" },
     "reads_register": false,
@@ -5807,6 +5851,7 @@ Self-scoped, any signed-in account, always **200**:
 | Field | Means |
 |---|---|
 | `creates_documents` | the caller manages an active unit (§20.5): creating (§20.6), `numbers/next` and the approvers list answer |
+| `signs_when_sending` | ⚙️ 2026-12-03 — offer «أوقّع أولاً عند الإرسال» on the create form (`sign_first`, §20.6). Today the same as `creates_documents`, المدير العام included |
 | `unit` | that unit, else `null` |
 | `register` | the unit's صادر register (§20.16: the unit itself at إدارة level or above, else its إدارة), else `null` |
 | `reads_register` | the caller is the register's own manager, so `GET /api/documents/registers/{register.id}` answers (§20.16). `documents.view` reads every register whatever this says |

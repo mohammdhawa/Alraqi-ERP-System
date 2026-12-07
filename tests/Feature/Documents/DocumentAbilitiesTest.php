@@ -135,12 +135,19 @@ class DocumentAbilitiesTest extends TestCase
         $this->assertNull($data['register']);
     }
 
+    public function test_unit_managers_and_the_general_manager_may_sign_when_sending(): void
+    {
+        $this->assertTrue($this->abilities($this->managerOf($this->accounts))['signs_when_sending']);
+        $this->assertTrue($this->abilities($this->managerOf($this->root))['signs_when_sending']);
+    }
+
     public function test_a_plain_employee_has_no_ability(): void
     {
         $data = $this->abilities($this->accountOf(Employee::factory()->create()));
 
         $this->assertSame([
             'creates_documents'   => false,
+            'signs_when_sending'  => false,
             'unit'                => null,
             'register'            => null,
             'reads_register'      => false,

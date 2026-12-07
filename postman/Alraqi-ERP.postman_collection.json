@@ -1996,6 +1996,80 @@
 					"response": []
 				},
 				{
+					"name": "Create document - signing first",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/documents",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"documents"
+							]
+						},
+						"description": "§20.6 (2026-12-03) — the creator signs as the first approver while sending: sign_first=1 with confirmed_by (1 fingerprint, 2 password) and password when 2. approvers[] are the others, 0-10 (المدير العام: at least 1). 428 when the creator has no signature yet: draw it (POST /api/me/signature) and send the whole form again. 201.",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "طلب اعتماد",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "import_number",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "file",
+									"type": "file",
+									"src": ""
+								},
+								{
+									"key": "approvers[]",
+									"value": "{{employeeId}}",
+									"type": "text"
+								},
+								{
+									"key": "sign_first",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "confirmed_by",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "password",
+									"value": "{{password}}",
+									"type": "text"
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": ""
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
 					"name": "List documents - incoming",
 					"request": {
 						"method": "GET",

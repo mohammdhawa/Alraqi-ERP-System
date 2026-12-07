@@ -177,6 +177,12 @@ class DocumentClosingTest extends TestCase
             $this->assertSame(SkipReason::ClosedByAdministrator, $step->skip_reason);
         }
 
+        // The document's own view says why (owner, 2026-12-07).
+        $this->getJson("/api/documents/{$document->id}")
+            ->assertOk()
+            ->assertJsonPath('data.steps.1.status.label', 'أُغلقت بقرار مدير النظام')
+            ->assertJsonPath('data.steps.2.status.label', 'أُغلقت بقرار مدير النظام');
+
         Sanctum::actingAs($this->accounts['a2']);
         $this->getJson('/api/me/approvals')->assertOk()->assertJsonCount(0, 'data');
 

@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Documents\Support;
 
+use App\Modules\Documents\Enums\Confirmation;
 use Illuminate\Http\UploadedFile;
 
 /**
  * What a creator gives to send a document between managers (documents design
  * §7.1, §8.3), already validated by the request: a file to upload, or a
  * template with its values and, optionally, a typed صادر number — never both.
+ * With `$signFirst`, the creator signs as the first approver while sending,
+ * confirmed by `$confirmation` (and `$password` when that is the password).
  */
 final readonly class CreateDocumentInput
 {
@@ -28,5 +31,8 @@ final readonly class CreateDocumentInput
         public array $fieldValues = [],
         public ?int $exportNumber = null,
         public array $attachments = [],
+        public bool $signFirst = false,
+        public ?Confirmation $confirmation = null,
+        public ?string $password = null,
     ) {}
 }

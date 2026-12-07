@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Documents;
 
+use App\Modules\Approvals\Enums\SkipReason;
 use App\Modules\Approvals\Enums\StepStatus;
 use App\Modules\Approvals\Models\ApprovalStep;
 use App\Modules\Auth\Models\Notification;
@@ -289,6 +290,26 @@ class DecideDocumentTest extends TestCase
         );
         $this->assertToldOnce('gm', 'تم رفض المستند من مدير', "رفض {$this->people['a1']->full_name} المستند «".self::TITLE.'»، وما زال المستند في مساره.');
         $this->assertToldOnce('gm', 'تمت الموافقة على مستندك', self::TITLE);
+
+        // Owner, 2026-12-07 (D30.2 kept): his own decisive step says why it
+        // was never asked, even after a1's rejection.
+        Sanctum::actingAs($this->accounts['gm']);
+        $this->getJson("/api/documents/{$this->document->id}")
+            ->assertOk()
+            ->assertJsonPath('data.steps.0.status.label', 'رفض')
+            ->assertJsonPath('data.steps.2.status.value', StepStatus::Skipped->value)
+            ->assertJsonPath('data.steps.2.status.label', 'المعتمد هو مقدِّم الطلب')
+            ->assertJsonPath('data.steps.2.skip_reason', SkipReason::Requester->value);
+    }
+
+    public function test_the_list_shows_a_skipped_step_s_reason(): void
+    {
+        $this->send('gm', ['a1']);
+
+        Sanctum::actingAs($this->accounts['gm']);
+        $this->getJson('/api/documents?box=outgoing')
+            ->assertOk()
+            ->assertJsonPath('data.0.steps.1.status.label', 'المعتمد هو مقدِّم الطلب');
     }
 
     public function test_a_password_confirmation(): void

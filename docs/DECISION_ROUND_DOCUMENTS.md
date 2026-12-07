@@ -966,3 +966,48 @@ be filtered.
 sent; until they are, a layout follows legacy's fields and generic layout. ·
 2 — **A**: filtered by category and searched by name. · 3 — **yes**: the admin
 builds templates on the dashboard.
+
+---
+
+## L. Decided after the build — 2026-12-03
+
+### D33 — The creator as an approver of their own document
+
+The owner asked that a manager may choose themself to approve their own
+document. The approvals engine skips any step held by the requester and is not
+changed, so being on one's own route had to be built in Documents.
+
+1. **When does the creator sign?** **A** — while sending: they confirm, and
+   their card is on the PDF before anyone else's. **B** — later, from
+   «بانتظار قراري» (needs an engine change). **C** — listed only, no signature.
+2. **Where on the route?** First only, or anywhere.
+3. **May the creator still delete it** after their own signature, until
+   another approver acts?
+4. **May the creator be the only one named** (the route: the creator, then
+   المدير العام)?
+5. **المدير العام as creator:** may he sign first too?
+
+`Answer:` (2026-12-03) 1 — **A**, while sending, with the decision's
+confirmation (fingerprint or password, the pad on a first signature). · 2 —
+**first only**. · 3 — **yes**, until another approver acts. · 4 — **yes**. ·
+5 — **yes**; he still names at least one manager, since his own steps are
+skipped as his. Built: `sign_first` on `POST /api/documents`
+(`API_DOCUMENTATION.md` §20.6), `docs/superpowers/plans/2026-12-03-documents-creator-signs-first.md`.
+
+### D34 — After the browser walk (2026-12-07)
+
+The owner walked signing first on the dashboard and ruled on two points the
+final review had raised.
+
+1. **A named manager rejects a document المدير العام created.** The owner first
+   asked that his last step end "closed by rejection". On a document that
+   rejection ends nothing: only the decisive step decides, and on his own
+   document none is left, so it ends approved once his managers act (D30.2).
+   `Answer:` **D30.2 kept.** His last step keeps its true reason.
+2. **A skipped step on a document** showed only «لم تُطلب». `Answer:` **show
+   the reason** — «المعتمد هو مقدِّم الطلب», «أُغلقت بقرار مدير النظام», and so on.
+   Built in `DocumentResource` only; the engine, leave and swaps unchanged
+   (`docs/superpowers/plans/2026-12-07-documents-step-reasons.md`).
+3. **A document signed first in the creator's decided box.** Withdrawn: there
+   is no such box. The creator's own step is on the route, so the document is
+   already in their الواردة box.

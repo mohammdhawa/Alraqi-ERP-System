@@ -68,3 +68,17 @@ Covered by backend tests, not walked with real data (`erp-dashboard/docs/MANUAL_
 
 - E2E-029: the attention list with a really stuck document. It needs المدير العام moved while a document waits on him, which changes the organisation's data; the list's reasons are covered by `DocumentsNeedingAttentionTest`, and reassigning and closing were walked on a pending document's page.
 - E2E-033: a new approval card carrying a **replaced** stamp. Replacing a stamp and an older document keeping its old one were walked; the new card needs that unit's manager to approve after the replacement (`UnitStampTest::test_replacing_keeps_the_old_version_readable` and `DocumentPrinterTest::test_a_rebuild_prints_each_marks_own_stamp_version` cover the stamp a card takes).
+
+## Documents: the creator signs first — recorded 2026-12-03
+
+From the whole-branch review of signing first while sending (`docs/superpowers/plans/2026-12-03-documents-creator-signs-first.md`). Repositories: all three.
+
+| # | Where | What a person meets | Fix |
+|---|---|---|---|
+| D-24 | `erp-dashboard` `CreateDocument.jsx` | A lost answer on a signed send (no connection after the upload, a 5xx) closes the password modal onto the form with the error; the form can be sent again blindly, unlike the app's «تعذّر التأكد من إرسال المستند…» | The app's uncertain line on the dashboard; an idempotency key on `POST /documents` (D-23) |
+| D-25 | `alraqi-erp-app` `create_document_screen.dart` | After a signed send succeeds, the screen navigates while the mark sheet may still be closing | Check on a real phone (DOC-NEW-03); await the sheet's close before navigating |
+| D-26 | `DocumentResource`, the PDF | When المدير العام signs first, his first card is not drawn as decisive, and he appears twice in the route (first, and his skipped last step) | Owner to decide how his route should read |
+| D-27 | `DocumentCreation::signFirst` | The PDF is printed inside the creation transaction, so the register's صادر counter stays locked while it prints | Print after the commit, with a rebuild on failure |
+| D-28 | the dashboard and the app | The confirm button reads «توقيع وإرسال» on the dashboard and «تأكيد» in the app | One wording, owner's choice |
+| D-29 | `tests/Feature/Documents/CreateFromTemplateTest.php` | The template test signed first does not assert the card's `position` is 1 | Add the assertion |
+| D-30 | `erp-dashboard` `ConfirmMarkModal.jsx` | An `errors.confirmed_by` (a client bug only) is kept in the modal but not drawn | Draw it under the password field |
