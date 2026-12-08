@@ -71,7 +71,7 @@ both an active sheet and `إنهاء عمل` no longer matter: leavers are not i
 
 | Column | Filled | → ERP | Rule |
 |---|---|---|---|
-| `أسماء الإدارات` · `القسم` · `المكتب` | all · 224 · 153 | `department_id` | Resolved against the seeded tree, by code. See `hr-review/org-tree-review-2026-10-10.xlsx`: 6 active rows need a unit HR has not confirmed; 70 resolve through the drop rules |
+| `أسماء الإدارات` · `القسم` · `المكتب` | all · 224 · 153 | `department_id` | Resolved against the seeded tree, by code. See `hr-review/org-tree-review-2026-10-10.xlsx`: 6 active rows need a unit HR has not confirmed; 70 resolve through the drop rules. Since 2026-12-08 a row with an empty `القسم` looks its `المكتب` up directly under the division (an office may hang off a division); an office the division does not hold lands on the division with a warning |
 | `المسمى الوظيفي` | all | `job_title_id` | Dedup by name into `job_titles` (86 distinct on the main sheet alone) |
 | `السوية التنظيمية` | all | `organizational_grade` | 1–5 |
 | `نوع النشاط` | all | `activity_type` | `هندسي / مالي / إداري / صناعي / أمني` |

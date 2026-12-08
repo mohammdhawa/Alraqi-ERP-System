@@ -6,6 +6,7 @@ namespace Tests\Feature\Departments;
 
 use App\Modules\Departments\Enums\DepartmentLevel;
 use App\Modules\Departments\Models\Department;
+use App\Modules\HR\Enums\EmployeeStatus;
 use App\Modules\HR\Models\Employee;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -42,6 +43,39 @@ class DepartmentTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonCount(2, 'data');
+    }
+
+    /**
+     * The org chart reads head counts off the list: current staff (نشط and
+     * موقوف) assigned DIRECTLY to each unit. منتهي الخدمة does not count, and a
+     * unit's count does not include the units under it.
+     */
+    public function test_the_list_and_show_count_each_units_own_current_staff(): void
+    {
+        $this->actingAsAdmin();
+        $root = Department::create([
+            'name'  => 'الإدارة العامة',
+            'level' => DepartmentLevel::GeneralAdministration->value,
+        ]);
+        $division = Department::create([
+            'name'      => 'الإدارة الهندسية',
+            'parent_id' => $root->id,
+            'level'     => DepartmentLevel::Division->value,
+        ]);
+
+        Employee::factory()->count(2)->create(['department_id' => $division->id]);
+        Employee::factory()->create(['department_id' => $division->id, 'status' => EmployeeStatus::Suspended]);
+        Employee::factory()->create(['department_id' => $division->id, 'status' => EmployeeStatus::Terminated]);
+
+        $counts = collect($this->getJson('/api/departments')->assertOk()->json('data'))
+            ->pluck('employees_count', 'id');
+
+        $this->assertSame(3, $counts[$division->id]);
+        $this->assertSame(0, $counts[$root->id], 'a unit counts its own staff, not its subtree');
+
+        $this->getJson("/api/departments/{$division->id}")
+            ->assertOk()
+            ->assertJsonPath('data.employees_count', 3);
     }
 
     public function test_index_requires_authentication(): void
@@ -136,7 +170,9 @@ class DepartmentTest extends TestCase
 
         $queries = [];
         \DB::listen(function ($query) use (&$queries) {
-            if (str_contains($query->sql, 'from "departments"')) {
+            // The head count (employees_count) is its own query by design;
+            // this test is about the ancestor walk.
+            if (str_contains($query->sql, 'from "departments"') && ! str_contains($query->sql, 'employees_count')) {
                 $queries[] = $query->sql;
             }
         });
@@ -252,7 +288,9 @@ class DepartmentTest extends TestCase
 
         $queries = [];
         \DB::listen(function ($query) use (&$queries): void {
-            if (str_contains($query->sql, 'from "employees"')) {
+            // The departments query itself carries the employees_count
+            // subquery; only the manager lookups are counted here.
+            if (str_contains($query->sql, 'from "employees"') && ! str_contains($query->sql, 'employees_count')) {
                 $queries[] = $query->sql;
             }
         });

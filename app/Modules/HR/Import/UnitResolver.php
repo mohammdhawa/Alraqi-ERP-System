@@ -21,6 +21,8 @@ use App\Modules\Departments\Models\Department;
  * - Equipment classes under قسم السائقين (باكر، تركس …) and workshops (ورشة …)
  *   are not units: the row lands on the section, and an `info` issue keeps the
  *   label in the report.
+ * - A row with no section names an office that hangs directly off the division
+ *   (an office need not sit under a section — owner ruling 2026-12-08).
  * - A name the tree does not have falls back ONE level with a `warning`; a
  *   division the tree does not have cannot be placed (`error`). The importer
  *   reports both — it never invents a unit.
@@ -93,7 +95,7 @@ final class UnitResolver
 
         $sectionKey = $this->key($section);
         if ($this->isPlaceholder($sectionKey, $divisionKey)) {
-            return new UnitResolution($divisionId);
+            return $this->resolveDivisionOffice($divisionId, $divisionKey, $division, $office);
         }
 
         $sectionId = $this->children[$divisionId][$sectionKey] ?? null;
@@ -119,6 +121,28 @@ final class UnitResolver
         }
 
         return new UnitResolution($sectionId, [$this->issue('warning', "المكتب «{$office}» غير موجود تحت «{$section}» — سُجّل الموظف على القسم.")]);
+    }
+
+    /**
+     * A row with no section: an office may sit directly under its division
+     * (owner ruling 2026-12-08), so a named office is looked up there. A blank
+     * or placeholder office is the division itself; an office the division
+     * does not hold falls back to the division with a `warning`, as an unknown
+     * office under a section falls back to the section.
+     */
+    private function resolveDivisionOffice(int $divisionId, string $divisionKey, string $division, ?string $office): UnitResolution
+    {
+        $officeKey = $this->key($office);
+        if ($this->isPlaceholder($officeKey, $divisionKey)) {
+            return new UnitResolution($divisionId);
+        }
+
+        $officeId = $this->children[$divisionId][$officeKey] ?? null;
+        if ($officeId !== null) {
+            return new UnitResolution($officeId);
+        }
+
+        return new UnitResolution($divisionId, [$this->issue('warning', "المكتب «{$office}» غير موجود تحت «{$division}» — سُجّل الموظف على الإدارة.")]);
     }
 
     /**

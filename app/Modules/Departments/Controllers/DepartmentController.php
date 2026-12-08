@@ -81,7 +81,7 @@ class DepartmentController extends Controller
     public function show(Department $department): JsonResponse
     {
         return $this->success(
-            data: new DepartmentResource($department->loadAncestors()->load('manager')),
+            data: new DepartmentResource($department->loadAncestors()->load('manager')->loadCount(['employees' => fn ($employees) => $employees->employed()])),
             message: 'تم جلب الوحدة التنظيمية.',
         );
     }

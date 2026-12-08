@@ -327,7 +327,10 @@ held in the int-backed `DepartmentLevel` enum:
 model's `saving` hook and the FormRequest:
 
 - exactly **one** row with `parent_id IS NULL`, and it must be level 1
-- a child's level must be exactly its parent's level + 1
+- a child's level must be its parent's level + 1 — except an office (4), which
+  may also sit directly under a division (2) (owner ruling 2026-12-08). The one
+  statement of this is `DepartmentLevel::parentTiers()`
+- a level change must still fit every unit under the row
 - a department cannot be its own ancestor (no cycles)
 - the root cannot be deleted; a department with children cannot be deleted
 - tier is read from `level`, **never** from `parent_id IS NULL`

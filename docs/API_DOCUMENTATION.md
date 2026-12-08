@@ -1164,14 +1164,14 @@ A "department" is an **organizational unit at any tier** of the company tree —
 | `1`     | General administration   | `الإدارة العامة`  | The **single root** — exactly one, no parent  |
 | `2`     | Division                 | `إدارة`           | Always directly under the root                |
 | `3`     | Section                  | `قسم`             | Always directly under a division              |
-| `4`     | Office                   | `مكتب`            | Always directly under a section (deepest tier) |
+| `4`     | Office                   | `مكتب`            | Directly under a section **or** a division (deepest tier) |
 
 **Hierarchy rules** (enforced on every write; violations are `422` field errors):
 
 - A unit **without** `parent_id` must be level 1, and only **one** root may exist.
-- A unit **with** a parent must sit **exactly one level below it** (no skipping, nothing under level 4).
+- A unit **with** a parent must sit **one level below it** — except an office (4), which may also sit directly under a division (2). ⚙️ 2026-12-08: an office no longer needs a section above it (a technical office under the technical division). Levels do not change: an office is level 4 wherever it hangs. Nothing may sit under level 4, and the root holds divisions only.
 - The parent must exist and not be soft‑deleted.
-- On update: a unit cannot be its own parent, or be moved under one of its own descendants.
+- On update: a unit cannot be its own parent, or be moved under one of its own descendants; and a level change must still fit every unit under it (⚙️ 2026-12-08 — a section under a division may become an office only once no office sits under it).
 - `sector` may only be stored on a **level‑2** unit. See [الجهة](#الجهة--sector) below.
 
 ### الجهة — `sector`
@@ -1215,11 +1215,13 @@ The API therefore returns a **resolved** value: a section reads back
   "sector_label": "المكاتب الإدارية",
   "manager_id": 4,
   "manager": { "id": 4, "full_name": "سامر خليل", "employee_number": "E-0012" },
+  "employees_count": 7,
   "created_at": "2026-06-21T10:00:00+03:00",
   "updated_at": "2026-06-21T10:00:00+03:00"
 }
 ```
 
+- ⚙️ 2026-12-08 `employees_count` — current staff (status `1` نشط or `2` موقوف) assigned **directly** to this unit, not its subtree; sum a branch from the list's own rows. Returned by `GET /api/departments` and `GET /api/departments/{id}` only; **absent** (not `0`) from create/update responses.
 - 🆕 `manager` is the employee `manager_id` points at — `{ id, full_name, employee_number }` — embedded so rendering "who runs this unit" costs no extra request. It is **`null`, never absent**, when the unit has no manager (or the recorded one has been deleted); see [Embedded objects](#embedded-objects-an-fk-and-the-thing-it-points-at). `manager_id` is unchanged and is still what you send on create/update.
 - `level` is the machine‑readable tier to filter on; `level_label` is the Arabic display name (resolved server‑side — do **not** hardcode a tier map in the frontend). `sector` / `sector_label` work the same way, with the addition that the value is **inherited** — see [الجهة](#الجهة--sector).
 - `code` is a stable short identifier derived from the unit's path through the tree (`FIN` → `FIN-CASH` → `FIN-CASH-VAULT`). Prefer it over `name` when matching units against an external system: names repeat across the company — `الحسابات` and `أمانة الصندوق` each occur under three different divisions.
@@ -1249,7 +1251,7 @@ The API therefore returns a **resolved** value: a section reads back
 
 **Errors**
 
-- `422` — field/hierarchy violations, e.g. missing name `اسم الوحدة التنظيمية مطلوب.` · second root `يوجد بالفعل وحدة جذر (الإدارة العامة) في هيكل الشركة، ولا يمكن إنشاء أكثر من جذر واحد.` · wrong child tier `الوحدة التابعة لـ… يجب أن تكون … (المستوى …).` · nothing under the deepest tier `لا يمكن إضافة وحدات فرعية تحت مكتب لأنها أدنى مستوى في هيكل الشركة.` · sector on a non‑division `الجهة تُحدَّد على مستوى إدارة (المستوى 2) فقط؛ الوحدات الأدنى ترث جهتها من الوحدة الأعلى.` · deleted/missing parent `الوحدة التنظيمية الأصل غير موجودة أو تم حذفها.` · cycle `لا يمكن نقل الوحدة التنظيمية لتصبح تابعة لإحدى الوحدات الفرعية التابعة لها.` · unknown manager `المدير المحدد غير موجود.` · ⚙️ 2026-11-22, **one unit per manager** (documents round D27.1): naming as manager someone who already manages another unit, active or not, `هذا الموظف مدير لوحدة «…» بالفعل، ولا يدير الموظف أكثر من وحدة واحدة.` (the unit they manage is named). Only a naming is checked: a unit already breaking the rule, from before it, saves its other edits. `php artisan departments:managers-of-several` lists such people
+- `422` — field/hierarchy violations, e.g. missing name `اسم الوحدة التنظيمية مطلوب.` · second root `يوجد بالفعل وحدة جذر (الإدارة العامة) في هيكل الشركة، ولا يمكن إنشاء أكثر من جذر واحد.` · wrong child tier `الوحدة التابعة لـ… يجب أن تكون … (المستوى …).` (under a division both allowed tiers are named: `… قسم (المستوى 3) أو مكتب (المستوى 4).`) · ⚙️ 2026-12-08, a level change that strands the units under it `لا يمكن تغيير مستوى الوحدة إلى … لأن تحتها وحدات من مستوى …، ولا تتبع هذه الوحداتُ ….` · nothing under the deepest tier `لا يمكن إضافة وحدات فرعية تحت مكتب لأنها أدنى مستوى في هيكل الشركة.` · sector on a non‑division `الجهة تُحدَّد على مستوى إدارة (المستوى 2) فقط؛ الوحدات الأدنى ترث جهتها من الوحدة الأعلى.` · deleted/missing parent `الوحدة التنظيمية الأصل غير موجودة أو تم حذفها.` · cycle `لا يمكن نقل الوحدة التنظيمية لتصبح تابعة لإحدى الوحدات الفرعية التابعة لها.` · unknown manager `المدير المحدد غير موجود.` · ⚙️ 2026-11-22, **one unit per manager** (documents round D27.1): naming as manager someone who already manages another unit, active or not, `هذا الموظف مدير لوحدة «…» بالفعل، ولا يدير الموظف أكثر من وحدة واحدة.` (the unit they manage is named). Only a naming is checked: a unit already breaking the rule, from before it, saves its other edits. `php artisan departments:managers-of-several` lists such people
 - `409` — deleting the **root**: `لا يمكن حذف الإدارة العامة، فهي الوحدة الجذر لهيكل الشركة.`
 - `409` — deleting a unit that still has live children: `لا يمكن حذف وحدة تنظيمية تحتوي على وحدات فرعية. الرجاء نقل أو حذف الوحدات الفرعية أولًا.`
 

@@ -75,6 +75,7 @@ class DepartmentService
         return Department::query()
             ->withAncestors()
             ->with('manager')
+            ->withEmployedCount()
             ->latest()
             ->orderByDesc('id')
             ->paginate($perPage);

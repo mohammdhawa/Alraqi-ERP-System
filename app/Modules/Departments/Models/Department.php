@@ -306,6 +306,19 @@ class Department extends Model
     }
 
     /**
+     * Adds `employees_count`: the staff who still work here (نشط or موقوف)
+     * assigned DIRECTLY to each unit — not its subtree. The org chart sums a
+     * branch itself from the rows it already holds, which costs nothing, where
+     * a subtree count here would be a recursive query per row.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeWithEmployedCount(Builder $query): void
+    {
+        $query->withCount(['employees' => fn (Builder $employees) => $employees->employed()]);
+    }
+
+    /**
      * Only units at the given tier. The generic form of the two scopes above,
      * so a tier added to DepartmentLevel is queryable without a new scope.
      *

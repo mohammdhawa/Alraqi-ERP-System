@@ -87,6 +87,10 @@ class DepartmentResource extends JsonResource
             'manager'      => $this->manager_id === null
                 ? null
                 : EmployeeStub::from($this->manager),
+            // Current staff (نشط / موقوف) assigned directly to this unit, not
+            // its subtree. Present only where the query counted them — the
+            // list and show — and absent from create/update responses.
+            'employees_count' => $this->whenCounted('employees'),
             'created_at'   => $this->created_at?->toIso8601String(),
             'updated_at'   => $this->updated_at?->toIso8601String(),
         ];
