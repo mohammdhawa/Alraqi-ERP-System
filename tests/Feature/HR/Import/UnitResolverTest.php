@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\HR\Import;
 
+use App\Modules\Departments\Enums\DepartmentLevel;
 use App\Modules\Departments\Models\Department;
 use App\Modules\HR\Import\UnitResolver;
 use Database\Seeders\DepartmentSeeder;
@@ -103,6 +104,45 @@ class UnitResolverTest extends TestCase
 
         $this->assertSame('SUP', $this->code($r->departmentId));
         $this->assertSame('warning', $r->issues[0]['severity']);
+    }
+
+    /**
+     * An office may hang directly off a division (owner ruling 2026-12-08):
+     * a row with no section finds it there.
+     */
+    public function test_an_office_directly_under_the_division_resolves_without_a_section(): void
+    {
+        $finance = Department::where('code', 'FIN')->firstOrFail();
+        Department::create([
+            'code'      => 'FIN-TECH',
+            'name'      => 'المكتب التقني',
+            'parent_id' => $finance->id,
+            'level'     => DepartmentLevel::Office->value,
+        ]);
+        $resolver = UnitResolver::fromDatabase();
+
+        $blank = $resolver->resolve('الإدارة المالية', null, 'المكتب التقني');
+        $this->assertSame('FIN-TECH', $this->code($blank->departmentId));
+        $this->assertSame([], $blank->issues);
+
+        $placeholder = $resolver->resolve('الإدارة المالية', 'مدير الإدارة المالية', 'المكتب التقني');
+        $this->assertSame('FIN-TECH', $this->code($placeholder->departmentId));
+    }
+
+    public function test_an_unknown_office_without_a_section_falls_back_to_the_division_with_a_warning(): void
+    {
+        $r = $this->resolver->resolve('الإدارة المالية', null, 'مكتب غير موجود');
+
+        $this->assertSame('FIN', $this->code($r->departmentId));
+        $this->assertSame('warning', $r->issues[0]['severity']);
+    }
+
+    public function test_a_placeholder_office_without_a_section_is_the_division(): void
+    {
+        $r = $this->resolver->resolve('الإدارة المالية', null, 'مدير الإدارة المالية');
+
+        $this->assertSame('FIN', $this->code($r->departmentId));
+        $this->assertSame([], $r->issues);
     }
 
     public function test_an_unknown_division_cannot_be_placed(): void

@@ -18,12 +18,15 @@ use App\Modules\Departments\Models\Department;
  *   - root tier          a parentless unit must be الإدارة العامة (level 1).
  *   - singleton root     at most one row may be parentless. MySQL has no
  *                        partial index, so this is application-layer only.
- *   - child tier         a parented unit sits exactly one tier below its
- *                        parent (parent.level + 1), and nothing may nest under
- *                        the deepest defined tier.
+ *   - child tier         a parented unit sits at a tier its parent's tier may
+ *                        hold (DepartmentLevel::parentTiers): one step below,
+ *                        or an office straight under a division. Nothing may
+ *                        nest under the deepest defined tier.
  *   - no self-reference  a unit cannot be its own parent (update only).
  *   - no cycle           a unit cannot move under one of its own descendants
  *                        (update only).
+ *   - children fit       a unit's new level must still hold every unit under
+ *                        it (update only).
  *   - sector placement   الجهة may only be declared on an إدارة (level 2).
  *                        Everything else inherits it by walking up.
  *
@@ -118,27 +121,78 @@ final class DepartmentHierarchyGuard
             return [new HierarchyViolation('parent_id', 'الوحدة التنظيمية الأصل غير موجودة أو تم حذفها.')];
         }
 
-        // Rule 2 (child tier): exactly one tier below the parent — no skipping,
-        // and nothing may nest under the deepest defined tier.
-        $expected = $parent->level->next();
+        // Rule 2 (child tier): the parent's tier must be one the unit's tier may
+        // sit under (DepartmentLevel::parentTiers) — one step down, except that
+        // an office may also hang straight off a division. Nothing may nest
+        // under the deepest defined tier.
+        $allowed = $parent->level->childTiers();
 
-        if (! $expected instanceof DepartmentLevel) {
+        if ($allowed === []) {
             return [new HierarchyViolation('parent_id', sprintf(
                 'لا يمكن إضافة وحدات فرعية تحت %s لأنها أدنى مستوى في هيكل الشركة.',
                 $parent->level->label(),
             ))];
         }
 
-        if ($level !== $expected->value) {
+        if (! $parent->level->holds(DepartmentLevel::from($level))) {
             return [new HierarchyViolation('level', sprintf(
-                'الوحدة التابعة لـ%s يجب أن تكون %s (المستوى %d).',
+                'الوحدة التابعة لـ%s يجب أن تكون %s.',
                 $parent->level->label(),
-                $expected->label(),
-                $expected->value,
+                $this->tierList($allowed),
             ))];
         }
 
+        // Rule 7 (children keep fitting): changing a unit's own level must not
+        // strand the units under it. Before an office could sit under a
+        // division this could not happen through a valid write — a section's
+        // level was pinned by its parent — but now a section under a division
+        // may become an office, and its offices would end up under an office.
+        if ($subjectId !== null && ($violation = $this->childrenViolation($level, $subjectId)) instanceof HierarchyViolation) {
+            return [$violation];
+        }
+
         return [];
+    }
+
+    /**
+     * Why the units under $subjectId would not fit under it at $level, or null
+     * if they all would. Trashed children are ignored: they are not in the tree.
+     */
+    private function childrenViolation(int $level, int $subjectId): ?HierarchyViolation
+    {
+        $tier = DepartmentLevel::from($level);
+
+        $misfit = Department::query()
+            ->where('parent_id', $subjectId)
+            ->whereNotIn('level', array_map(fn (DepartmentLevel $t): int => $t->value, $tier->childTiers()))
+            ->value('level');
+
+        if ($misfit === null) {
+            return null;
+        }
+
+        // value() goes through the model's enum cast.
+        $misfit = $misfit instanceof DepartmentLevel ? $misfit : DepartmentLevel::from((int) $misfit);
+
+        return new HierarchyViolation('level', sprintf(
+            'لا يمكن تغيير مستوى الوحدة إلى %s لأن تحتها وحدات من مستوى %s، ولا تتبع هذه الوحداتُ %s.',
+            $tier->label(),
+            $misfit->label(),
+            $tier->label(),
+        ));
+    }
+
+    /**
+     * «قسم (المستوى 3)» or «قسم (المستوى 3) أو مكتب (المستوى 4)».
+     *
+     * @param  list<DepartmentLevel>  $tiers
+     */
+    private function tierList(array $tiers): string
+    {
+        return implode(' أو ', array_map(
+            fn (DepartmentLevel $tier): string => sprintf('%s (المستوى %d)', $tier->label(), $tier->value),
+            $tiers,
+        ));
     }
 
     /**

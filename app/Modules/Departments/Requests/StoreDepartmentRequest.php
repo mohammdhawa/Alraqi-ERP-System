@@ -14,7 +14,9 @@ use App\Modules\Departments\Models\Department;
  *
  *   1. Root rule       parent_id null => level must be الإدارة العامة (1) AND
  *                      no other root may already exist (singleton root).
- *   2. Child rule      parent_id set  => level must be parent.level + 1.
+ *   2. Child rule      parent_id set  => level must be one the parent's tier
+ *                      may hold: parent.level + 1, or an office (4) straight
+ *                      under a division (2) — DepartmentLevel::parentTiers().
  *   3. Defined-level   level must map to a DepartmentLevel case.
  *   4. Parent validity parent must exist and not be soft-deleted.
  *

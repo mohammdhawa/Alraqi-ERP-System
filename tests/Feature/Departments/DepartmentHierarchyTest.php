@@ -19,7 +19,8 @@ use ValueError;
 /**
  * The organizational hierarchy contract:
  *
- *   الإدارة العامة (1, the single root) -> إدارة (2) -> قسم (3) -> مكتب (4).
+ *   الإدارة العامة (1, the single root) -> إدارة (2) -> قسم (3) -> مكتب (4),
+ *   and an office may also sit directly under a division (2026-12-08).
  *
  * The FK on parent_id only proves the parent row exists. Everything asserted
  * here is a rule the schema cannot express, enforced ONCE in
@@ -236,20 +237,133 @@ class DepartmentHierarchyTest extends TestCase
             ->assertJsonPath('data.level_label', 'مكتب');
     }
 
-    public function test_an_office_cannot_skip_the_section_tier(): void
+    /**
+     * Owner ruling 2026-12-08: an office need not sit under a section — a
+     * technical office may belong to the technical division directly. Its level
+     * stays 4; only its parent changes.
+     */
+    public function test_an_office_directly_under_a_division_is_accepted(): void
     {
         $this->actingAsAdmin();
         $division = $this->divisionUnder($this->root());
 
         $this->postJson('/api/departments', [
-            'name'      => 'مكتب تحت إدارة',
+            'name'      => 'المكتب التقني',
             'parent_id' => $division->id,
             'level'     => DepartmentLevel::Office->value,
         ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('level');
+            ->assertCreated()
+            ->assertJsonPath('data.parent_id', $division->id)
+            ->assertJsonPath('data.level', 4)
+            ->assertJsonPath('data.level_label', 'مكتب');
+    }
 
-        $this->assertDatabaseMissing('departments', ['name' => 'مكتب تحت إدارة']);
+    public function test_an_office_directly_under_a_division_is_accepted_on_a_non_http_write(): void
+    {
+        $division = $this->divisionUnder($this->root());
+
+        $office = $this->officeUnder($division, 'المكتب التقني');
+
+        $this->assertTrue($office->fresh()->parent->is($division));
+        $this->assertSame(DepartmentLevel::Office, $office->fresh()->level);
+    }
+
+    /**
+     * The skip is for offices under a division only: the general
+     * administration still holds divisions and nothing else.
+     */
+    public function test_an_office_cannot_sit_directly_under_the_root(): void
+    {
+        $this->actingAsAdmin();
+        $root = $this->root();
+
+        $this->postJson('/api/departments', [
+            'name'      => 'مكتب تحت الإدارة العامة',
+            'parent_id' => $root->id,
+            'level'     => DepartmentLevel::Office->value,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['level' => 'الوحدة التابعة لـالإدارة العامة يجب أن تكون إدارة (المستوى 2).']);
+
+        $this->assertDatabaseMissing('departments', ['name' => 'مكتب تحت الإدارة العامة']);
+    }
+
+    public function test_the_wrong_tier_under_a_division_names_both_allowed_tiers(): void
+    {
+        $this->actingAsAdmin();
+        $division = $this->divisionUnder($this->root());
+
+        $this->postJson('/api/departments', [
+            'name'      => 'إدارة داخل إدارة',
+            'parent_id' => $division->id,
+            'level'     => DepartmentLevel::Division->value,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['level' => 'الوحدة التابعة لـإدارة يجب أن تكون قسم (المستوى 3) أو مكتب (المستوى 4).']);
+    }
+
+    public function test_an_office_can_move_from_its_section_to_the_division(): void
+    {
+        $this->actingAsAdmin();
+        $division = $this->divisionUnder($this->root());
+        $office   = $this->officeUnder($this->sectionUnder($division));
+
+        $this->patchJson("/api/departments/{$office->id}", ['parent_id' => $division->id])
+            ->assertOk()
+            ->assertJsonPath('data.parent_id', $division->id)
+            ->assertJsonPath('data.level', 4);
+    }
+
+    // ---------------------------------------------------------------- Rule 7
+
+    /**
+     * A section under a division may now become an office — but not while
+     * offices hang under it: they would end up under an office.
+     */
+    public function test_a_section_holding_offices_cannot_become_an_office(): void
+    {
+        $this->actingAsAdmin();
+        $section = $this->sectionUnder($this->divisionUnder($this->root()));
+        $this->officeUnder($section);
+
+        $this->patchJson("/api/departments/{$section->id}", ['level' => DepartmentLevel::Office->value])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['level' => 'لا يمكن تغيير مستوى الوحدة إلى مكتب لأن تحتها وحدات من مستوى مكتب، ولا تتبع هذه الوحداتُ مكتب.']);
+
+        $this->assertSame(DepartmentLevel::Section, $section->fresh()->level);
+    }
+
+    public function test_the_children_rule_holds_on_a_non_http_write(): void
+    {
+        $section = $this->sectionUnder($this->divisionUnder($this->root()));
+        $this->officeUnder($section);
+
+        $this->expectException(DepartmentHierarchyException::class);
+
+        $section->update(['level' => DepartmentLevel::Office->value]);
+    }
+
+    public function test_an_empty_section_under_a_division_can_become_an_office(): void
+    {
+        $this->actingAsAdmin();
+        $section = $this->sectionUnder($this->divisionUnder($this->root()));
+
+        $this->patchJson("/api/departments/{$section->id}", ['level' => DepartmentLevel::Office->value])
+            ->assertOk()
+            ->assertJsonPath('data.level', 4);
+    }
+
+    /**
+     * Trashed children are out of the tree, so they do not pin the level.
+     */
+    public function test_trashed_children_do_not_block_a_level_change(): void
+    {
+        $section = $this->sectionUnder($this->divisionUnder($this->root()));
+        $this->officeUnder($section)->delete();
+
+        $section->update(['level' => DepartmentLevel::Office->value]);
+
+        $this->assertSame(DepartmentLevel::Office, $section->fresh()->level);
     }
 
     public function test_nesting_under_the_deepest_tier_is_rejected(): void
@@ -703,6 +817,26 @@ class DepartmentHierarchyTest extends TestCase
 
         $this->assertSame(DepartmentLevel::root(), $tiers[0]);
         $this->assertNull(end($tiers)->next());
+    }
+
+    /**
+     * parentTiers() is the one statement of "what may sit under what"; the
+     * other two read it. Spelled out here so a change to it is a decision.
+     */
+    public function test_the_parent_tiers_are_one_step_up_except_an_office(): void
+    {
+        $this->assertSame([], DepartmentLevel::GeneralAdministration->parentTiers());
+        $this->assertSame([DepartmentLevel::GeneralAdministration], DepartmentLevel::Division->parentTiers());
+        $this->assertSame([DepartmentLevel::Division], DepartmentLevel::Section->parentTiers());
+        $this->assertSame([DepartmentLevel::Section, DepartmentLevel::Division], DepartmentLevel::Office->parentTiers());
+
+        $this->assertSame([DepartmentLevel::Division], DepartmentLevel::GeneralAdministration->childTiers());
+        $this->assertSame([DepartmentLevel::Section, DepartmentLevel::Office], DepartmentLevel::Division->childTiers());
+        $this->assertSame([DepartmentLevel::Office], DepartmentLevel::Section->childTiers());
+        $this->assertSame([], DepartmentLevel::Office->childTiers());
+
+        $this->assertTrue(DepartmentLevel::Division->holds(DepartmentLevel::Office));
+        $this->assertFalse(DepartmentLevel::GeneralAdministration->holds(DepartmentLevel::Office));
     }
 
     /**

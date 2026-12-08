@@ -11,6 +11,10 @@ namespace App\Modules\Departments\Enums;
  *
  *   الإدارة العامة (GeneralAdministration, 1) -> إدارة (Division, 2) -> قسم (Section, 3) -> مكتب (Office, 4)
  *
+ * An office may also sit directly under a division, skipping the section
+ * (owner ruling 2026-12-08) — see parentTiers(). The levels themselves do not
+ * move: an office is level 4 wherever it hangs.
+ *
  * WHY a PHP enum and NOT a database column:
  * - `departments.level` stores the int and nothing else. This enum is a lens
  *   over that int, not a second copy of the fact. Two columns describing one
@@ -62,15 +66,60 @@ enum DepartmentLevel: int
     }
 
     /**
-     * The tier directly BELOW this one, or null if this is the deepest defined
-     * tier (i.e. nothing may be nested under it).
-     *
-     * This is the single definition of "what comes under a division" — the
-     * child rule in the form requests is expressed in terms of it.
+     * The tier directly BELOW this one in the ordering, or null if this is the
+     * deepest defined tier. It is the DEFAULT child tier (what the seeders give
+     * a child when the data does not say), not the rule of what may sit under
+     * what — that is parentTiers() below.
      */
     public function next(): ?self
     {
         return self::tryFrom($this->value + 1);
+    }
+
+    /**
+     * The tiers a unit at this tier may sit DIRECTLY under. Empty for the root
+     * tier, which sits under nothing.
+     *
+     * The tree is ordered — a unit always sits under a shallower one — but it
+     * is not strictly one-step. Owner ruling 2026-12-08: an office (مكتب) may
+     * belong to a division directly, with no section between them (a technical
+     * office under the technical division). Every other tier still sits exactly
+     * one step below its parent: a section only under a division, a division
+     * only under the general administration.
+     *
+     * This is the single definition of "what may sit under what". The guard,
+     * childTiers() and holds() are all read from it.
+     *
+     * @return list<self>
+     */
+    public function parentTiers(): array
+    {
+        return match ($this) {
+            self::Office => [self::Section, self::Division],
+            default      => array_values(array_filter([$this->previous()])),
+        };
+    }
+
+    /**
+     * The tiers that may sit directly under this one, shallowest first. Empty
+     * for the deepest tier: nothing may nest under مكتب.
+     *
+     * @return list<self>
+     */
+    public function childTiers(): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            fn (self $tier): bool => in_array($this, $tier->parentTiers(), true),
+        ));
+    }
+
+    /**
+     * Whether a unit at $child may sit directly under a unit at this tier.
+     */
+    public function holds(self $child): bool
+    {
+        return in_array($this, $child->parentTiers(), true);
     }
 
     /**
