@@ -1215,11 +1215,13 @@ The API therefore returns a **resolved** value: a section reads back
   "sector_label": "المكاتب الإدارية",
   "manager_id": 4,
   "manager": { "id": 4, "full_name": "سامر خليل", "employee_number": "E-0012" },
+  "employees_count": 7,
   "created_at": "2026-06-21T10:00:00+03:00",
   "updated_at": "2026-06-21T10:00:00+03:00"
 }
 ```
 
+- ⚙️ 2026-12-08 `employees_count` — current staff (status `1` نشط or `2` موقوف) assigned **directly** to this unit, not its subtree; sum a branch from the list's own rows. Returned by `GET /api/departments` and `GET /api/departments/{id}` only; **absent** (not `0`) from create/update responses.
 - 🆕 `manager` is the employee `manager_id` points at — `{ id, full_name, employee_number }` — embedded so rendering "who runs this unit" costs no extra request. It is **`null`, never absent**, when the unit has no manager (or the recorded one has been deleted); see [Embedded objects](#embedded-objects-an-fk-and-the-thing-it-points-at). `manager_id` is unchanged and is still what you send on create/update.
 - `level` is the machine‑readable tier to filter on; `level_label` is the Arabic display name (resolved server‑side — do **not** hardcode a tier map in the frontend). `sector` / `sector_label` work the same way, with the addition that the value is **inherited** — see [الجهة](#الجهة--sector).
 - `code` is a stable short identifier derived from the unit's path through the tree (`FIN` → `FIN-CASH` → `FIN-CASH-VAULT`). Prefer it over `name` when matching units against an external system: names repeat across the company — `الحسابات` and `أمانة الصندوق` each occur under three different divisions.
