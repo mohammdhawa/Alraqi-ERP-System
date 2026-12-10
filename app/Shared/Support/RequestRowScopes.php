@@ -24,6 +24,11 @@ use Illuminate\Http\Request;
  * the next. A container-held memo would carry a scope across requests there and
  * report a revoked grant, or a manager already moved, as still in force.
  *
+ * ONE TREE WALK PER SET OF UNITS. A role usually carries several permissions
+ * over the same units — view, viewSalary and viewIdentity over one division —
+ * so the walked scope is remembered by the units it was walked from, and each
+ * permission that names the same ones reads it.
+ *
  * WARM IT BEFORE RENDERING. `warm()` resolves the scopes up front so the first
  * lookup from inside a Resource is a memo read, not the tree walk — the Resource
  * contract forbids queries. A caller that forgets gets the SAME answer, only
@@ -39,6 +44,8 @@ use Illuminate\Http\Request;
 final class RequestRowScopes
 {
     private const PREFIX = 'row-scope:';
+
+    private const TREE_PREFIX = 'row-scope-tree:';
 
     /**
      * The scope for a user who may not be the one making the request — the
@@ -71,9 +78,29 @@ final class RequestRowScopes
         $user = $request->user();
 
         // FAILS CLOSED: no authenticated user reaches nothing.
-        $scope = $user === null ? RowScope::units([]) : app(AccessScope::class)->for($user, $permission);
+        $scope = $user === null ? RowScope::units([]) : self::resolve($request, $user, $permission);
 
         $request->attributes->set($key, $scope);
+
+        return $scope;
+    }
+
+    private static function resolve(Request $request, User $user, string $permission): RowScope
+    {
+        $access = app(AccessScope::class);
+        $reach = $access->reach($user, $permission);
+
+        if ($reach === null) {
+            return RowScope::all();
+        }
+
+        $key = self::TREE_PREFIX.($reach['managed'] ? 'managed+' : '').implode(',', $reach['units']);
+        $scope = $request->attributes->get($key);
+
+        if (! $scope instanceof RowScope) {
+            $scope = $access->resolve($user, $reach);
+            $request->attributes->set($key, $scope);
+        }
 
         return $scope;
     }

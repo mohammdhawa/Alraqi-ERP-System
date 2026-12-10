@@ -33,6 +33,15 @@ use Illuminate\Support\Facades\Cache;
  * user_roles / role_permissions pivots directly (tests, one-off scripts) must
  * flush() itself, or reads may be stale until the TTL lapses.
  *
+ * ONE READ PER REQUEST. Production keeps the cache in the database, so a cache
+ * hit is itself a query — two, with the version — and a check asked per row of
+ * a list cost that for every row. The resolved entry is therefore remembered on
+ * the REQUEST, never in a static or the container, for the reason
+ * `RequestRowScopes` gives: the request is the one object that lives exactly as
+ * long as one HTTP request. A revoked grant stops applying on the very next
+ * request, as before. With no signed-in caller (a queue worker, a command)
+ * nothing is remembered and every check reads the store.
+ *
  * PROD NOTE: like any cross-request cache, correctness across web workers needs
  * a SHARED cache store (database/redis/memcached). The array driver used in
  * tests is per-process — fine there because each test boots a fresh app.
@@ -49,6 +58,11 @@ final class PermissionCache
      * The version stamp makes this a backstop, not the primary invalidation.
      */
     private const TTL_SECONDS = 3600;
+
+    /**
+     * The request attribute holding the caller's resolved entry, by user id.
+     */
+    private const REQUEST_MEMO = 'rbac:resolved';
 
     /**
      * The current RBAC version. Defaults to 1 before anything has flushed.
@@ -69,6 +83,9 @@ final class PermissionCache
         // than incrementing from 0 to 1 (which version() already reports).
         Cache::add(self::VERSION_KEY, 1);
         Cache::increment(self::VERSION_KEY);
+
+        // The request that made the change must see it too.
+        request()->attributes->remove(self::REQUEST_MEMO);
     }
 
     /**
@@ -116,6 +133,32 @@ final class PermissionCache
     }
 
     /**
+     * The user's RBAC state, read from the store once per request.
+     *
+     * Remembered only for the request's OWN user: a check on anyone else — a
+     * grantee, an announcement's sender — reads the store, as it always did.
+     *
+     * @return array{is_super: bool, names: array<int, string>, grants: array<int, array{scope_type: int, department_id: int|null, permissions: array<int, string>}>}
+     */
+    private static function resolve(User $user): array
+    {
+        $request = request();
+
+        if ($request->user()?->is($user) !== true) {
+            return self::fromStore($user);
+        }
+
+        $memo = $request->attributes->get(self::REQUEST_MEMO, []);
+
+        if (! isset($memo[$user->getKey()])) {
+            $memo[$user->getKey()] = self::fromStore($user);
+            $request->attributes->set(self::REQUEST_MEMO, $memo);
+        }
+
+        return $memo[$user->getKey()];
+    }
+
+    /**
      * Resolve (and cache) the user's RBAC state under the version-stamped key.
      *
      * The permission names are derived FROM the grants rather than queried
@@ -123,7 +166,7 @@ final class PermissionCache
      *
      * @return array{is_super: bool, names: array<int, string>, grants: array<int, array{scope_type: int, department_id: int|null, permissions: array<int, string>}>}
      */
-    private static function resolve(User $user): array
+    private static function fromStore(User $user): array
     {
         return Cache::remember(self::keyFor($user), self::TTL_SECONDS, static function () use ($user): array {
             // COMPANY grants only. The guard refuses a narrowed super_admin

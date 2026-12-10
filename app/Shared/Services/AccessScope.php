@@ -43,14 +43,30 @@ use App\Shared\Support\RowScope;
  *
  * COST: the grants come from `PermissionCache` (cached, version-invalidated).
  * The tree is read fresh — one query for managed units, then one per tier — and
- * only for a caller who is not already unrestricted.
+ * only for a caller who is not already unrestricted. `for()` is made of two
+ * halves, `reach()` and `resolve()`, so `RequestRowScopes` can walk the tree
+ * once for all the permissions of a request that share the same units.
  */
 class AccessScope
 {
     public function for(User $user, string $permission): RowScope
     {
+        $reach = $this->reach($user, $permission);
+
+        return $reach === null ? RowScope::all() : $this->resolve($user, $reach);
+    }
+
+    /**
+     * What the user's grants for this permission NAME — the units, and whether
+     * «الوحدات التي أديرها» is among them — before any tree is walked. Null:
+     * every row. Reads only the cached grants.
+     *
+     * @return array{units: list<int>, managed: bool}|null
+     */
+    public function reach(User $user, string $permission): ?array
+    {
         if ($user->isSuperAdmin()) {
-            return RowScope::all();
+            return null;
         }
 
         $roots = [];
@@ -63,11 +79,11 @@ class AccessScope
 
             switch (ScopeType::tryFrom($grant['scope_type'])) {
                 case ScopeType::Company:
-                    return RowScope::all();
+                    return null;
 
                 case ScopeType::Unit:
                     if ($grant['department_id'] !== null) {
-                        $roots[] = $grant['department_id'];
+                        $roots[$grant['department_id']] = true;
                     }
                     break;
 
@@ -83,9 +99,22 @@ class AccessScope
             }
         }
 
-        if ($managed) {
-            $roots = array_merge($roots, $this->managedUnitIds($user));
-        }
+        // Sorted, so two permissions naming the same units name them alike.
+        $units = array_keys($roots);
+        sort($units);
+
+        return ['units' => $units, 'managed' => $managed];
+    }
+
+    /**
+     * The rows a reach covers today: its units, those the user manages, and
+     * everything beneath them.
+     *
+     * @param  array{units: list<int>, managed: bool}  $reach
+     */
+    public function resolve(User $user, array $reach): RowScope
+    {
+        $roots = $reach['managed'] ? array_merge($reach['units'], $this->managedUnitIds($user)) : $reach['units'];
 
         return RowScope::units($roots === [] ? [] : Department::subtreeIds($roots));
     }
