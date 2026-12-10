@@ -193,4 +193,62 @@ class ShiftChangeResolverTest extends TestCase
     {
         return ShiftSwap::create(['requester_id' => $requester->id, 'partner_id' => Employee::factory()->create()->id, 'requester_duty_date' => '2026-11-20', 'partner_duty_date' => '2026-11-17', 'status' => ShiftSwapStatus::Approved]);
     }
+
+    /**
+     * A schedule's shift is built once per call and shared by everyone on it,
+     * so the batch must give each person exactly what they get alone: guards
+     * whose cycles began on different days, two schedules in one range, the
+     * default, and changes — which are one person's and shared with nobody.
+     */
+    public function test_a_batch_gives_each_person_what_they_get_alone(): void
+    {
+        $guard = $this->guardFrom1114();
+        $later = Employee::factory()->create();
+        $this->assign($later, 'GUARD', '2026-11-14', '2026-11-15');
+        $moved = Employee::factory()->create();
+        $this->assign($moved, 'GUARD', '2026-11-14', '2026-11-14');
+        $this->assign($moved, 'OFFICE', '2026-11-20');
+        $office = Employee::factory()->create();
+        $this->assign($office, 'OFFICE', '2026-11-14');
+        $default = Employee::factory()->create();
+        $changed = Employee::factory()->create();
+        $this->assign($changed, 'OFFICE', '2026-11-14');
+        $this->change($changed, '2026-11-15', $this->night()->id);
+        $this->change($changed, '2026-11-16', null);
+        $this->change($changed, '2026-11-17', $this->shiftId('GUARD'), ShiftChangeOrigin::Swap);
+
+        $people = [$guard->id, $later->id, $moved->id, $office->id, $default->id, $changed->id];
+        $alone = $aloneDays = [];
+        foreach ($people as $id) {
+            $alone += $this->resolver()->shiftsFor([$id], '2026-11-12', '2026-12-05');
+            $aloneDays += $this->resolver()->calendarFor([$id], '2026-11-12', '2026-12-05');
+        }
+
+        $this->assertEquals($alone, $this->resolver()->shiftsFor($people, '2026-11-12', '2026-12-05'));
+        $this->assertEquals($aloneDays, $this->resolver()->calendarFor($people, '2026-11-12', '2026-12-05'));
+        $this->assertNotEquals($alone[$guard->id], $alone[$later->id]);
+        $this->assertNotEquals($alone[$office->id], $alone[$changed->id]);
+    }
+
+    /** The memo lives for one call: what is written between two reads is seen by the second. */
+    public function test_a_change_written_between_two_reads_is_seen(): void
+    {
+        $employee = Employee::factory()->create();
+        $this->assign($employee, 'OFFICE', '2026-11-14');
+        $resolver = $this->resolver();
+        $this->assertArrayHasKey('2026-11-15', $resolver->shiftsFor([$employee->id], '2026-11-15', '2026-11-15')[$employee->id]);
+
+        $this->change($employee, '2026-11-15', null);
+
+        $this->assertSame([], $resolver->shiftsFor([$employee->id], '2026-11-15', '2026-11-15')[$employee->id]);
+    }
+
+    public function test_everyone_on_a_schedule_shares_its_shift(): void
+    {
+        $people = Employee::factory()->count(2)->create();
+
+        [$one, $two] = array_values($this->resolver()->shiftsFor($people->modelKeys(), '2026-11-15', '2026-11-15'));
+
+        $this->assertSame($one['2026-11-15'], $two['2026-11-15']);
+    }
 }
