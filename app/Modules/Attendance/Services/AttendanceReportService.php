@@ -63,6 +63,9 @@ class AttendanceReportService
     /** absent-today's sorts → employees column. */
     public const ABSENT_SORTS = ['employee_name' => 'first_name', 'employee_number' => 'employee_number'];
 
+    /** People summed at once in the monthly report. */
+    private const MONTHLY_BATCH = 100;
+
     private const NO_LEAVE = ['on_leave' => 0, 'excused' => 0, 'excused_deducted' => 0, 'excused_not_deducted' => 0];
 
     public function __construct(
@@ -195,6 +198,12 @@ class AttendanceReportService
      * default schedule's working days in the window, `counted_to` the last
      * date counted (null: none yet).
      *
+     * A HUNDRED PEOPLE AT A TIME. Every day of every person is an object
+     * holding its records; kept for the whole company until the last row, a
+     * quarter of 1,000 people is nearly a gigabyte. Each batch is summed and
+     * let go. The rows, the filters, the sort and the totals are still over
+     * everyone.
+     *
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
@@ -202,9 +211,39 @@ class AttendanceReportService
     {
         $employees = $this->population->expected($user, $filters)
             ->with('department')->orderBy('first_name')->orderBy('last_name')->orderBy('id')->get();
+
+        $rows = [];
+        foreach ($employees->chunk(self::MONTHLY_BATCH) as $batch) {
+            $rows = [...$rows, ...$this->monthlyRows($batch, $from, $to)];
+        }
+
+        if ($hasAbsences !== null) {
+            $rows = array_filter($rows, static fn (array $row): bool => ($row['absent_days'] > 0) === $hasAbsences);
+        }
+        if ($hasMissingCheckouts !== null) {
+            $rows = array_filter($rows, static fn (array $row): bool => ($row['missing_checkouts'] > 0) === $hasMissingCheckouts);
+        }
+        $rows = RowSort::apply(array_values($rows), $sort, self::monthlyKeys());
+
+        return [
+            'from'         => $from,
+            'to'           => $to,
+            'working_days' => $this->defaultWorkingDays($from, $to),
+            'counted_to'   => $this->countTo($from, $to),
+            'rows'         => $rows,
+            'totals'       => $this->totals($rows),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Employee>  $employees
+     * @return list<array<string, mixed>>
+     */
+    private function monthlyRows(Collection $employees, string $from, string $to): array
+    {
         $facts = $this->dayFacts->for($employees, $from, $to);
 
-        $rows = $employees->map(function (Employee $employee) use ($facts): array {
+        return $employees->map(function (Employee $employee) use ($facts): array {
             $c = $this->tally($facts[(int) $employee->getKey()] ?? []);
 
             return [
@@ -235,24 +274,7 @@ class AttendanceReportService
                 'total_work_hours_formatted' => $this->formatHours($c['hours']),
                 'attendance_rate'            => $c['expected'] > 0 ? round($c['present'] / $c['expected'] * 100, 1) : null,
             ];
-        })->all();
-
-        if ($hasAbsences !== null) {
-            $rows = array_filter($rows, static fn (array $row): bool => ($row['absent_days'] > 0) === $hasAbsences);
-        }
-        if ($hasMissingCheckouts !== null) {
-            $rows = array_filter($rows, static fn (array $row): bool => ($row['missing_checkouts'] > 0) === $hasMissingCheckouts);
-        }
-        $rows = RowSort::apply(array_values($rows), $sort, self::monthlyKeys());
-
-        return [
-            'from'         => $from,
-            'to'           => $to,
-            'working_days' => $this->defaultWorkingDays($from, $to),
-            'counted_to'   => $this->countTo($from, $to),
-            'rows'         => $rows,
-            'totals'       => $this->totals($rows),
-        ];
+        })->values()->all();
     }
 
     /**

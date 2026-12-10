@@ -161,6 +161,24 @@ class AttendanceMonthlyReportTest extends TestCase
         $this->assertSame(2, $totals['present_days']);
     }
 
+    /** People are summed a hundred at a time: the rows, their order and the totals are still everyone's. */
+    public function test_a_company_larger_than_one_batch_is_reported_whole(): void
+    {
+        $crowd = Employee::factory()->count(105)->sequence(fn ($s): array => ['first_name' => sprintf('م%03d', $s->index)])
+            ->create(['department_id' => $this->units['b']->id]);
+        $crowd->each(fn (Employee $e) => User::factory()->create(['employee_id' => $e->id]));
+        $this->checkIn($crowd->last(), '2026-06-21 08:00:00');
+
+        $response = $this->report(['department_id' => $this->units['b']->id]);
+        $ids = array_column(array_column($response->json('data.rows'), 'employee'), 'id');
+
+        $this->assertCount(106, $ids);
+        $this->assertSame($crowd->modelKeys(), array_values(array_intersect($ids, $crowd->modelKeys())));
+        $this->assertSame(106, $response->json('data.totals.employees'));
+        $this->assertSame(self::JUNE * 106, $response->json('data.totals.expected_days'));
+        $this->assertSame(1, $response->json('data.totals.present_days'));
+    }
+
     public function test_only_active_employees_with_an_active_account_have_a_row(): void
     {
         $suspended = Employee::factory()->create(['department_id' => $this->units['a']->id, 'status' => EmployeeStatus::Suspended]);
