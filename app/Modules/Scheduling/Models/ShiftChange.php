@@ -10,6 +10,7 @@ use App\Modules\Scheduling\Enums\ShiftChangeOrigin;
 use App\Modules\Scheduling\Exceptions\SchedulingException;
 use App\Modules\Scheduling\Support\ShiftChangeGuard;
 use App\Shared\Traits\HasAuditLog;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -77,8 +78,13 @@ class ShiftChange extends Model
         $query->whereIn('employee_id', $ids);
     }
 
+    /**
+     * Both ends inclusive, as a half-open range so the (employee_id, date) key
+     * serves it — see AttendanceRecord::scopeInDateRange().
+     */
     public function scopeBetween(Builder $query, string $from, string $to): void
     {
-        $query->whereDate('date', '>=', $from)->whereDate('date', '<=', $to);
+        $query->where('date', '>=', CarbonImmutable::parse($from)->toDateString())
+            ->where('date', '<', CarbonImmutable::parse($to)->addDay()->toDateString());
     }
 }
