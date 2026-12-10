@@ -36,7 +36,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * before wrapping it (the login and /me flows do) to avoid an N+1.
  *
  * `roles` and `permissions` are only included when the `roles` relation is
- * loaded (the login and /me flows eager-load `roles.permissions`). Exposing the
+ * loaded (the login and /me flows eager-load it). The names come from
+ * PermissionCache, not from the roles' own permission rows. Exposing the
  * permission set here lets a client build a permission-aware UI from the same
  * payload it already fetches on login / session bootstrap.
  *
