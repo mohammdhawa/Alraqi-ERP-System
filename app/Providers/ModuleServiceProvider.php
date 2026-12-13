@@ -61,9 +61,18 @@ class ModuleServiceProvider extends ServiceProvider
      * - Clean URL namespacing prevents route collisions.
      * - Each module can define its own route names without conflicts.
      * - Makes API versioning per-module trivial in the future.
+     *
+     * NOT WHEN THE ROUTES ARE CACHED (`php artisan route:cache`): the framework
+     * loads the cached table, modules included, and puts it in place of
+     * whatever was registered here — so this would run every module's route
+     * file on every request for nothing.
      */
     private function loadModuleRoutes(): void
     {
+        if ($this->app->routesAreCached()) {
+            return;
+        }
+
         $modulesPath = app_path('Modules');
 
         if (! File::isDirectory($modulesPath)) {

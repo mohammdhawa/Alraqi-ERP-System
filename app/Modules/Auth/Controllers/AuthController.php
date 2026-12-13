@@ -70,11 +70,12 @@ class AuthController extends Controller
             platform: DevicePlatform::tryFrom((string) $request->validated('platform')),
         );
 
-        // Eager-load roles + their permissions so the response carries the
-        // user's full permission set (the frontend uses it to build a
-        // permission-aware UI without an extra round-trip). `employee` is loaded
-        // too because the account's display name comes from there.
-        $result['user']->load(['roles.permissions', 'employee']);
+        // `roles` so the response carries the user's roles and full permission
+        // set (the frontend uses it to build a permission-aware UI without an
+        // extra round-trip); the set itself comes from PermissionCache, so the
+        // roles' permission rows are not loaded. `employee` because the
+        // account's display name comes from there.
+        $result['user']->loadMissing(['roles', 'employee']);
 
         return $this->success(
             data: [
@@ -209,10 +210,10 @@ class AuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
-        // Eager-load roles + permissions so a client can refresh its cached
-        // permission set on session bootstrap (same shape as the login payload).
-        // `employee` supplies the display name.
-        $user = $request->user()->load(['roles.permissions', 'employee']);
+        // Eager-load roles so a client can refresh its cached permission set on
+        // session bootstrap (same shape as the login payload). `employee`
+        // supplies the display name.
+        $user = $request->user()->loadMissing(['roles', 'employee']);
 
         return $this->success(
             data: new AuthResource($user),
