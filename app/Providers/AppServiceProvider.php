@@ -53,6 +53,9 @@ use App\Modules\Scheduling\Models\WorkSchedule;
 use App\Modules\Scheduling\Models\WorkScheduleDay;
 use App\Modules\Scheduling\Services\ScheduleResolver;
 use App\Modules\Scheduling\Services\ShiftSwapPlan;
+use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Models\TaskComment;
+use App\Modules\Tasks\Models\TaskSubmission;
 use App\Shared\Models\Attachment;
 use App\Shared\Push\FcmPushTransport;
 use App\Shared\Push\LogPushTransport;
@@ -213,6 +216,9 @@ class AppServiceProvider extends ServiceProvider
             'shift_rule'             => ShiftRule::class,
             'shift_swap'             => ShiftSwap::class,
             'official_holiday'       => OfficialHoliday::class,
+            'task'                   => Task::class,
+            'task_submission'        => TaskSubmission::class,
+            'task_comment'           => TaskComment::class,
             'employee_signature'     => EmployeeSignature::class,
             'unit_stamp'             => UnitStamp::class,
             'document_letterhead'    => DocumentLetterhead::class,

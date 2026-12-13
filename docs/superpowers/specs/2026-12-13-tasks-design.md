@@ -1,9 +1,11 @@
 # Tasks — design
 
-> **Status:** design, written 2026-12-13 from the closed decision round. **Not
-> built.** Its seven questions for the owner (§15) were **answered the same day,
-> every one on its recommendation**, and the sections they touch are written to
-> match. Approval of the whole design is the next step, then the plans.
+> **Status:** approved; **piece 1 built** (2026-12-14, the holiday calendar),
+> **piece 2 built** (2026-12-15, the tasks core, branch `tasks-core`; API doc
+> §22). Written 2026-12-13 from the closed decision round. Its seven
+> questions for the owner (§15) were **answered the same day, every one on its
+> recommendation**, and the sections they touch are written to match. The
+> owner approved the whole design the same day.
 > **The decisions it builds on:** every `الإجابة:` line of
 > [`DECISION_ROUND_TASKS.md`](../../DECISION_ROUND_TASKS.md) (T1–T20, closed
 > 2026-12-13), referred to here as **T*n***, and the carried items of its §ط;

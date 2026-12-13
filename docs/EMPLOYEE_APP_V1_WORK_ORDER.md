@@ -3038,3 +3038,52 @@ phone on a holiday date (`ATTENDANCE_END_TO_END_TEST_SCENARIOS.md` with
 `LeaveOnHolidaysTest`.
 
 **Next:** piece 2, the tasks core.
+
+### 2026-12-15 — the tasks core (tasks piece 2)
+
+The tasks themselves (spec `docs/superpowers/specs/2026-12-13-tasks-design.md`
+§4–§7, §11, §13; plan `docs/superpowers/plans/2026-12-15-tasks-core.md`), on
+branch `tasks-core` cut from `holiday-calendar` — §7 needs piece 1's holidays.
+**Nothing committed**, the owner's rule. Backend only: the app's and the
+dashboard's screens are piece 5.
+
+- **Built.** The module `app/Modules/Tasks` and six tables (`tasks`,
+  `task_submissions`, `task_extensions`, `task_collaborators`,
+  `task_comments`, `task_events`). `/api/tasks` (API doc §22, nineteen
+  routes): a unit's manager gives an active employee with an account in their
+  subtree a dated task with files and collaborators; the assignee's first
+  open marks it seen (then it is cancelled, not deleted); the assigner edits
+  until done — the due date only by an extension — cancels with a reason (as
+  may المدير العام) and keeps the collaborators; the assignee starts, submits
+  (with a file when required) and asks for more time; **the reviewer** — the
+  assigner while still above the assignee, else the assignee's current
+  manager — accepts (done on the submission's date) or returns with a reason,
+  and decides extensions; the parties comment with files; every file streams
+  to whoever sees the task. The **effective due date** moves past days off,
+  holidays and approved leave, worked out on every read. Twelve `task.*`
+  notifications; `tasks:daily-reminders` at 08:00 company time (due on the
+  next working day, one overdue digest, review passing to a new reviewer).
+  `/api/me/summary` gains `tasks {due_today, overdue, awaiting_my_review}`.
+  No permission: who may do what follows the org tree.
+- **Decisions the plan took** (D1–D10, API doc §22.10): a due date today or
+  later; active people with accounts only; no accept while an extension is
+  pending; the passed reviewer comments; the 08:00 run tells a new reviewer
+  once; a submitted task is never overdue; "tomorrow" is the next working
+  day; the reviewer's queue is `view=to_review`; comments open until locked;
+  no model audit — `task_events` is the record.
+- **Deploy.** `php artisan migrate` (six tables). No seeder, no permission. The
+  scheduler already runs; the 08:00 command joins it.
+
+**Checked:** backend suite 2149 passed, 1 environment skip (an earlier run
+had the three flaky `DocumentPrinterTest` cases of piece 1 fail; they pass
+alone and in the last run). Pint clean. The six migrations on MySQL;
+`route:list --path=api/tasks` shows the nineteen routes. A fresh-context
+review of the branch found two faults, both fixed with a test that failed
+first: a reviewer the review had passed to (the assignee moved) could not
+open, list or download what they review; and a task the assignee had
+started or submitted without opening it could still be deleted — any act of
+the assignee now marks it seen. 69 task tests (`tests/Feature/Tasks`) pin the roles, every refusal, the effective due
+date, the reminders and the card. **Not checked:** any screen — there is none
+until piece 5.
+
+**Next:** piece 3, recurring tasks.

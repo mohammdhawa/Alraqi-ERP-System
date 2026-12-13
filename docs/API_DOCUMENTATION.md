@@ -1031,7 +1031,7 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 
 - `reference` is `null` when the notification isn't linked to a record; otherwise a `{ type, id }` pair you can use to deep‑link.
 - `type` / `body` may be `null`.
-- `type_label` (added 2026-10-10) is the Arabic name of `type`, to show verbatim. It is **`null` for a type the server does not catalogue** — show the raw `type` then, never guess. The v1 types are `leave.submitted`, `leave.approved`, `leave.rejected`, `leave.cancelled`, `leave.excuse_filed`, `leave.excuse_cancelled`, `approval.step_pending`, `approval.step_assigned`, `leave.returned_to_work`, `attendance.checkout_reminder`, `attendance.missing_checkout`, `attendance.record_rejected`, `attendance.record_unrejected`; ⚙️ since 2026-11-10 (work shifts piece 2, §19.6–§19.8) `shift.change_recorded`, `shift.change_removed`, `shift_swap.submitted`, `shift_swap.requested`, `shift_swap.approved`, `shift_swap.rejected`, `shift_swap.withdrawn`, `shift_swap.cancelled`; ⚙️ since 2026-11-22 the documents' (§20.13) `document.approved`, `document.rejected`, `document.rejected_by_manager`, `document.stamp_missing`, `document.not_completed`, and since 2026-11-26 (§20.17) `document.awaiting_signature`, `document.signed`, `document.refused`, and since 2026-11-28 the announcements' (§21.5) `announcement.sent`. Route a tap by the prefix (`leave.*` → the leave screen) and open the `reference`.
+- `type_label` (added 2026-10-10) is the Arabic name of `type`, to show verbatim. It is **`null` for a type the server does not catalogue** — show the raw `type` then, never guess. The v1 types are `leave.submitted`, `leave.approved`, `leave.rejected`, `leave.cancelled`, `leave.excuse_filed`, `leave.excuse_cancelled`, `approval.step_pending`, `approval.step_assigned`, `leave.returned_to_work`, `attendance.checkout_reminder`, `attendance.missing_checkout`, `attendance.record_rejected`, `attendance.record_unrejected`; ⚙️ since 2026-11-10 (work shifts piece 2, §19.6–§19.8) `shift.change_recorded`, `shift.change_removed`, `shift_swap.submitted`, `shift_swap.requested`, `shift_swap.approved`, `shift_swap.rejected`, `shift_swap.withdrawn`, `shift_swap.cancelled`; ⚙️ since 2026-11-22 the documents' (§20.13) `document.approved`, `document.rejected`, `document.rejected_by_manager`, `document.stamp_missing`, `document.not_completed`, and since 2026-11-26 (§20.17) `document.awaiting_signature`, `document.signed`, `document.refused`, and since 2026-11-28 the announcements' (§21.5) `announcement.sent`, and since 2026-12-15 the tasks' (§22.9) `task.*`. Route a tap by the prefix (`leave.*` → the leave screen) and open the `reference`.
 - **Push.** Every notification is also pushed to each device the recipient registered (§6.5), after the action that caused it commits. The push's data payload carries `type`, `reference_type` and `reference_id` as strings. ⚙️ **Since 2026-11-21 Android gets a data-only push:** no FCM `notification`, `title` and `body` in the data, `android.priority` `high`; **the app draws it** (in its own group, under its own summary). iOS gets the same data with an APNs `alert`, which the system draws. A client that shows only a push's `notification` shows nothing on Android.
 
 **What a tap opens** (decided 2026-10-14). A notification opens **where its recipient acts on it**, chosen by `type` first and `reference` second. The server never sends a URL: each client maps the pair to its own screen. When a type has no destination, the client shows the notification's full text instead.
@@ -1051,6 +1051,7 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `document.approved`, `document.rejected`, `document.rejected_by_manager`, `document.not_completed` (§20.13) | the creator | the document | the document | the document, in the outgoing box |
 | `document.stamp_missing` (§20.13) | the system administrators | **the unit** (`department`), not a document | ⚙️ 2026-11-30 the units' stamps, filtered to those without one (§20.3) | the full text |
 | `announcement.sent` (2026-11-28) | every recipient of an announcement (§21) | the announcement (`announcement`) | ⚙️ 2026-11-30 the announcement, under «إعلاناتي» (`GET /api/me/announcements/{id}`) | the announcement (`GET /api/me/announcements/{id}`) |
+| `task.*` (2026-12-15) | the parties of a task (§22.9, who is told what) | the task (`task`); **none** for `task.overdue_digest` | the task | the task (`GET /api/tasks/{id}`); the digest opens «مهامي» (`view=mine`) |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
@@ -2170,6 +2171,17 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzzg| GET     | `/api/me/documents-abilities`                | bearer   | — (self-scoped, §20.18) |
 | 18zzzzh| GET     | `/api/documents/approvers`                   | bearer   | a unit's manager (§20.18) |
 | 18zzzzi| GET     | `/api/documents/statistics`                  | bearer   | `documents.view` (§20.18) |
+| 18zzzzj| GET/POST | `/api/tasks`                                | bearer   | what the caller sees / a unit's manager (§22.2–§22.3) |
+| 18zzzzk| GET     | `/api/tasks/assignable`                      | bearer   | a unit's manager (§22.2) |
+| 18zzzzl| GET/PATCH/DELETE | `/api/tasks/{task}`                 | bearer   | who sees it / the assigner (§22.4–§22.5) |
+| 18zzzzm| POST    | `/api/tasks/{task}/cancel`                   | bearer   | the assigner or المدير العام (§22.5) |
+| 18zzzzn| POST/DELETE | `/api/tasks/{task}/collaborators[/{employee}]` | bearer | the assigner (§22.5) |
+| 18zzzzo| POST    | `/api/tasks/{task}/start`, `/submissions`    | bearer   | the assignee (§22.6) |
+| 18zzzzp| POST    | `/api/tasks/{task}/submissions/{submission}/accept`, `/return` | bearer | the reviewer (§22.6) |
+| 18zzzzq| POST    | `/api/tasks/{task}/extensions`               | bearer   | the assignee (§22.7) |
+| 18zzzzr| POST    | `/api/tasks/{task}/extensions/{extension}/approve`, `/reject` | bearer | the reviewer (§22.7) |
+| 18zzzzs| GET/POST | `/api/tasks/{task}/comments`                | bearer   | who sees it / its parties (§22.8) |
+| 18zzzzt| GET     | `/api/tasks/{task}/attachments/{attachment}` | bearer   | who sees it (§22.8) |
 | 19| GET         | `/api/auth/audit-logs`                       | bearer   | `auth.audit.view`      |
 | 20| GET         | `/api/auth/audit-logs/{auditLog}`            | bearer   | `auth.audit.view`      |
 | 21| GET         | `/api/departments`                           | bearer   | `departments.view`     |
@@ -3641,6 +3653,7 @@ One object of **cards, each `null` until its module can answer** (requirements
   "notifications": { "unread_count": 3 },
   "approvals": { "pending_count": 1 },
   "leave_requests": { "pending_count": 1 },
+  "tasks": { "due_today": 1, "overdue": 0, "awaiting_my_review": 2 },
   "salary": null
 }
 ```
@@ -3688,6 +3701,10 @@ One object of **cards, each `null` until its module can answer** (requirements
 - `approvals.pending_count` — the steps waiting on me now (`GET
   /api/me/approvals`, §15.2).
 - `leave_requests.pending_count` — my own leave still in the chain.
+- ⚙️ `tasks` — **new 2026-12-15** (§22): my new or in-progress tasks whose
+  effective due date (§22.1) is today (`due_today`) or already past
+  (`overdue`), and the tasks waiting on my review (`awaiting_my_review`, as
+  `view=to_review`). Never `null`; zeros when there is none.
 
 
 ### 17.4 My days — the month calendar
@@ -6097,3 +6114,349 @@ The recipient rows are not audited one by one.
 
 **Deploy notes (piece 5).** `php artisan migrate` (two tables,
 `announcements` and `announcement_recipients`). No permission to seed.
+
+
+## 22. Tasks — المهام
+
+⚙️ **New 2026-12-15** (tasks piece 2, the core; design
+`docs/superpowers/specs/2026-12-13-tasks-design.md`). A manager gives a member
+of their unit a **dated task**; the assignee starts it, asks for more time if
+needed, and **submits** it, with files when the task requires them; the
+reviewer **accepts** it or **returns** it with a reason; everyone on it
+comments. Every party is notified (§22.9), and the home screen counts what is
+due (§17.3). **No permission**: who may do what follows the org tree.
+
+**Who.**
+
+| Role | Who | May |
+|---|---|---|
+| Assigner (المُسند) | the manager of a unit, for any **active** employee **with an active account** in that unit or any unit under it, never themselves | create, edit until done, delete before it is seen, cancel, manage collaborators |
+| Assignee (المنفّذ) | the person it was given to | start, submit, request an extension, comment |
+| Collaborator (متعاون) | active employees with an active account, from any unit, added by the assigner | read, comment |
+| Reviewer (المراجِع) | **the assigner**, while they are still a manager above the assignee; otherwise (they moved, left, or the assignee moved) **the assignee's current manager** by the management chain | **open the task**, its comments and files (even outside the task's unit), accept or return a submission, decide an extension, comment |
+| A manager above | the manager of any unit the task's unit sits under | **read** the task and its comments; nothing else (403) |
+| المدير العام | the manager of the root | read every task, **cancel** any task |
+
+- A task keeps the unit (`department`) it was given in, even when the assignee
+  moves later.
+- An account with no employee sees no task and gets **403** «لا تملك صلاحية هذا
+  الإجراء على هذه المهمة.» on every act.
+- Wrong person: **403** «لا تملك صلاحية هذا الإجراء على هذه المهمة.»; a task
+  the caller cannot see: **403** «لا يمكنك الاطلاع على هذه المهمة.».
+- Wrong state: **422** with the message of each route below.
+- **Locked** (`locked_at` set, when its evaluation period is approved — the
+  evaluation piece): every write is **422** «هذه المهمة مقفلة بعد اعتماد تقييم
+  فترتها.».
+
+**Status and priority.**
+
+| `status` | Label | | `priority` | Label |
+|---|---|---|---|---|
+| `1` | جديدة | | `1` | منخفضة |
+| `2` | قيد التنفيذ | | `2` | عادية (the default) |
+| `3` | بانتظار المراجعة | | `3` | عالية |
+| `4` | منجزة | | `4` | عاجلة |
+| `5` | ملغاة | | | |
+
+`1 → 2` by start (or by the first submit), `2 → 3` by submit, `3 → 4` by
+accept, `3 → 2` by return, `1/2/3 → 5` by cancel. **Done is final**: no route
+reopens it.
+
+### 22.1 The effective due date and `timeliness`
+
+`due_date` is a **date**, never a time. The **effective due date** is the due
+date, or — when the assignee does not work that day — **the first day after it
+that they work**, up to 60 days on: a day off of their schedule, an official
+holiday their schedule observes (§19.9), or approved leave (§16). It is worked
+out **on every read**, never stored: leave approved or a holiday added after
+the task was created still moves it.
+
+```json
+"effective_due": { "date": "2027-03-20", "moved": true, "reason": "holiday", "holiday": "عيد الفطر" }
+```
+
+`reason` is `holiday` (with `holiday` its name), `leave` or `day_off` when the
+date moved, else `null`.
+
+`timeliness`:
+
+| Value | When |
+|---|---|
+| `on_time` | done, and its accepted submission's date (`done_on`) ≤ the effective due date |
+| `late` | done, submitted after it |
+| `overdue` | new or in progress, and today is after it |
+| `null` | anything else — **a submitted task is never overdue**: it waits on its reviewer |
+
+A slow review never makes a task late: `done_on` is the date the work was
+**submitted**, not the date it was accepted.
+
+### 22.2 Lists
+
+```
+GET /api/tasks?view=&status=&due_from=&due_to=&department_id=&assignee_id=&page=&per_page=
+```
+
+What the caller may see (the table above), ordered by `due_date` then `id`,
+paginated (§1). Filters:
+
+| Param | Rule | Meaning |
+|---|---|---|
+| `view` | `mine` · `assigned_by_me` · `collaborating` · `unit` · `to_review` | given to me · given by me · I collaborate on · in my unit's subtree · **waiting on my review** (submitted, or new/in progress with a pending extension; listed even when review has passed to me from outside my units). Omitted: everything visible. «طريقة العرض غير صالحة.» |
+| `status` | `1`–`5` | «الحالة غير صالحة.» |
+| `due_from`, `due_to` | `YYYY-MM-DD`, `due_to` ≥ `due_from` | on the stored `due_date`. «التاريخ يجب أن يكون بصيغة YYYY-MM-DD.» · «نهاية الفترة قبل بدايتها.» |
+| `department_id` | a unit | that unit and every unit under it |
+| `assignee_id` | an employee | |
+| `per_page` | 1–100 | |
+
+Each row:
+
+```json
+{
+  "id": 31,
+  "title": "تقرير المبيعات الشهري",
+  "priority": { "value": 3, "label": "عالية" },
+  "status": { "value": 2, "label": "قيد التنفيذ" },
+  "assignee": { "id": 12, "full_name": "…", "employee_number": "582974612" },
+  "assigner": { "id": 7, "full_name": "…", "employee_number": "582974607" },
+  "department": { "id": 4, "name": "قسم أ-1" },
+  "due_date": "2027-03-18",
+  "original_due_date": "2027-03-16",
+  "effective_due": { "date": "2027-03-18", "moved": false, "reason": null, "holiday": null },
+  "timeliness": null,
+  "requires_attachment": true,
+  "returns_count": 1,
+  "has_pending_extension": false,
+  "created_at": "2027-03-10T09:12:00+03:00"
+}
+```
+
+`original_due_date` is the date it was given with; `due_date` moves only by an
+approved extension. `returns_count` counts the submissions returned.
+
+```
+GET /api/tasks/assignable?search=&page=&per_page=
+```
+
+Whom the caller may give a task to, by first name, 50 a page by default:
+each an employee stub (`id`, `full_name`, `employee_number`) with its
+`department {id, name}`. `search` matches a name or the employee number. Empty
+for someone who manages no unit.
+
+### 22.3 Create
+
+```
+POST /api/tasks        multipart/form-data
+```
+
+| Field | Rule | 422 |
+|---|---|---|
+| `title` | required, ≤ 200 | «عنوان المهمة مطلوب.» · «عنوان المهمة لا يزيد على 200 حرف.» |
+| `description` | optional, ≤ 5000, plain text | «الوصف لا يزيد على 5000 حرف.» |
+| `priority` | `1`–`4`, default `2` | «الأولوية غير صالحة.» |
+| `assignee_id` | required, an employee | «حدد المنفّذ.» · «المنفّذ غير موجود.» |
+| `due_date` | required, `YYYY-MM-DD`, **today or later** (company date) | «الموعد مطلوب.» · «الموعد يجب أن يكون تاريخاً بصيغة YYYY-MM-DD.» · «لا يمكن أن يكون الموعد قبل اليوم.» |
+| `requires_attachment` | boolean, default `false`: the submission must carry a file | |
+| `collaborator_ids[]` | optional, ≤ 50, distinct employees | «المتعاون مكرر.» · «المتعاون غير موجود.» · «المنفّذ والمُسند لا يُضافان متعاوناً.» · «المتعاون يجب أن يكون موظفاً نشطاً له حساب.» |
+| `attachments[]` | optional, up to **10**, each ≤ **20 MB**, of `pdf, jpg, jpeg, png, webp, gif, doc, docx, xls, xlsx, ppt, pptx, txt` | «لا تزيد المرفقات على 10.» · «المرفق يجب أن يكون ملفاً أو صورة شائعة لا يتجاوز 20 ميغابايت.» |
+
+An assignee outside the caller's units, the caller themselves, or someone not
+active with an active account: **403** «لا يمكنك إسناد مهمة إلى هذا الموظف.».
+**201** «تم إسناد المهمة.» with the task (§22.4). The assignee is told
+(`task.assigned`), the collaborators too (`task.collaborator_added`).
+
+### 22.4 Open
+
+```
+GET /api/tasks/{task}
+```
+
+Anyone who may see it, and its current reviewer. **The assignee's first open
+— or their first act on it: start, submit, an extension request, a comment —
+marks it seen** (`seen_at`, and a `seen` event, once): from then on it is
+cancelled, not deleted. The row
+of §22.2 plus:
+
+```json
+{
+  "description": "…",
+  "attachments": [
+    { "id": 90, "original_name": "نموذج.xlsx", "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "size": 52311, "is_image": false, "download_url": "/api/tasks/31/attachments/90" }
+  ],
+  "collaborators": [ { "id": 15, "full_name": "…", "employee_number": "…" } ],
+  "submissions": [
+    {
+      "id": 5, "submitted_by": { "id": 12, "…": "…" }, "note": "أنجزت",
+      "submitted_at": "2027-03-16T13:40:00+03:00", "submitted_on": "2027-03-16",
+      "outcome": { "value": 2, "label": "مُعاد" },
+      "decided_by": { "id": 7, "…": "…" }, "decided_at": "2027-03-17T09:00:00+03:00",
+      "return_reason": "ينقصه الملخص",
+      "attachments": [ { "id": 91, "…": "…", "download_url": "/api/tasks/31/attachments/91" } ]
+    }
+  ],
+  "extensions": [
+    {
+      "id": 2, "requested_by": { "id": 12, "…": "…" },
+      "from_due_date": "2027-03-16", "requested_due_date": "2027-03-18", "reason": "ضغط عمل",
+      "status": { "value": 2, "label": "موافق عليه" },
+      "decided_by": { "id": 7, "…": "…" }, "decided_at": "…", "decision_note": null
+    }
+  ],
+  "events": [ { "type": "created", "label": "أُنشئت المهمة", "actor": "…", "data": null, "created_at": "…" } ],
+  "reviewer": { "id": 7, "full_name": "…", "employee_number": "…" },
+  "seen_at": "…", "started_at": "…", "done_on": null, "done_at": null,
+  "cancelled_at": null, "cancellation_reason": null, "locked_at": null,
+  "abilities": {
+    "can_edit": false, "can_delete": false, "can_cancel": false, "can_manage_collaborators": false,
+    "can_start": false, "can_submit": true, "can_request_extension": true,
+    "can_review": false, "can_decide_extension": false, "can_comment": true
+  }
+}
+```
+
+- `submissions`, `extensions` and `events` are oldest first. `outcome` is
+  `null` while a submission waits. Extension `status`: `1` بانتظار القرار, `2`
+  موافق عليه, `3` مرفوض, `4` مسحوب (withdrawn by a cancel).
+- `events[].type`: `created`, `seen`, `started`, `submitted`, `accepted`,
+  `returned`, `extension_requested`, `extension_approved`,
+  `extension_rejected`, `edited` (`data.changes` = field → `[old, new]`),
+  `collaborator_added`, `collaborator_removed` (`data.employee_id`),
+  `cancelled` (`data.reason`), `review_passed` (`data.from_id`,
+  `data.reviewer_id`; `actor` `null`: the system). Show `label`.
+- `reviewer` is who reviews it **now** (the table above); `null` when no one
+  can.
+- **`abilities` is the client's only guide** to which buttons to show; every
+  route still checks for itself.
+- Every act below answers **200** with this same object, as the caller now
+  sees it.
+
+### 22.5 The assigner's acts
+
+```
+PATCH  /api/tasks/{task}                                 title, description, priority, requires_attachment
+DELETE /api/tasks/{task}
+POST   /api/tasks/{task}/cancel                          reason
+POST   /api/tasks/{task}/collaborators                   employee_ids[]
+DELETE /api/tasks/{task}/collaborators/{employee}
+```
+
+| Route | 200 | Refusals |
+|---|---|---|
+| Edit (any of the four fields; each change goes to the log) | «تم تعديل المهمة.» | not the assigner **403**; done or cancelled **422** «لا تُعدَّل مهمة منجزة أو ملغاة.»; `due_date` sent **422** «يتغير الموعد بطلب تمديد فقط.»; the field rules of §22.3 |
+| Delete (soft; no one is notified) | «تم حذف المهمة.» | not the assigner **403**; already seen **422** «اطّلع المنفّذ على المهمة؛ لا تُحذف بل تُلغى بسبب.» |
+| Cancel (**the assigner or المدير العام**; a pending extension is withdrawn) | «تم إلغاء المهمة.» | anyone else **403**; done or cancelled **422** «لا يمكن إلغاء المهمة في حالتها الحالية.»; no reason **422** «اكتب السبب.» (≤ 1000, «السبب لا يزيد على 1000 حرف.») |
+| Add collaborators (those already on it are skipped) | «تم تحديث المتعاونين.» | not the assigner **403**; done or cancelled **422** «لا تُعدَّل مهمة منجزة أو ملغاة.»; «اختر المتعاونين.» · «المتعاون مكرر.» · «المتعاون غير موجود.» · «المنفّذ والمُسند لا يُضافان متعاوناً.» · «المتعاون يجب أن يكون موظفاً نشطاً له حساب.» (under `employee_ids`) |
+| Remove a collaborator | «تم تحديث المتعاونين.» | as adding |
+
+Cancelling tells the assignee and the collaborators, with the reason
+(`task.cancelled`); new collaborators are told (`task.collaborator_added`).
+
+### 22.6 The work
+
+```
+POST /api/tasks/{task}/start
+POST /api/tasks/{task}/submissions                               multipart: note, attachments[]
+POST /api/tasks/{task}/submissions/{submission}/accept
+POST /api/tasks/{task}/submissions/{submission}/return           reason
+```
+
+| Route | Who | 200 | Refusals (422 unless said) |
+|---|---|---|---|
+| Start | the assignee | «بدأ العمل على المهمة.» | not new «لا يمكن بدء المهمة في حالتها الحالية.» |
+| Submit (from new it starts it too) | the assignee | «تم رفع المهمة للمراجعة.» | not new or in progress «لا يمكن رفع المهمة في حالتها الحالية.»; a required file missing «هذه المهمة تتطلب إرفاق ملف عند الرفع.» (under `attachments`); `note` ≤ 5000 «الملاحظة لا تزيد على 5000 حرف.»; the files of §22.3 |
+| Accept → done, `done_on` = the submission's date | the reviewer | «تم اعتماد المهمة.» | decided already, or not the latest submission «تم البت في هذا الرفع من قبل.»; an extension pending «قرّر طلب التمديد المعلّق أولاً.» |
+| Return → in progress | the reviewer | «تمت إعادة المهمة.» | as accept; no reason «اكتب السبب.» |
+
+Anyone else: **403**. A submission of another task: **404**. Submitting tells
+the reviewer (`task.submitted`); accepting and returning tell the assignee
+(`task.accepted`, `task.returned` with the reason). Each act locks the task
+row: a double tap does it once and refuses the second.
+
+### 22.7 Extensions
+
+```
+POST /api/tasks/{task}/extensions                                requested_due_date, reason
+POST /api/tasks/{task}/extensions/{extension}/approve            note?
+POST /api/tasks/{task}/extensions/{extension}/reject             note?
+```
+
+| Route | Who | 200 | Refusals (422 unless said) |
+|---|---|---|---|
+| Request | the assignee | «تم إرسال طلب التمديد.» | not new or in progress «لا يُطلب التمديد إلا لمهمة جديدة أو قيد التنفيذ.»; one pending already «يوجد طلب تمديد بانتظار القرار.»; not after the current due date «الموعد المطلوب يجب أن يكون بعد الموعد الحالي.» (under `requested_due_date`); «حدد الموعد المطلوب.» · «الموعد يجب أن يكون تاريخاً بصيغة YYYY-MM-DD.» · «اكتب السبب.» · «السبب لا يزيد على 1000 حرف.» |
+| Approve → `due_date` becomes the requested date | the reviewer | «تمت الموافقة على التمديد.» | decided already «تم البت في طلب التمديد من قبل.»; `note` ≤ 1000 «الملاحظة لا تزيد على 1000 حرف.» |
+| Reject | the reviewer | «تم رفض التمديد.» | as approve |
+
+Anyone else: **403**. Requesting tells the reviewer
+(`task.extension_requested`); deciding tells the assignee
+(`task.extension_decided`, with the outcome). The assigner can never move the
+date unasked.
+
+### 22.8 Comments and files
+
+```
+GET  /api/tasks/{task}/comments?page=&per_page=
+POST /api/tasks/{task}/comments                                  multipart: body, attachments[]
+GET  /api/tasks/{task}/attachments/{attachment}
+```
+
+- **Read**: anyone who sees the task; oldest first, 50 a page by default.
+  Each `{id, author (stub), body, attachments[] (with download_url), created_at}`.
+- **Write**: the assigner, the assignee, the collaborators and the current
+  reviewer — **not** a manager above (403). Open on done and cancelled tasks
+  until the task is locked. **201** «تمت إضافة التعليق.»; «اكتب التعليق.» ·
+  «التعليق لا يزيد على 5000 حرف.» and the files of §22.3. Comments are never
+  edited or deleted. Every other party is told (`task.commented`, the comment's
+  first 100 characters).
+- **A file** — the task's, a submission's or a comment's — streams to anyone
+  who sees the task. A file that is not this task's: **404**.
+
+### 22.9 Notifications and the daily run
+
+| Type | Label | To | Body | `reference` |
+|---|---|---|---|---|
+| `task.assigned` | أُسندت إليك مهمة | the assignee | the title — الموعد {due} | the task (`task`) |
+| `task.collaborator_added` | أُضفت متعاوناً في مهمة | the new collaborators | the title | the task |
+| `task.cancelled` | تم إلغاء المهمة | the assignee, the collaborators | the title — السبب: … | the task |
+| `task.submitted` | مهمة بانتظار مراجعتك | the reviewer | the title | the task |
+| `task.accepted` | تم اعتماد المهمة | the assignee | the title | the task |
+| `task.returned` | أُعيدت إليك المهمة | the assignee | the title — السبب: … | the task |
+| `task.extension_requested` | طلب تمديد موعد مهمة | the reviewer | the title | the task |
+| `task.extension_decided` | تم البت في طلب التمديد | the assignee | the title — the outcome | the task |
+| `task.commented` | تعليق جديد على مهمة | every other party | the title: the comment's start | the task |
+| `task.due_tomorrow` | موعد مهمة غداً | the assignee | the title | the task |
+| `task.overdue_digest` | مهام متأخرة | the assignee | «لديك {N} مهام متأخرة.» | **none** — open `GET /api/tasks?view=mine` |
+| `task.review_passed` | انتقلت إليك مراجعة مهمة | the new reviewer | the title | the task |
+
+A tap on a task notification opens `GET /api/tasks/{reference.id}`.
+
+**`tasks:daily-reminders`**, every day at **08:00 company time**:
+
+- To every assignee who **works today** (no day off, holiday or leave):
+  one `task.due_tomorrow` per new or in-progress task whose effective due date
+  is **their next working day** (on Thursday the office hears of Saturday's),
+  and one `task.overdue_digest` when they have overdue tasks. Nothing on a day
+  off.
+- Whatever the day: every open task whose reviewer has changed since it was
+  last known (the assigner, or the last `review_passed`) gets a
+  `review_passed` event and tells the new reviewer, **once**.
+
+It prints `due_tomorrow: N, overdue: N, review_passed: N`.
+
+### 22.10 Decisions of this piece
+
+| # | Decision |
+|---|---|
+| D1 | A new task's due date is today or later. |
+| D2 | Assignees and collaborators are active employees with an active account. |
+| D3 | Accepting while an extension is pending is refused, so the extension is never lost to a fast accept. |
+| D4 | A reviewer to whom review has passed may comment and is told of comments. |
+| D5 | The reviewer change is noticed by the 08:00 run: a `review_passed` event and `task.review_passed`, once per change. |
+| D6 | Overdue is new or in progress past the effective due date; a submitted task never is. |
+| D7 | `task.due_tomorrow` is for the person's **next working day**. |
+| D8 | The reviewer's queue is `GET /api/tasks?view=to_review`. |
+| D9 | Comments stay open on done and cancelled tasks until locked. |
+| D10 | Tasks are not under the model audit; `task_events` is their record, and the request audit logs every call. The audit trail labels `task` «مهمة», `task_submission` «رفع مهمة», `task_comment` «تعليق على مهمة»; reading them needs `auth.audit.view`. |
+
+**Deploy notes (piece 2).** `php artisan migrate` (six tables: `tasks`,
+`task_submissions`, `task_extensions`, `task_collaborators`, `task_comments`,
+`task_events`). No permission or seeder. The scheduler already runs
+(`schedule:run` every minute); the 08:00 command joins it.

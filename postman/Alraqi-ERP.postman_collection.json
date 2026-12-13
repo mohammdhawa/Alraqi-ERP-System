@@ -122,6 +122,26 @@
 			"key": "holidayId",
 			"value": "1",
 			"type": "string"
+		},
+		{
+			"key": "taskId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "submissionId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "extensionId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "attachmentId",
+			"value": "1",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -3932,6 +3952,720 @@
 							]
 						},
 						"description": "§21.3 — a recipient only; the same 404 and 410 rules. Replace 1 with an attachment id."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Tasks",
+			"description": "API_DOCUMENTATION.md §22 (2026-12-15). A manager gives a member of their unit a dated task; the assignee starts, submits, asks for more time; the reviewer accepts or returns; everyone on it comments. Set `taskId`, `submissionId`, `extensionId`, `attachmentId` and `employeeId` to ids.",
+			"item": [
+				{
+					"name": "List tasks",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks?view=mine&status=&due_from=&due_to=&page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "mine"
+								},
+								{
+									"key": "status",
+									"value": ""
+								},
+								{
+									"key": "due_from",
+									"value": ""
+								},
+								{
+									"key": "due_to",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§22.2 — what the caller may see, by due date. view: mine · assigned_by_me · collaborating · unit · to_review (the reviewer's queue). Each row carries effective_due and timeliness (§22.1)."
+					},
+					"response": []
+				},
+				{
+					"name": "Whom I may assign to",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/assignable?search=&page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"assignable"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§22.2 — active employees with an active account in the caller's units, the caller left out. search matches a name or the employee number."
+					},
+					"response": []
+				},
+				{
+					"name": "Create a task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks"
+							]
+						},
+						"description": "§22.3 — a unit's manager. due_date today or later; priority 1–4 (default 2); requires_attachment makes the submission need a file. 201 «تم إسناد المهمة.»; 403 «لا يمكنك إسناد مهمة إلى هذا الموظف.»; 422 «لا يمكن أن يكون الموعد قبل اليوم.».",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "تقرير المبيعات الشهري",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "يشمل مقارنة بالشهر السابق.",
+									"type": "text"
+								},
+								{
+									"key": "priority",
+									"value": "3",
+									"type": "text"
+								},
+								{
+									"key": "assignee_id",
+									"value": "{{employeeId}}",
+									"type": "text"
+								},
+								{
+									"key": "due_date",
+									"value": "2027-03-18",
+									"type": "text"
+								},
+								{
+									"key": "requires_attachment",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "collaborator_ids[]",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Show a task",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}"
+							]
+						},
+						"description": "§22.4 — with files, collaborators, submissions, extensions, events, reviewer and abilities. The assignee's first open marks it seen."
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a task",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}"
+							]
+						},
+						"description": "§22.5 — the assigner, until done. 200 «تم تعديل المهمة.»; due_date is refused: «يتغير الموعد بطلب تمديد فقط.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"تقرير المبيعات الشهري (معدّل)\",\n  \"priority\": 4\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a task",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}"
+							]
+						},
+						"description": "§22.5 — the assigner, before the assignee has seen it. 200 «تم حذف المهمة.»; 422 «اطّلع المنفّذ على المهمة؛ لا تُحذف بل تُلغى بسبب.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel a task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/cancel",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"cancel"
+							]
+						},
+						"description": "§22.5 — the assigner or المدير العام. 200 «تم إلغاء المهمة.»; a pending extension is withdrawn.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"لم تعد مطلوبة\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Add collaborators",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/collaborators",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"collaborators"
+							]
+						},
+						"description": "§22.5 — the assigner. 200 «تم تحديث المتعاونين.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"employee_ids\": [\n    1\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Remove a collaborator",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/collaborators/{{employeeId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"collaborators",
+								"{{employeeId}}"
+							]
+						},
+						"description": "§22.5 — the assigner. 200 «تم تحديث المتعاونين.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Start a task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/start",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"start"
+							]
+						},
+						"description": "§22.6 — the assignee, from new. 200 «بدأ العمل على المهمة.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Submit a task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/submissions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"submissions"
+							]
+						},
+						"description": "§22.6 — the assignee. 200 «تم رفع المهمة للمراجعة.»; 422 «هذه المهمة تتطلب إرفاق ملف عند الرفع.».",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "note",
+									"value": "أنجزت التقرير.",
+									"type": "text"
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Accept a submission",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/submissions/{{submissionId}}/accept",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"submissions",
+								"{{submissionId}}",
+								"accept"
+							]
+						},
+						"description": "§22.6 — the reviewer. 200 «تم اعتماد المهمة.»; done_on is the submission's date; 422 «قرّر طلب التمديد المعلّق أولاً.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Return a submission",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/submissions/{{submissionId}}/return",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"submissions",
+								"{{submissionId}}",
+								"return"
+							]
+						},
+						"description": "§22.6 — the reviewer, with a reason. 200 «تمت إعادة المهمة.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"ينقصه الملخص\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Request an extension",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/extensions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"extensions"
+							]
+						},
+						"description": "§22.7 — the assignee, new or in progress, one pending at a time. 200 «تم إرسال طلب التمديد.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"requested_due_date\": \"2027-03-25\",\n  \"reason\": \"ضغط عمل\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Approve an extension",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/extensions/{{extensionId}}/approve",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"extensions",
+								"{{extensionId}}",
+								"approve"
+							]
+						},
+						"description": "§22.7 — the reviewer. 200 «تمت الموافقة على التمديد.»; due_date moves, original_due_date stays.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"note\": \"موافق\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reject an extension",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/extensions/{{extensionId}}/reject",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"extensions",
+								"{{extensionId}}",
+								"reject"
+							]
+						},
+						"description": "§22.7 — the reviewer. 200 «تم رفض التمديد.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"note\": \"الموعد ثابت\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "List comments",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/comments?page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"comments"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§22.8 — anyone who sees the task, oldest first."
+					},
+					"response": []
+				},
+				{
+					"name": "Add a comment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/comments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"comments"
+							]
+						},
+						"description": "§22.8 — the assigner, the assignee, the collaborators, the current reviewer. 201 «تمت إضافة التعليق.».",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "body",
+									"value": "أرفقت المسودة الأولى.",
+									"type": "text"
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Download a task file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/attachments/{{attachmentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"attachments",
+								"{{attachmentId}}"
+							]
+						},
+						"description": "§22.8 — a file of the task, a submission or a comment; 404 for another task's file."
 					},
 					"response": []
 				}

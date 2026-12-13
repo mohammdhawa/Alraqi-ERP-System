@@ -34,3 +34,10 @@ Schedule::command('attendance:purge-selfies')
 // (EMPLOYEE_IMPORT_UPLOAD_DESIGN.md §4.6); the runs themselves are kept.
 // Every five minutes, so nothing outlives its hour by more than that (U5).
 Schedule::command('hr:expire-import-runs')->everyFiveMinutes();
+
+// The tasks' morning (tasks design §11): due-tomorrow reminders and the
+// overdue digest to whoever works today, and review passing to a new
+// reviewer, at 08:00 company time.
+Schedule::command('tasks:daily-reminders')
+    ->timezone($attendance->timezone())
+    ->dailyAt('08:00');

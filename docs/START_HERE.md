@@ -1484,8 +1484,17 @@ as work shifts did:
   deploy), `work_schedules.observes_holidays`, and the holiday applied in the
   schedule resolver, so attendance, leave, the shift clock and `/api/me` follow
   it; the dashboard has «العطل الرسمية» and the switch on the schedule form.
-  Deploy: `migrate`, then `db:seed --class=PermissionSeeder`. Next: piece 2,
-  the tasks core.
+  Deploy: `migrate`, then `db:seed --class=PermissionSeeder`. ⚙️ **Piece 2,
+  the tasks core, is built** (2026-12-15, branch `tasks-core` cut from
+  `holiday-calendar`, plan `docs/superpowers/plans/2026-12-15-tasks-core.md`,
+  **nothing committed**): the module `app/Modules/Tasks` and its six tables,
+  `/api/tasks` (API doc §22) — create, open, edit, cancel, collaborators,
+  start, submit, accept or return, extensions, comments and files — the
+  effective due date (leave, holidays and days off move it, worked out when
+  read), twelve `task.*` notifications, the 08:00 `tasks:daily-reminders`, and
+  the home screen's `tasks` card (§17.3). No permission. Deploy: `migrate`.
+  Next: piece 3 (recurring tasks), then the app's and the dashboard's screens
+  (piece 5).
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.
