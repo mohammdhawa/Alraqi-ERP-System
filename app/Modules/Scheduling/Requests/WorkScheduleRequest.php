@@ -36,6 +36,7 @@ class WorkScheduleRequest extends FormRequest
             'kind'              => [$creating ? 'required' : 'prohibited', 'integer', Rule::enum(WorkScheduleKind::class)],
             'cycle_days'        => [$creating ? 'required' : 'prohibited', 'integer', 'min:1', 'max:'.ScheduleGuard::MAX_CYCLE_DAYS],
             'is_active'         => ['sometimes', 'boolean'],
+            'observes_holidays' => ['sometimes', 'boolean'],
             'days'              => [$creating ? 'required' : 'sometimes', 'array', 'min:1', 'max:'.ScheduleGuard::MAX_CYCLE_DAYS],
             'days.*.position'   => ['required', 'integer', 'min:0', 'distinct'],
             'days.*.shift_id'   => ['present', 'nullable', 'integer', Rule::exists('shifts', 'id')->whereNull('deleted_at')],
@@ -82,6 +83,7 @@ class WorkScheduleRequest extends FormRequest
             'name'       => 'اسم الجدول',
             'kind'       => 'نوع الجدول',
             'cycle_days' => 'طول الدورة',
+            'observes_holidays' => 'تطبيق العطل الرسمية',
             'days'       => 'أيام الجدول',
         ];
     }

@@ -117,6 +117,11 @@
 			"key": "stepId",
 			"value": "1",
 			"type": "string"
+		},
+		{
+			"key": "holidayId",
+			"value": "1",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -1561,6 +1566,144 @@
 								}
 							}
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "List official holidays",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/scheduling/holidays?from=2027-01-01&to=2027-12-31",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"scheduling",
+								"holidays"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "2027-01-01"
+								},
+								{
+									"key": "to",
+									"value": "2027-12-31"
+								}
+							]
+						},
+						"description": "§19.9 — anyone signed in. Holidays touching from…to; default this calendar year."
+					},
+					"response": []
+				},
+				{
+					"name": "Add an official holiday",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/scheduling/holidays",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"scheduling",
+								"holidays"
+							]
+						},
+						"description": "§19.9 — `holidays.manage`. At most 31 days, no overlap, past dates allowed.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"عيد الفطر\",\n    \"starts_on\": \"2027-03-30\",\n    \"ends_on\": \"2027-04-02\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update an official holiday",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/scheduling/holidays/{{holidayId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"scheduling",
+								"holidays",
+								"{{holidayId}}"
+							]
+						},
+						"description": "§19.9 — `holidays.manage`. Any of the three fields; the checks read the stored end for one not sent.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"ends_on\": \"2027-04-03\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete an official holiday",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/scheduling/holidays/{{holidayId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"scheduling",
+								"holidays",
+								"{{holidayId}}"
+							]
+						},
+						"description": "§19.9 — `holidays.manage`. Soft delete."
 					},
 					"response": []
 				}

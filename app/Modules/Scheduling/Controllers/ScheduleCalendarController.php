@@ -37,7 +37,9 @@ class ScheduleCalendarController extends Controller
             'days'     => array_map(static fn (array $day): array => [
                 'date'   => $day['date'],
                 'shift'  => $day['shift']?->toArray(),
-                'source' => $day['source'],
+                'source'  => $day['source'],
+                // The official holiday that took the day (tasks design §10).
+                'holiday' => $day['holiday'],
             ], $calendar[(int) $employee->getKey()] ?? []),
         ]);
 

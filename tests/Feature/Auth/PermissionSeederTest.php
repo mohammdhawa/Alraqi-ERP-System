@@ -57,8 +57,10 @@ class PermissionSeederTest extends TestCase
      * Documents added two (2026-11-22): `documents.view`,
      * `documents.templates.manage`. The system administrator's rights (a
      * stamp, a signature's deletion) are Gate abilities, not rows.
+     *
+     * The holiday calendar added one (2026-12-14): `holidays.manage`.
      */
-    private const TOTAL = 50;
+    private const TOTAL = 51;
 
     public function test_it_seeds_exactly_the_expected_catalogue(): void
     {
@@ -74,6 +76,7 @@ class PermissionSeederTest extends TestCase
             'auth.users.create', 'auth.users.delete', 'auth.users.update', 'auth.users.view',
             'departments.create', 'departments.delete', 'departments.update', 'departments.view',
             'documents.templates.manage', 'documents.view',
+            'holidays.manage',
             'hr.assignments.create', 'hr.assignments.view',
             'hr.employees.create', 'hr.employees.delete', 'hr.employees.import', 'hr.employees.update', 'hr.employees.view',
             'hr.employees.viewIdentity', 'hr.employees.viewSalary',

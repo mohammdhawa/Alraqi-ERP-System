@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Which shift falls on which day (work shifts spec §2, §3.1).
@@ -26,19 +27,31 @@ class WorkSchedule extends Model
     use HasAuditLog;
     use SoftDeletes;
 
-    protected $fillable = ['code', 'name', 'kind', 'cycle_days', 'is_active'];
+    protected $fillable = ['code', 'name', 'kind', 'cycle_days', 'is_active', 'observes_holidays'];
 
     protected function casts(): array
     {
         return [
             'kind'       => WorkScheduleKind::class,
             'cycle_days' => 'integer',
-            'is_active'  => 'boolean',
+            'is_active'         => 'boolean',
+            'observes_holidays' => 'boolean',
         ];
     }
 
     protected static function booted(): void
     {
+        // Official holidays (tasks design §10): a weekly schedule observes
+        // them, a cycle (the guards) keeps running — unless HR says otherwise.
+        // The 2026-11-10 seed migration creates schedules through this model
+        // before the column exists; the 2026-12-14 migration then sets them.
+        static::creating(function (self $schedule): void {
+            if ($schedule->getAttribute('observes_holidays') === null && Schema::hasColumn('work_schedules', 'observes_holidays')) {
+                $kind = $schedule->kind instanceof WorkScheduleKind ? $schedule->kind : WorkScheduleKind::from((int) $schedule->kind);
+                $schedule->observes_holidays = $kind === WorkScheduleKind::Weekly;
+            }
+        });
+
         static::updating(function (self $schedule): void {
             if ($schedule->isDefault() && ($schedule->isDirty(['kind', 'cycle_days', 'code']) || ($schedule->isDirty('is_active') && ! $schedule->is_active))) {
                 throw new SchedulingException(self::DEFAULT_FIXED);

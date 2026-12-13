@@ -44,6 +44,7 @@ use App\Modules\Leave\Services\ApprovedLeaveFromRequests;
 use App\Modules\Leave\Services\BlockingLeaveFromRequests;
 use App\Modules\Scheduling\Contracts\BlockingLeave;
 use App\Modules\Scheduling\Models\EmployeeWorkSchedule;
+use App\Modules\Scheduling\Models\OfficialHoliday;
 use App\Modules\Scheduling\Models\Shift;
 use App\Modules\Scheduling\Models\ShiftChange;
 use App\Modules\Scheduling\Models\ShiftRule;
@@ -211,6 +212,7 @@ class AppServiceProvider extends ServiceProvider
             'shift_change'           => ShiftChange::class,
             'shift_rule'             => ShiftRule::class,
             'shift_swap'             => ShiftSwap::class,
+            'official_holiday'       => OfficialHoliday::class,
             'employee_signature'     => EmployeeSignature::class,
             'unit_stamp'             => UnitStamp::class,
             'document_letterhead'    => DocumentLetterhead::class,

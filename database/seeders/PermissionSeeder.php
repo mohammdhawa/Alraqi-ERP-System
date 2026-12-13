@@ -127,6 +127,8 @@ class PermissionSeeder extends Seeder
         'scheduling' => [
             'scheduling.view',
             'scheduling.manage',
+            // The official holiday calendar (tasks design §10): HR, company-wide.
+            'holidays.manage',
         ],
         // Documents (docs/superpowers/specs/2026-11-22-documents-design.md §5).
         // Company-wide: neither is on PermissionReach's allow-list, and no
@@ -196,6 +198,7 @@ class PermissionSeeder extends Seeder
         'leave.requests.returnToWork' => 'تسجيل العودة إلى العمل',
         'scheduling.view'            => 'عرض الورديات والجداول',
         'scheduling.manage'          => 'إدارة الورديات والجداول',
+        'holidays.manage'            => 'إدارة العطل الرسمية',
         'documents.view'             => 'عرض جميع المستندات',
         'documents.templates.manage' => 'إدارة قوالب المستندات',
     ];

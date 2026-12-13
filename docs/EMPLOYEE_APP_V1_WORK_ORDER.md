@@ -2999,3 +2999,42 @@ changed.**
 tests and the build; app 1880 tests, analyze at its 5 standing issues. **Not
 checked:** the dashboard in a browser and the app on a phone (scenarios
 DOC-NEW-03 and DOC-NEW-04 in the app's `documents-app.md`).
+
+### 2026-12-14 — the official holiday calendar (tasks piece 1)
+
+The first piece of the tasks module (spec
+`docs/superpowers/specs/2026-12-13-tasks-design.md` §10; performance round P4),
+built ahead of the tasks themselves because a task's due date on a holiday needs
+it. Built on branch `holiday-calendar` in the backend and the dashboard (plan
+`docs/superpowers/plans/2026-12-13-holiday-calendar.md`; **nothing committed**,
+the owner's rule). The app is not changed: it reads its days from the server.
+
+- **Backend.** `official_holidays` and `/api/scheduling/holidays` (anyone
+  signed in reads; `holidays.manage` writes; at most 31 days, no overlap, past
+  dates allowed). `work_schedules.observes_holidays`: weekly schedules on, the
+  guards' cycle off, editable. On a holiday a schedule that observes holidays
+  gives **no shift**, after HR's one-off change (which still wins) — so the
+  grid shows «عطلة» with the holiday's name (`holiday`), never absent; a leave
+  across it charges a day fewer; nobody is reminded; a check-in that day is
+  outside the schedule. Nothing stored is re-derived. The calendar endpoint
+  gains `source: holiday` and `holiday`.
+- **Dashboard.** «العطل الرسمية» under «الورديات والجداول», the switch
+  «تُطبَّق عليه العطل الرسمية» on the schedule form, the holiday's colour and
+  name on التقويم, and «عطلة رسمية: {name}» on an employee's attendance grid.
+- **Deploy.** `php artisan migrate`, then `php artisan db:seed
+  --class=PermissionSeeder`; give `holidays.manage` to HR's role.
+
+**Checked:** backend suite 2080 passed, 1 environment skip, Pint clean (three
+`DocumentPrinterTest` cases failed in two earlier full runs and passed alone and
+in the last run — flaky, untouched here); a fresh-context review of both
+branches (no critical or important finding; the report's work for a month
+without a holiday and the holiday's audit gate fixed after it); the two
+migrations on MySQL (`OFFICE` and `NIGHTS` observe holidays, `GUARD` not);
+dashboard 523 tests and the build; a browser walk on the local API (E2E-036 to
+E2E-038 in the dashboard's scenarios: add, overlap refused, delete; the
+calendar and the grid; the switch both ways). **Not checked:** the app on a
+phone on a holiday date (`ATTENDANCE_END_TO_END_TEST_SCENARIOS.md` with
+`dev:clock`) — the cases are pinned by `HolidayAttendanceTest` and
+`LeaveOnHolidaysTest`.
+
+**Next:** piece 2, the tasks core.

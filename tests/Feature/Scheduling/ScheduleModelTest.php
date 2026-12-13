@@ -206,4 +206,27 @@ class ScheduleModelTest extends TestCase
         $this->assertSame([$span->id], EmployeeWorkSchedule::inForceOn('2026-11-19')->pluck('id')->all());
         $this->assertSame([], EmployeeWorkSchedule::inForceOn('2026-11-20')->pluck('id')->all());
     }
+
+    public function test_a_new_schedule_observes_holidays_by_its_kind(): void
+    {
+        $g = $this->guardShift()->id;
+        $weekly = WorkSchedule::createWithDays(
+            ['code' => 'W', 'name' => 'أسبوعي', 'kind' => WorkScheduleKind::Weekly, 'cycle_days' => 7],
+            [0 => $g, 1 => null, 2 => null, 3 => null, 4 => null, 5 => null, 6 => null],
+        );
+
+        $this->assertTrue($weekly->fresh()->observes_holidays);
+        $this->assertFalse($this->cycle([$g, null])->fresh()->observes_holidays);
+    }
+
+    public function test_an_explicit_observes_holidays_wins(): void
+    {
+        $g = $this->guardShift()->id;
+        $schedule = WorkSchedule::createWithDays(
+            ['code' => 'C', 'name' => 'دورة', 'kind' => WorkScheduleKind::Cycle, 'cycle_days' => 2, 'observes_holidays' => true],
+            [0 => $g, 1 => null],
+        );
+
+        $this->assertTrue($schedule->fresh()->observes_holidays);
+    }
 }

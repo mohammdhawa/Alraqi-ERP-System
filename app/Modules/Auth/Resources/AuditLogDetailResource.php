@@ -162,6 +162,9 @@ class AuditLogDetailResource extends AuditLogResource
         'shift_change'           => ['scheduling.view'],
         'shift_swap'             => ['scheduling.view'],
         'shift_rule'             => ['scheduling.view'],
+        // The official holiday calendar (tasks design §10): anyone signed in
+        // reads it, so — as leave types and the letterhead — the audit read.
+        'official_holiday'       => ['auth.audit.view'],
         // Documents (documents design §6.3). A signature row is an encrypted
         // file's name, its dates and a deletion reason: what HR reads on the
         // employee's record. The image itself is never in the trail.

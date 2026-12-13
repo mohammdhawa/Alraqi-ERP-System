@@ -2666,7 +2666,8 @@ comes from **their own schedule**:
 Legacy used two names for a completed day (`checked_out` on the board,
 `present` in the grid); both are `2` here. ⚙️ 2026-11-09: `7` is a date
 without a shift in the person's schedule — a Friday under the default, a
-guard's rest days.
+guard's rest days — ⚙️ and since 2026-12-14 an official holiday on a schedule
+that observes holidays (§19.9); the grid then names it in `holiday`.
 
 **Not paginated, on purpose.** The three reports are computed objects whose
 totals must cover every row — a page of a monthly report with totals for the
@@ -2796,7 +2797,9 @@ check-in's `shift_date`, the date its records are filed under — a guard's
 three days share their first; `null` with no check-in), `check_in_time`, `check_out_time`, `work_hours`
 (this shift's share), `work_hours_formatted`, `late_minutes`,
 `early_departure_minutes`, `minutes_within_shift`, `minutes_outside_shift`,
-`outside_schedule`, `leave_type` (whenever leave covers the
+`outside_schedule`, ⚙️ `holiday` (2026-12-14: the official holiday's name
+when one made the day `7`, else `null` — a guard working through a holiday, or
+someone who checked in on it, gets `null`; §19.9), `leave_type` (whenever leave covers the
 day), `rejection` (whenever the day had a refused check-in — even when leave or
 a later check-in outranks it; §14.1's shape, with `refused_check_ins`),
 `correction`, `excuse` (on an excused day).
@@ -4252,6 +4255,7 @@ DELETE /api/scheduling/schedules/{schedule}  scheduling.manage
   "kind_label": "دوري",
   "cycle_days": 6,
   "is_active": true,
+  "observes_holidays": false,
   "days": [
     { "position": 0, "shift": { "id": 2, "code": "GUARD", "name": "مناوبة حراسة", "starts_at": "08:00", "duration_minutes": 1440, "ends_next_day": true, "is_active": true } },
     { "position": 1, "shift": { "id": 2, "code": "GUARD", "name": "مناوبة حراسة", "starts_at": "08:00", "duration_minutes": 1440, "ends_next_day": true, "is_active": true } },
@@ -4270,6 +4274,7 @@ DELETE /api/scheduling/schedules/{schedule}  scheduling.manage
 | `kind` | required on POST, `1` or `2`; cannot be changed |
 | `cycle_days` | required on POST: `7` for weekly, 1–28 for a cycle; cannot be changed |
 | `is_active` | optional; an inactive schedule cannot be newly assigned |
+| `observes_holidays` | ⚙️ new 2026-12-14 — optional boolean, editable, the default schedule's too. On an official holiday (§19.9) a schedule that observes holidays gives **no shift**. Left out on POST it follows `kind`: weekly → `true`, cycle → `false` (the guards keep working). Seeded: `OFFICE` true, `GUARD` false |
 | `days` | required on POST, optional on PATCH: every position `0`…`cycle_days − 1` once, each `shift_id` an existing shift or `null` |
 
 **422** on `days`: «يجب تحديد كل أيام الجدول.» · «الجدول الأسبوعي سبعة أيام.» ·
@@ -4362,7 +4367,9 @@ the staff number); the lists take CSV or an array. An unknown id narrows to
 nobody — an empty page, no longer a 422. `source`
 is where the day came from: `assignment` or `default`, and ⚙️ since 2026-11-10
 `change` (HR's one-off change, §19.6) or `swap` (an approved exchange, §19.7) —
-a change comes before any schedule. Every date of the
+a change comes before any schedule. ⚙️ Since 2026-12-14 `holiday`: an official
+holiday (§19.9) on a schedule that observes holidays, `shift` `null`, and each
+day carries `holiday` (its name, else `null`). A change still comes first. Every date of the
 window is listed; the example shows two of the seven.
 
 ```json
@@ -4373,8 +4380,8 @@ window is listed; the example shows two of the seven.
     {
       "employee": { "id": 31, "full_name": "…", "employee_number": "700000031" },
       "days": [
-        { "date": "2026-11-14", "shift": { "code": "GUARD", "name": "مناوبة حراسة", "starts_at": "2026-11-14T08:00:00+03:00", "ends_at": "2026-11-15T08:00:00+03:00" }, "source": "assignment" },
-        { "date": "2026-11-17", "shift": null, "source": "assignment" }
+        { "date": "2026-11-14", "shift": { "code": "GUARD", "name": "مناوبة حراسة", "starts_at": "2026-11-14T08:00:00+03:00", "ends_at": "2026-11-15T08:00:00+03:00" }, "source": "assignment", "holiday": null },
+        { "date": "2026-11-17", "shift": null, "source": "assignment", "holiday": null }
       ]
     }
   ],
@@ -4604,6 +4611,49 @@ POST /api/scheduling/swaps/{swap}/cancel                                        
   إلا تبديل معتمد.»), before the earlier of its duties opens («لا يمكن إلغاء
   تبديل بدأت إحدى مناوبتيه.»). Its rows go, both guards are back on their
   schedules, and both are told. After that, HR uses one-off changes (§19.6).
+
+### 19.9 Official holidays — العطل الرسمية ⚙️ new 2026-12-14
+
+```
+GET    /api/scheduling/holidays?from=2027-01-01&to=2027-12-31   bearer (anyone signed in)
+POST   /api/scheduling/holidays                                 holidays.manage
+PATCH  /api/scheduling/holidays/{holiday}                       holidays.manage
+DELETE /api/scheduling/holidays/{holiday}                       holidays.manage
+```
+
+The company's official holidays, kept by HR (tasks design §10, performance
+round P4). `holidays.manage` is company-wide and seeded into no role: give it
+to HR's role after the deploy.
+
+**What a holiday does.** On a holiday date, a person whose schedule in force
+**observes holidays** (§19.2) has **no expected shift**: attendance shows the
+day as off (`status` 7) with the holiday's name (§19.5, the grid's `holiday`),
+not absent; nobody is reminded and no open check-in is closed for it; leave
+does not charge it. A guard on a cycle schedule keeps working. **HR's one-off
+change (§19.6) wins over a holiday**: a person called in on a holiday is
+expected. Nothing stored is re-derived when a holiday is added, moved or
+deleted: reports relabel the days when read; a check-in already recorded keeps
+its `shift_date` and `outside_schedule` — until a later one-off change or
+exchange near it rematches the check-ins around it (§19.6), which then judges
+it against the holiday (outside the schedule, still present); a leave request
+already filed keeps its `requested_days`.
+
+- **The list** — holidays touching `from`…`to` (both or neither; default: this
+  calendar year in the company's timezone), by `starts_on`, paginated
+  (`per_page` default 100, at most 100). `from`/`to` are echoed.
+- **POST / PATCH** — `name` (≤ 100), `starts_on`, `ends_on` (`Y-m-d`); all
+  three required on POST, any on PATCH (the checks read the stored end for a
+  field not sent). A past date is allowed. **201** «تمت إضافة العطلة.» ·
+  **200** «تم تعديل العطلة.»
+- **DELETE** — soft. **200** «تم حذف العطلة.»
+
+**422**: `ends_on` «لا يمكن أن تنتهي العطلة قبل أن تبدأ.» · `ends_on` «لا تتجاوز
+العطلة الواحدة 31 يوماً.» · `starts_on` «تتداخل هذه العطلة مع عطلة «{name}».»
+(another live holiday shares a date).
+
+```json
+{ "id": 4, "name": "عيد الفطر", "starts_on": "2027-03-30", "ends_on": "2027-04-02", "days": 4, "created_at": "2027-01-10T10:00:00+03:00" }
+```
 
 ---
 

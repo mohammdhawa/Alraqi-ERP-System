@@ -353,6 +353,8 @@ class PermissionReachTest extends TestCase
             // Documents span units: reading every one and building the
             // templates are company-wide (documents design §5).
             'documents.templates.manage', 'documents.view',
+            // The official holiday calendar (tasks design §10): HR, company-wide.
+            'holidays.manage',
             // Writes into every unit at once (EMPLOYEE_IMPORT_UPLOAD_DESIGN.md §4.3).
             'hr.employees.import',
             'hr.job_titles.create', 'hr.job_titles.delete', 'hr.job_titles.update',

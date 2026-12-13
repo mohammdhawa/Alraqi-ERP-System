@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Scheduling\Controllers\BulkAssignmentController;
+use App\Modules\Scheduling\Controllers\OfficialHolidayController;
 use App\Modules\Scheduling\Controllers\ScheduleCalendarController;
 use App\Modules\Scheduling\Controllers\ShiftController;
 use App\Modules\Scheduling\Controllers\ShiftRuleController;
@@ -49,6 +50,15 @@ Route::middleware(['auth:sanctum', 'audit'])->name('scheduling.')->group(functio
     });
 
     Route::post('assignments/bulk', BulkAssignmentController::class)->middleware('permission:scheduling.manage')->name('assignments.bulk');
+
+    // The official holiday calendar (tasks design §10): anyone signed in
+    // reads it; `holidays.manage` (HR, company-wide) writes it.
+    Route::prefix('holidays')->name('holidays.')->group(function () {
+        Route::get('/', [OfficialHolidayController::class, 'index'])->name('index');
+        Route::post('/', [OfficialHolidayController::class, 'store'])->middleware('permission:holidays.manage')->name('store');
+        Route::patch('/{holiday}', [OfficialHolidayController::class, 'update'])->middleware('permission:holidays.manage')->whereNumber('holiday')->name('update');
+        Route::delete('/{holiday}', [OfficialHolidayController::class, 'destroy'])->middleware('permission:holidays.manage')->whereNumber('holiday')->name('destroy');
+    });
 
     Route::get('calendar', ScheduleCalendarController::class)->middleware('permission:scheduling.view')->name('calendar');
 

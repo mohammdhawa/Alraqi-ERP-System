@@ -73,6 +73,7 @@ class AttendanceDays
         $records = $this->records($ids, $first->subDays(self::RECORD_LOOKBACK_DAYS)->toDateString(), $to);
         $refused = $this->refused($ids, $from, $to);
         $spans = $this->leave->spans($ids, $from, $to);
+        $holidays = $this->shifts->holidaysFor($ids, $from, $to);
 
         $out = [];
         foreach ($employees as $employee) {
@@ -89,7 +90,7 @@ class AttendanceDays
             for ($day = $first; $day->lte($last); $day = $day->addDay()) {
                 $date = $day->toDateString();
                 $shift = ($ends !== null && $date > $ends) ? null : ($mine[$date] ?? null);
-                $out[$id][$date] = $this->facts($id, $date, $shift, $entries[$date] ?? null, $refused[$id][$date] ?? [], $spans, $now, $today);
+                $out[$id][$date] = $this->facts($id, $date, $shift, $entries[$date] ?? null, $refused[$id][$date] ?? [], $spans, $now, $today, $holidays[$id][$date] ?? null);
             }
         }
 
@@ -100,8 +101,9 @@ class AttendanceDays
      * @param  array{0: AttendanceRecord, 1: ?AttendanceRecord, 2: ShiftPresence, 3: int, 4: bool}|null  $entry  in, out, presence, the duty's shift count, whether it satisfies the date's shift
      * @param  list<AttendanceRecord>  $refusedIns
      * @param  array<int, LeaveSpan>  $spans
+     * @param  ?string  $holiday  the official holiday that took the date (tasks design §10)
      */
-    private function facts(int $id, string $date, ?ExpectedShift $shift, ?array $entry, array $refusedIns, array $spans, CarbonImmutable $now, string $today): DayFacts
+    private function facts(int $id, string $date, ?ExpectedShift $shift, ?array $entry, array $refusedIns, array $spans, CarbonImmutable $now, string $today, ?string $holiday = null): DayFacts
     {
         [$in, $out, $presence, $dutyShifts, $satisfies] = $entry ?? [null, null, null, 0, true];
         $missing = $in !== null && $out === null && $in->status === AttendanceRecordStatus::MissingCheckout;
@@ -151,6 +153,7 @@ class AttendanceDays
             refusedIn: $refusedIns[0] ?? null,
             refusedCount: count($refusedIns),
             counted: $date <= $today && $state !== AttendanceDayState::NotYet,
+            holiday: $state === AttendanceDayState::Off ? $holiday : null,
         );
     }
 
