@@ -72,7 +72,12 @@ class AttendanceDays
         $shifts = $this->shifts->shiftsFor($ids, $first->subDays(self::SHIFT_LOOKBACK_DAYS)->toDateString(), $last->addDays(Duty::MAX_SHIFTS)->toDateString());
         $records = $this->records($ids, $first->subDays(self::RECORD_LOOKBACK_DAYS)->toDateString(), $to);
         $refused = $this->refused($ids, $from, $to);
-        $spans = $this->leave->spans($ids, $from, $to);
+        // By person: a search through everyone's for each person's day grows
+        // with the square of the company.
+        $spans = [];
+        foreach ($this->leave->spans($ids, $from, $to) as $span) {
+            $spans[$span->employeeId][] = $span;
+        }
 
         $out = [];
         foreach ($employees as $employee) {
@@ -89,7 +94,7 @@ class AttendanceDays
             for ($day = $first; $day->lte($last); $day = $day->addDay()) {
                 $date = $day->toDateString();
                 $shift = ($ends !== null && $date > $ends) ? null : ($mine[$date] ?? null);
-                $out[$id][$date] = $this->facts($id, $date, $shift, $entries[$date] ?? null, $refused[$id][$date] ?? [], $spans, $now, $today);
+                $out[$id][$date] = $this->facts($date, $shift, $entries[$date] ?? null, $refused[$id][$date] ?? [], $spans[$id] ?? [], $now, $today);
             }
         }
 
@@ -99,9 +104,9 @@ class AttendanceDays
     /**
      * @param  array{0: AttendanceRecord, 1: ?AttendanceRecord, 2: ShiftPresence, 3: int, 4: bool}|null  $entry  in, out, presence, the duty's shift count, whether it satisfies the date's shift
      * @param  list<AttendanceRecord>  $refusedIns
-     * @param  array<int, LeaveSpan>  $spans
+     * @param  list<LeaveSpan>  $spans  the person's own
      */
-    private function facts(int $id, string $date, ?ExpectedShift $shift, ?array $entry, array $refusedIns, array $spans, CarbonImmutable $now, string $today): DayFacts
+    private function facts(string $date, ?ExpectedShift $shift, ?array $entry, array $refusedIns, array $spans, CarbonImmutable $now, string $today): DayFacts
     {
         [$in, $out, $presence, $dutyShifts, $satisfies] = $entry ?? [null, null, null, 0, true];
         $missing = $in !== null && $out === null && $in->status === AttendanceRecordStatus::MissingCheckout;
@@ -114,7 +119,7 @@ class AttendanceDays
         // as if nothing were recorded — absent once it has ended.
         $decides = $hasRecord && ($satisfies || $shift === null);
 
-        $span = $this->spanOn($spans, $id, $date);
+        $span = $this->spanOn($spans, $date);
         $state = match (true) {
             $decides            => $out !== null ? AttendanceDayState::CheckedOut
                 : ($missing ? AttendanceDayState::MissingCheckout : AttendanceDayState::CheckedIn),
@@ -231,11 +236,11 @@ class AttendanceDays
         return $out;
     }
 
-    /** @param  array<int, LeaveSpan>  $spans */
-    private function spanOn(array $spans, int $employeeId, string $date): ?LeaveSpan
+    /** @param  list<LeaveSpan>  $spans  one person's */
+    private function spanOn(array $spans, string $date): ?LeaveSpan
     {
         foreach ($spans as $span) {
-            if ($span->employeeId === $employeeId && $span->covers($date)) {
+            if ($span->covers($date)) {
                 return $span;
             }
         }
