@@ -900,7 +900,7 @@ module**, and the phase order changed accordingly.
 | **3** | Attendance + Leave (ported from legacy) | ⚙️ **both built (2026-10-16, 2026-10-19); the pilot, the parallel month and the cutover are still to come** |
 | **4** | Payroll (built new) | not started |
 | **5** | Decommission the legacy backend | not started |
-| later | Tasks, Projects, Purchasing, Warehouses, Assets, Finance | design doc phases 4–9 |
+| later | Tasks, Projects, Purchasing, Warehouses, Assets, Finance | design doc phases 4–9. ⚙️ **Tasks moved before the release (2026-12-13)**: the performance evaluation reads it (`DECISION_ROUND_PERFORMANCE.md` P1) |
 
 ⚙️ **Reordered 2026-10-05 (decision 25 in §9).** The approvals engine is built
 with **leave as its first consumer**, so Stages 2 and 3 now run as: approvals +
@@ -917,7 +917,10 @@ is defaulted by date.
 
 ⚙️ **One dependency is missing from this table.** Stage 4 payroll reads
 `التمييز` (`employees.distinction_grade`), and **no stage builds the performance
-evaluation that sets it** — neither system has one.
+evaluation that sets it** — neither system has one. ⚙️ **Superseded 2026-12-12:
+the evaluation is not linked to pay** (owner): it is measurement and statistics
+only, and does not set `distinction_grade`. What sets that column is HR's
+question for payroll (§11 question 3).
 [`EMPLOYEE_APP_REQUIREMENTS.md` §5.1](EMPLOYEE_APP_REQUIREMENTS.md) records that
 gap and the rest of what the employee mobile app needs; its §7 lists the
 decisions that must be taken before Batch 4 runs.
@@ -933,7 +936,7 @@ decisions that must be taken before Batch 4 runs.
   before the cutover and submitted after it. The migration must accept
   legacy-format submissions for a grace period (a fortnight is the opening
   proposal), not assume every phone updates on cutover day.
-- **Payroll after attendance** because it needs attendance, leave, evaluation,
+- **Payroll after attendance** because it needs attendance, leave,
   org grade and the employee criteria all in one database.
 - **Projects moved after payroll.** The HR workbook is evidence that HR and
   payroll are the live pain; Projects has no upstream dependents waiting.
@@ -1435,10 +1438,54 @@ as work shifts did:
   password before a 428 is now checked first): work order §8, 2026-12-01, and
   `API_DOCUMENTATION.md` §20.1. Deferred findings: `TECHNICAL_DEBT.md`. Next:
   piece 7, the app's screens.
-- **Employee performance evaluation** (تقييم الأداء). In neither system; it is
-  what sets `employees.distinction_grade` (§11 question 3), and payroll reads
-  it (`EMPLOYEE_APP_REQUIREMENTS.md` §5.1). The owner will describe how it
-  works (2026-11-21); nothing of it is designed before that.
+- **Employee performance evaluation** (تقييم الأداء). In neither system. It was
+  thought to set `employees.distinction_grade` for payroll
+  (`EMPLOYEE_APP_REQUIREMENTS.md` §5.1); ⚙️ **2026-12-12, owner: it is not
+  linked to pay** — performance measurement and statistics only, writing no
+  pay or classification field. The owner will describe how it
+  works (2026-11-21); nothing of it is designed before that. ⚙️ **2026-12-12:
+  the description arrived** (the company's study «نظام تقييم أداء الموظفين»,
+  October 2026: eight weighted criteria scored 1–5, quarterly approval). It is
+  set against the built system, with its gaps (no tasks module for the 30%
+  criterion, no safety evaluator, classification bands that disagree with the
+  scale, no holiday calendar) and its questions, in
+  [`DECISION_ROUND_PERFORMANCE.md`](DECISION_ROUND_PERFORMANCE.md) — ⚙️
+  **closed 2026-12-13**, every question answered (what the answers change: its
+  §0a). The largest answer: **a tasks module is built before the evaluation**
+  (P1), and the criterion's 30% is a score proposed from tasks done on time
+  that the manager approves or amends. So the order is now: **a decision round
+  for the tasks module → its design and build → the evaluation's design and
+  build**. Also decided: one template for everyone, an HR-kept official holiday
+  calendar (answering the old question of who keeps it), lateness counted after
+  the shift's grace, warning types as a fixed HR list, a four-step approval with
+  المدير العام approving per إدارة in bulk, and the employee sees only the
+  result and its category. ⚙️ **The tasks module's round is written
+  (2026-12-13):** [`DECISION_ROUND_TASKS.md`](DECISION_ROUND_TASKS.md), 20
+  questions, **closed the same day**, every answer on its recommendation.
+  Legacy has no tasks; the base is the original design's phase 4, narrowed:
+  fixed company-wide statuses (no boards), no project link yet, a unit manager
+  assigns within their subtree to one responsible person plus collaborators,
+  due dates mandatory, extensions requested and approved, a due date on leave or
+  a holiday moved automatically, «done» = a submission the assigner accepts
+  (dated at submission), late = half credit, weekly or monthly recurring tasks,
+  HR sees counts only, app and dashboard both. ⚙️ **The tasks module's spec is
+  written** (2026-12-13, `docs/superpowers/specs/2026-12-13-tasks-design.md`),
+  approved by the owner the same day: five pieces, the first being **the official holiday
+  calendar** (P4), moved ahead because a task's due date on a holiday needs it;
+  the evaluation reads tasks through one service (`TaskPerformance`). Its §15's
+  seven questions were answered the same day, all on the recommendation —
+  among them, **holidays apply per work schedule** (`OFFICE` yes, `GUARD` no)
+  and **attendance and leave read the calendar in piece 1**, which changes
+  those two built modules. ⚙️ **Piece 1 is built** (2026-12-14, branch
+  `holiday-calendar` in the backend and the dashboard, plan
+  `docs/superpowers/plans/2026-12-13-holiday-calendar.md`, **nothing
+  committed**): `/api/scheduling/holidays` (API doc §19.9), the permission
+  `holidays.manage` (seeded into no role — give it to HR's role after the
+  deploy), `work_schedules.observes_holidays`, and the holiday applied in the
+  schedule resolver, so attendance, leave, the shift clock and `/api/me` follow
+  it; the dashboard has «العطل الرسمية» and the switch on the schedule form.
+  Deploy: `migrate`, then `db:seed --class=PermissionSeeder`. Next: piece 2,
+  the tasks core.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.
@@ -1816,7 +1863,9 @@ decisions 7–10 in §9. What is left:
    scan models it as a monetary amount instead. It is stored here as a grade and
    validated only against the column's own range, because inventing a bound
    would be guessing. The performance-review module that sets it will need the
-   real answer.
+   real answer. ⚙️ **2026-12-12: the performance evaluation does not set it**
+   (owner: the evaluation is not linked to pay). The question stays HR's, and
+   now also asks **who sets the value**; it blocks payroll, not the evaluation.
 
 4. ⚙️ **Six questions are left of the eight that arrived with the employee-app
    requirements** (2026-09-21) — the seam between payroll and the finance السلف
@@ -1841,8 +1890,10 @@ decisions 7–10 in §9. What is left:
    paid for part of it. The grade already has dated history
    (`employee_assignments`); the other criteria — `experience_level`,
    `engineering_rank`, `industrial_experience_years`, the three flags — hold only
-   their current value. `distinction_grade` is left out: its history will be the
-   performance-review records that set it (question 3).
+   their current value. `distinction_grade` was left out, on the reading that
+   its history would be the performance-review records that set it; ⚙️ since
+   2026-12-12 the evaluation does not set it (question 3), so it belongs with the
+   other criteria here.
 
    - **If no** — a change applies from the next payroll run — the payslip
      snapshot in §8 is sufficient and the schema stays as it is.
@@ -2008,7 +2059,7 @@ The domain is Arabic and the code is English. This is the mapping used throughou
 | المؤهل العلمي | `education_level` | an ordered scale that carries a salary value |
 | سنوات القدم | seniority | **never stored** — derived from `hire_date` |
 | الخطورة / الندرة / إزدواجية العمل | `has_hazard_pay` / `has_scarcity_pay` / `has_dual_role_pay` | pay flags |
-| التمييز بحسب التقييم | `distinction_grade` | set by performance review |
+| التمييز بحسب التقييم | `distinction_grade` | a pay criterion; **not** set by the performance evaluation (2026-12-12) — its source is §11 question 3 |
 | نظام رواتب / إتفاق | `salary_mode = scale` / `agreed` | the two pay tracks |
 | النسبة المئوية للقيمة | the company scale factor | currently `0.75`; belongs in the rate table |
 | الرقم الوظيفي | `employee_number` | ⚙️ **Amended 2026-10-24.** The person's Kobo id, which the workbook holds as `ID_Sarah`. The `M024333` values are not imported |
