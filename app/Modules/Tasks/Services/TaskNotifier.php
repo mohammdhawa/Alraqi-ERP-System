@@ -9,7 +9,9 @@ use App\Modules\Auth\Services\NotificationService;
 use App\Modules\HR\Models\Employee;
 use App\Modules\Tasks\Enums\ExtensionStatus;
 use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Models\TaskSeries;
 use App\Shared\Support\NotificationEventCatalogue as Events;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Every notification of the tasks module (tasks design §11), one method per
@@ -98,10 +100,16 @@ final class TaskNotifier
         $this->send([$reviewer->getKey()], Events::TASK_REVIEW_PASSED, $task->title, $task);
     }
 
+    /** To the assigner, when the series stopped itself (§8, §11). */
+    public function seriesStopped(TaskSeries $series): void
+    {
+        $this->send([$series->assigned_by], Events::TASK_SERIES_STOPPED, $series->title.' — '.$series->stop_reason?->label(), $series);
+    }
+
     /**
      * @param  array<int, int|null>  $employeeIds
      */
-    private function send(array $employeeIds, string $type, string $body, ?Task $task): void
+    private function send(array $employeeIds, string $type, string $body, ?Model $reference): void
     {
         $employeeIds = array_values(array_unique(array_filter($employeeIds)));
 
@@ -111,6 +119,6 @@ final class TaskNotifier
 
         $users = User::query()->whereIn('employee_id', $employeeIds)->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
 
-        $this->notifications->sendToUsers($users, (string) Events::labelOf($type), $body, $type, $task);
+        $this->notifications->sendToUsers($users, (string) Events::labelOf($type), $body, $type, $reference);
     }
 }

@@ -45,7 +45,7 @@ class Task extends Model
 
     protected $fillable = [
         'title', 'description', 'priority', 'status', 'assigned_by', 'assignee_id', 'department_id',
-        'due_date', 'original_due_date', 'requires_attachment', 'seen_at', 'started_at', 'done_on',
+        'due_date', 'original_due_date', 'requires_attachment', 'series_id', 'seen_at', 'started_at', 'done_on',
         'done_at', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'locked_at',
     ];
 
@@ -156,6 +156,16 @@ class Task extends Model
     public function isLocked(): bool
     {
         return $this->locked_at !== null;
+    }
+
+    /**
+     * The series this task is an occurrence of (§8), or null.
+     *
+     * @return BelongsTo<TaskSeries, $this>
+     */
+    public function series(): BelongsTo
+    {
+        return $this->belongsTo(TaskSeries::class, 'series_id');
     }
 
     /**

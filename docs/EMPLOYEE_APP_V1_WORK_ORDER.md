@@ -3087,3 +3087,52 @@ date, the reminders and the card. **Not checked:** any screen — there is none
 until piece 5.
 
 **Next:** piece 3, recurring tasks.
+
+### 2026-12-16 — recurring tasks (tasks piece 3)
+
+Weekly and monthly tasks (spec `docs/superpowers/specs/2026-12-13-tasks-design.md`
+§5.7, §8; plan `docs/superpowers/plans/2026-12-16-recurring-tasks.md`), on
+branch `recurring-tasks` cut from `tasks-core`. **Nothing committed**, the
+owner's rule. Backend only: the screens are piece 5.
+
+- **Built.** `task_series` and `tasks.series_id` (one occurrence per series
+  and due date). `/api/tasks/series` (API doc §22.11, eight routes): a unit's
+  manager sets up a task weekly on a weekday or monthly on a day (31 → the
+  month's last day) from a start, with an optional end, files stored once and
+  shown on every occurrence; the assigner edits what is not generated yet
+  (never the assignee nor the start) and its files; the assigner or المدير
+  العام stops it. Each occurrence is an ordinary task, made 6 days (weekly) or
+  7 days (monthly) before its due date by `tasks:generate-occurrences` at
+  08:00 company time — before the reminders — and at once when a series is
+  created or edited. Every run checks each series first: the assignee gone or
+  terminated, or the assigner no longer above them, **stops** it and tells the
+  assigner once (`task.series_stopped`); a suspended assignee or an inactive
+  account **skips** that occurrence and the series resumes; a collaborator no
+  longer available is left off that occurrence. Missed days are never made
+  up. An occurrence names its series, lists its files, and `GET
+  /api/tasks?series_id=` lists them.
+- **The owner's answers** (Q8–Q12, spec §15): suspended = skip and resume;
+  files once on the series; the assignee never changes; generation at 08:00;
+  a schedule edit takes effect from the next week (Saturday–Friday) or month,
+  never two occurrences in one — asked after the review found an edit could
+  give two.
+- **Deploy.** `php artisan migrate` (`task_series`, `tasks.series_id`). No
+  seeder, no permission. The 08:00 command joins the scheduler.
+
+**Checked:** backend suite 2180 passed, 1 environment skip. Pint clean.
+`route:list --path=api/tasks` shows 27 routes. A fresh-context review of the
+branch found two faults, both fixed with a test that failed first: an edit
+sending only the weekday (or day of the month) was accepted and changed
+nothing — it is now refused; and a series that had ended was still checked
+every morning, so a later termination sent its assigner a stale «توقفت مهمة
+متكررة». 100 task tests
+(`tests/Feature/Tasks`) pin the schedule (the month's end, leap years), one
+occurrence per date however many runs, skip and resume, the single stop
+notice, edits that leave made occurrences alone and never double a week or
+month, who sees and acts, and the
+series' files from an occurrence. **Not checked:** the migrations on MySQL —
+the local MySQL server was not running; the deploy's `migrate` is their first
+MySQL run. Any screen — there is none until piece 5.
+
+**Next:** piece 4 (reading for others: `TaskPerformance`, `TaskLocks`, the
+statistics, spec §9), then the app's and the dashboard's screens (piece 5).

@@ -171,6 +171,7 @@ class AuditLogDetailResource extends AuditLogResource
         'task'                   => ['auth.audit.view'],
         'task_submission'        => ['auth.audit.view'],
         'task_comment'           => ['auth.audit.view'],
+        'task_series'            => ['auth.audit.view'],
         // Documents (documents design §6.3). A signature row is an encrypted
         // file's name, its dates and a deletion reason: what HR reads on the
         // employee's record. The image itself is never in the trail.

@@ -16,7 +16,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * GET /api/tasks/{task}/attachments/{attachment} — a file of the task, of one
- * of its submissions or of one of its comments, to anyone who sees the task.
+ * of its submissions or of one of its comments, or of the series it is an
+ * occurrence of (Q9), to anyone who sees the task.
  * Any other file is not this task's: 404.
  */
 class TaskAttachmentController extends Controller
@@ -29,6 +30,7 @@ class TaskAttachmentController extends Controller
             'task'            => (int) $attachment->attachable_id === (int) $task->id,
             'task_submission' => TaskSubmission::query()->whereKey($attachment->attachable_id)->where('task_id', $task->id)->exists(),
             'task_comment'    => TaskComment::query()->whereKey($attachment->attachable_id)->where('task_id', $task->id)->exists(),
+            'task_series'     => $task->series_id !== null && (int) $attachment->attachable_id === (int) $task->series_id,
             default           => false,
         };
 

@@ -2,7 +2,8 @@
 
 > **Status:** approved; **piece 1 built** (2026-12-14, the holiday calendar),
 > **piece 2 built** (2026-12-15, the tasks core, branch `tasks-core`; API doc
-> §22). Written 2026-12-13 from the closed decision round. Its seven
+> §22), **piece 3 built** (2026-12-16, recurring tasks, branch
+> `recurring-tasks`; API doc §22.11; its questions Q8–Q11 answered, §15). Written 2026-12-13 from the closed decision round. Its seven
 > questions for the owner (§15) were **answered the same day, every one on its
 > recommendation**, and the sections they touch are written to match. The
 > owner approved the whole design the same day.
@@ -204,7 +205,10 @@ request-level audit log still records every call, as elsewhere.
 `assignee_id`, `department_id`, `collaborator_ids` json, `frequency` (weekly /
 monthly), `weekday` (0–6, weekly) or `day_of_month` (1–31, monthly; past the
 month's end = its last day), `starts_on`, `ends_on` null, `stopped_at` null,
-`stopped_by` null, `last_generated_due` date null, timestamps.
+`stopped_by` null, `stop_reason` null (`assignee_left` or
+`assigner_cannot_assign` when the series stopped itself; null when someone
+stopped it — this is the "event" of §8's self-stop), `last_generated_due` date
+null, timestamps.
 
 ### 5.8 Files on the task itself
 
@@ -284,7 +288,10 @@ task screen shows both: «الموعد: الخميس 2027-01-07 (عطلة رسم
   7 days ahead (§15 Q5) — so the employee sees it in time. It records
   `last_generated_due` and is idempotent (one occurrence per series and due
   date, unique index).
-- **Editing a series** changes only occurrences not yet generated. **Stopping**
+- **Editing a series** changes only occurrences not yet generated, and a
+  changed weekday, day or frequency takes effect from the **next period**: no
+  second occurrence in the week (Saturday–Friday) or month that already has
+  one (§15 Q12). **Stopping**
   it (`stopped_at`) generates nothing further; generated occurrences live on and
   may be cancelled one by one.
 - A series whose assignee leaves the company, or whose assigner no longer
@@ -483,6 +490,11 @@ sections above are written to it.
 | Q5 | **Weekly 6 days, monthly 7 days ahead** (§8) |
 | Q6 | **Collaborators may attach files** to comments (§5.5) |
 | Q7 | **No reopening**; a new task instead (§6) |
+| Q8 (2026-12-16) | A **suspended** assignee: their occurrences are **skipped and the series resumes** when they are active again; skipped dates are never made up. Only termination, deletion, or the assigner no longer managing them stops it (§8) |
+| Q9 (2026-12-16) | The series' files are **stored once and shown on every occurrence**; the assigner changes them on the series (§8) |
+| Q10 (2026-12-16) | **The assignee never changes**; stop the series and set up another (§8) |
+| Q11 (2026-12-16) | Occurrences are made at **08:00 company time**, before the reminders (§8, §11) |
+| Q12 (2026-12-16) | A schedule edit takes effect **from the next period**: never two occurrences in one week or month (§8) |
 
 The questions as asked:
 

@@ -65,14 +65,40 @@ final class TaskPeople
 
     public function canAssign(Employee $manager, Employee $assignee): bool
     {
-        return $manager->getKey() !== $assignee->getKey()
-            && $this->assignable($manager)->whereKey($assignee->getKey())->exists();
+        return $this->manages($manager, $assignee) && $this->isOnDuty($assignee);
+    }
+
+    /**
+     * The manager manages a unit whose subtree holds the employee's current
+     * unit — whatever the employee's status. Never oneself; never a deleted
+     * manager. A terminated manager who still holds the post still manages
+     * (the chain's rule, as everywhere else).
+     */
+    public function manages(Employee $manager, Employee $employee): bool
+    {
+        if ($manager->trashed() || (int) $manager->getKey() === (int) $employee->getKey() || $employee->department_id === null) {
+            return false;
+        }
+
+        $unit = $this->unitOf($manager);
+
+        return $unit !== null && in_array(
+            (int) $employee->department_id,
+            array_map('intval', Department::subtreeIds([(int) $unit->id])),
+            true,
+        );
+    }
+
+    /** نشط, with an active account (plan D2). */
+    public function isOnDuty(Employee $employee): bool
+    {
+        return $this->onDuty(Employee::query())->whereKey($employee->getKey())->exists();
     }
 
     /** May follow a task: on duty with an active account, any unit (D2). */
     public function canCollaborate(Employee $employee): bool
     {
-        return $this->onDuty(Employee::query())->whereKey($employee->getKey())->exists();
+        return $this->isOnDuty($employee);
     }
 
     /**

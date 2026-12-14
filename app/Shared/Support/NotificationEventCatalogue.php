@@ -137,6 +137,8 @@ final class NotificationEventCatalogue
 
     public const TASK_REVIEW_PASSED = 'task.review_passed';
 
+    public const TASK_SERIES_STOPPED = 'task.series_stopped';
+
     /**
      * Arabic display labels — the `type_label` a client shows verbatim (C20).
      *
@@ -185,6 +187,7 @@ final class NotificationEventCatalogue
         self::TASK_DUE_TOMORROW            => 'موعد مهمة غداً',
         self::TASK_OVERDUE_DIGEST          => 'مهام متأخرة',
         self::TASK_REVIEW_PASSED           => 'انتقلت إليك مراجعة مهمة',
+        self::TASK_SERIES_STOPPED          => 'توقفت مهمة متكررة',
     ];
 
     /**

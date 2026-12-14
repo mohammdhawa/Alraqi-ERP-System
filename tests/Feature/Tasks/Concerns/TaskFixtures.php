@@ -9,7 +9,10 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Departments\Enums\DepartmentLevel;
 use App\Modules\Departments\Models\Department;
 use App\Modules\HR\Models\Employee;
+use App\Modules\Tasks\Enums\TaskFrequency;
 use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Models\TaskSeries;
+use App\Modules\Tasks\Services\OccurrenceGenerator;
 use App\Modules\Tasks\Services\TaskCreation;
 use App\Modules\Tasks\Services\TaskPeople;
 use Carbon\Carbon;
@@ -107,5 +110,38 @@ trait TaskFixtures
             'assignee_id' => $assignee->id,
             'due_date'    => '2027-03-18',
         ]);
+    }
+
+    /**
+     * A series as a manager sets it up: weekly on Thursday from 2027-03-15,
+     * «تقرير أسبوعي», unless given. Inserted directly; nothing is generated.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    protected function series(Employee $assigner, Employee $assignee, array $input = []): TaskSeries
+    {
+        return TaskSeries::create($input + [
+            'title'            => 'تقرير أسبوعي',
+            'assigned_by'      => $assigner->id,
+            'assignee_id'      => $assignee->id,
+            'department_id'    => $assignee->department_id,
+            'collaborator_ids' => [],
+            'frequency'        => TaskFrequency::Weekly,
+            'weekday'          => 4,
+            'starts_on'        => '2027-03-15',
+        ]);
+    }
+
+    /**
+     * The 08:00 generation on a company date, with the clock set to it.
+     * Never named `run`: PHPUnit's `TestCase::run()` is final.
+     *
+     * @return array{generated: int, skipped: int, stopped: int}
+     */
+    protected function generateOn(string $date): array
+    {
+        Carbon::setTestNow(Carbon::parse($date.' 08:00:00', config('attendance.timezone')));
+
+        return app(OccurrenceGenerator::class)->run($date);
     }
 }

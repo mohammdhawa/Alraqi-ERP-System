@@ -129,6 +129,11 @@
 			"type": "string"
 		},
 		{
+			"key": "seriesId",
+			"value": "1",
+			"type": "string"
+		},
+		{
 			"key": "submissionId",
 			"value": "1",
 			"type": "string"
@@ -4666,6 +4671,368 @@
 							]
 						},
 						"description": "§22.8 — a file of the task, a submission or a comment; 404 for another task's file."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Tasks - recurring",
+			"description": "API_DOCUMENTATION.md §22.11 (2026-12-16). A weekly or monthly task set up once; each occurrence is an ordinary task made ahead of its due date by the 08:00 run. Set `seriesId`, `attachmentId` and `employeeId` to ids.",
+			"item": [
+				{
+					"name": "List recurring tasks",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series?view=assigned_by_me&state=&assignee_id=&page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "assigned_by_me"
+								},
+								{
+									"key": "state",
+									"value": ""
+								},
+								{
+									"key": "assignee_id",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§22.11 — the series the caller sees, newest first. view: assigned_by_me · unit; state: active · stopped · ended. The assignee does not see the series, only its occurrences."
+					},
+					"response": []
+				},
+				{
+					"name": "Create a recurring task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series"
+							]
+						},
+						"description": "§22.11 — a unit's manager, for someone they may assign. frequency 1 weekly (weekday 0 الأحد … 6 السبت) or 2 monthly (day_of_month 1–31, the last day in a shorter month). starts_on today or later. Files are stored once on the series and shown on every occurrence. An occurrence already inside the lead window (6 days weekly, 7 monthly) is made at once. 201 «تم إنشاء المهمة المتكررة.»; 403 «لا يمكنك إسناد مهمة إلى هذا الموظف.»; 422 «التكرار أسبوعي أو شهري فقط.».",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "تقرير أسبوعي",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "priority",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "assignee_id",
+									"value": "{{employeeId}}",
+									"type": "text"
+								},
+								{
+									"key": "frequency",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "weekday",
+									"value": "4",
+									"type": "text"
+								},
+								{
+									"key": "day_of_month",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "starts_on",
+									"value": "2027-03-15",
+									"type": "text"
+								},
+								{
+									"key": "ends_on",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "requires_attachment",
+									"value": "0",
+									"type": "text"
+								},
+								{
+									"key": "collaborator_ids[]",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Open a recurring task",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}"
+							]
+						},
+						"description": "§22.11 — its assigner, a manager above its unit, المدير العام. next_due, state, stop_reason, occurrences_count, attachments, abilities {can_edit, can_stop}. 403 «لا يمكنك الاطلاع على هذا التكرار.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a recurring task",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}"
+							]
+						},
+						"description": "§22.11 — the assigner, while not stopped. Changes only the occurrences not made yet. assignee_id and starts_on are refused: «لا يتغير المنفّذ؛ أوقف التكرار وأنشئ غيره.» · «لا يتغير تاريخ البدء.». A stopped series: 422 «هذا التكرار متوقف.». «تم تعديل المهمة المتكررة.»",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"تقرير أسبوعي محدّث\",\n  \"frequency\": 1,\n  \"weekday\": 1,\n  \"ends_on\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Stop a recurring task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}/stop",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}",
+								"stop"
+							]
+						},
+						"description": "§22.11 — the assigner or المدير العام; no reason. Its occurrences stay. «تم إيقاف المهمة المتكررة.»; again: 422 «هذا التكرار متوقف.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Add recurring task files",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}/attachments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}",
+								"attachments"
+							]
+						},
+						"description": "§22.11 — the assigner; at most 10 in all. «تم تحديث مرفقات المهمة المتكررة.»",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": ""
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Remove a recurring task file",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}/attachments/{{attachmentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}",
+								"attachments",
+								"{{attachmentId}}"
+							]
+						},
+						"description": "§22.11 — the assigner. The file leaves every occurrence. Not this series' file: 404."
+					},
+					"response": []
+				},
+				{
+					"name": "Download a recurring task file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}/attachments/{{attachmentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}",
+								"attachments",
+								"{{attachmentId}}"
+							]
+						},
+						"description": "§22.11 — anyone who sees the series. From an occurrence, the same file downloads at /api/tasks/{task}/attachments/{id}."
+					},
+					"response": []
+				},
+				{
+					"name": "A series' occurrences",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks?series_id={{seriesId}}&page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks"
+							],
+							"query": [
+								{
+									"key": "series_id",
+									"value": "{{seriesId}}"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§22.2 — the occurrences of one series, among the tasks the caller sees."
 					},
 					"response": []
 				}

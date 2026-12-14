@@ -11,6 +11,7 @@ use App\Modules\Tasks\Enums\TaskPriority;
 use App\Modules\Tasks\Enums\TaskStatus;
 use App\Modules\Tasks\Exceptions\TaskException;
 use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Models\TaskSeries;
 use App\Shared\Services\AttachmentStore;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -89,6 +90,61 @@ final class TaskCreation
         $this->notifier->collaboratorsAdded($task, $collaborators);
 
         return $task->fresh();
+    }
+
+    /**
+     * One occurrence of a series (§8): an ordinary task with the series'
+     * fields, due on `$due`, in the assignee's current unit (E9), made by no
+     * one (the actor is the system). Collaborators no longer available are
+     * left off this occurrence (E5). The series' files are not copied: the
+     * occurrence shows them (Q9). The caller has checked that the assigner
+     * may still assign and the assignee is on duty. Notifications follow the
+     * commit.
+     */
+    public function createOccurrence(TaskSeries $series, string $due): Task
+    {
+        $assigner = (int) $series->assigned_by;
+        $assignee = Employee::findOrFail($series->assignee_id);
+
+        $collaborators = array_values(array_filter(
+            array_map('intval', $series->collaborator_ids ?? []),
+            function (int $id) use ($assigner, $assignee): bool {
+                $employee = $id === $assigner || $id === (int) $assignee->getKey() ? null : Employee::find($id);
+
+                return $employee !== null && $this->people->canCollaborate($employee);
+            },
+        ));
+
+        $task = DB::transaction(function () use ($series, $due, $assigner, $assignee, $collaborators): Task {
+            $task = Task::create([
+                'title'               => $series->title,
+                'description'         => $series->description,
+                'priority'            => $series->priority,
+                'status'              => TaskStatus::New,
+                'assigned_by'         => $assigner,
+                'assignee_id'         => $assignee->getKey(),
+                'department_id'       => $assignee->department_id,
+                'due_date'            => $due,
+                'original_due_date'   => $due,
+                'requires_attachment' => $series->requires_attachment,
+                'series_id'           => $series->id,
+            ]);
+
+            foreach ($collaborators as $id) {
+                $task->collaborators()->create(['employee_id' => $id, 'added_by' => $assigner]);
+            }
+
+            $task->record(TaskEventType::Created, null, ['series_id' => $series->id]);
+
+            return $task;
+        });
+
+        DB::afterCommit(function () use ($task, $collaborators): void {
+            $this->notifier->assigned($task);
+            $this->notifier->collaboratorsAdded($task, $collaborators);
+        });
+
+        return $task;
     }
 
     /**

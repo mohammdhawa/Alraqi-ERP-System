@@ -40,6 +40,7 @@ class TaskResource extends JsonResource
             'effective_due'         => $task->effectiveDue?->toArray(),
             'timeliness'            => $task->timeliness,
             'requires_attachment'   => $task->requires_attachment,
+            'series_id'             => $task->series_id,
             'returns_count'         => (int) ($task->returns_count ?? 0),
             'has_pending_extension' => (bool) ($task->has_pending_extension ?? false),
             'created_at'            => $task->created_at?->toIso8601String(),

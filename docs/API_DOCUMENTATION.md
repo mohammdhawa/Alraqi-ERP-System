@@ -1051,7 +1051,7 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `document.approved`, `document.rejected`, `document.rejected_by_manager`, `document.not_completed` (§20.13) | the creator | the document | the document | the document, in the outgoing box |
 | `document.stamp_missing` (§20.13) | the system administrators | **the unit** (`department`), not a document | ⚙️ 2026-11-30 the units' stamps, filtered to those without one (§20.3) | the full text |
 | `announcement.sent` (2026-11-28) | every recipient of an announcement (§21) | the announcement (`announcement`) | ⚙️ 2026-11-30 the announcement, under «إعلاناتي» (`GET /api/me/announcements/{id}`) | the announcement (`GET /api/me/announcements/{id}`) |
-| `task.*` (2026-12-15) | the parties of a task (§22.9, who is told what) | the task (`task`); **none** for `task.overdue_digest` | the task | the task (`GET /api/tasks/{id}`); the digest opens «مهامي» (`view=mine`) |
+| `task.*` (2026-12-15; `task.series_stopped` 2026-12-16) | the parties of a task (§22.9, who is told what); a series' assigner for `task.series_stopped` | the task (`task`); **none** for `task.overdue_digest` | the task | the task (`GET /api/tasks/{id}`); the digest opens «مهامي» (`view=mine`) |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
@@ -2182,6 +2182,10 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzzr| POST    | `/api/tasks/{task}/extensions/{extension}/approve`, `/reject` | bearer | the reviewer (§22.7) |
 | 18zzzzs| GET/POST | `/api/tasks/{task}/comments`                | bearer   | who sees it / its parties (§22.8) |
 | 18zzzzt| GET     | `/api/tasks/{task}/attachments/{attachment}` | bearer   | who sees it (§22.8) |
+| 18zzzzu| GET/POST | `/api/tasks/series`                         | bearer   | who sees it / a unit's manager (§22.11) |
+| 18zzzzv| GET/PATCH | `/api/tasks/series/{series}`               | bearer   | who sees it / its assigner (§22.11) |
+| 18zzzzw| POST    | `/api/tasks/series/{series}/stop`            | bearer   | its assigner or المدير العام (§22.11) |
+| 18zzzzx| POST/DELETE/GET | `/api/tasks/series/{series}/attachments[/{attachment}]` | bearer | its assigner / who sees it (§22.11) |
 | 19| GET         | `/api/auth/audit-logs`                       | bearer   | `auth.audit.view`      |
 | 20| GET         | `/api/auth/audit-logs/{auditLog}`            | bearer   | `auth.audit.view`      |
 | 21| GET         | `/api/departments`                           | bearer   | `departments.view`     |
@@ -6193,7 +6197,7 @@ A slow review never makes a task late: `done_on` is the date the work was
 ### 22.2 Lists
 
 ```
-GET /api/tasks?view=&status=&due_from=&due_to=&department_id=&assignee_id=&page=&per_page=
+GET /api/tasks?view=&status=&due_from=&due_to=&department_id=&assignee_id=&series_id=&page=&per_page=
 ```
 
 What the caller may see (the table above), ordered by `due_date` then `id`,
@@ -6206,6 +6210,7 @@ paginated (§1). Filters:
 | `due_from`, `due_to` | `YYYY-MM-DD`, `due_to` ≥ `due_from` | on the stored `due_date`. «التاريخ يجب أن يكون بصيغة YYYY-MM-DD.» · «نهاية الفترة قبل بدايتها.» |
 | `department_id` | a unit | that unit and every unit under it |
 | `assignee_id` | an employee | |
+| `series_id` | a recurring task (§22.11) | its occurrences, among what the caller sees |
 | `per_page` | 1–100 | |
 
 Each row:
@@ -6224,6 +6229,7 @@ Each row:
   "effective_due": { "date": "2027-03-18", "moved": false, "reason": null, "holiday": null },
   "timeliness": null,
   "requires_attachment": true,
+  "series_id": null,
   "returns_count": 1,
   "has_pending_extension": false,
   "created_at": "2027-03-10T09:12:00+03:00"
@@ -6282,6 +6288,7 @@ of §22.2 plus:
   "attachments": [
     { "id": 90, "original_name": "نموذج.xlsx", "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "size": 52311, "is_image": false, "download_url": "/api/tasks/31/attachments/90" }
   ],
+  "series": null,
   "collaborators": [ { "id": 15, "full_name": "…", "employee_number": "…" } ],
   "submissions": [
     {
@@ -6406,8 +6413,9 @@ GET  /api/tasks/{task}/attachments/{attachment}
   «التعليق لا يزيد على 5000 حرف.» and the files of §22.3. Comments are never
   edited or deleted. Every other party is told (`task.commented`, the comment's
   first 100 characters).
-- **A file** — the task's, a submission's or a comment's — streams to anyone
-  who sees the task. A file that is not this task's: **404**.
+- **A file** — the task's, a submission's, a comment's, or **its series'**
+  when the task is an occurrence of one (§22.11) — streams to anyone who sees
+  the task. A file that is not this task's: **404**.
 
 ### 22.9 Notifications and the daily run
 
@@ -6425,6 +6433,7 @@ GET  /api/tasks/{task}/attachments/{attachment}
 | `task.due_tomorrow` | موعد مهمة غداً | the assignee | the title | the task |
 | `task.overdue_digest` | مهام متأخرة | the assignee | «لديك {N} مهام متأخرة.» | **none** — open `GET /api/tasks?view=mine` |
 | `task.review_passed` | انتقلت إليك مراجعة مهمة | the new reviewer | the title | the task |
+| `task.series_stopped` | توقفت مهمة متكررة | the series' assigner | the title — the reason («انتهت خدمة المنفّذ» or «لم يعد المُسند مديراً للمنفّذ») | the series (`task_series`) — open `GET /api/tasks/series/{reference.id}` |
 
 A tap on a task notification opens `GET /api/tasks/{reference.id}`.
 
@@ -6460,3 +6469,145 @@ It prints `due_tomorrow: N, overdue: N, review_passed: N`.
 `task_submissions`, `task_extensions`, `task_collaborators`, `task_comments`,
 `task_events`). No permission or seeder. The scheduler already runs
 (`schedule:run` every minute); the 08:00 command joins it.
+
+### 22.11 Recurring tasks — المهام المتكررة
+
+A manager sets up a weekly or monthly task once (a **series**). Each
+**occurrence** is then made by itself, ahead of its due date, as an ordinary
+task: everything above applies to it unchanged (seen, submitted, reviewed,
+extended, cancelled one by one). Daily recurrence does not exist.
+
+**Who** (no permission; the org tree decides):
+
+| Act | Who |
+|---|---|
+| Set one up | a unit's manager, for someone they may give a task to (§22.3) |
+| See it | its assigner, a manager whose unit's subtree holds the series' unit, المدير العام. **The assignee sees the occurrences, not the series.** Anyone else: **403** «لا يمكنك الاطلاع على هذا التكرار.» |
+| Edit it, its files | its assigner, while it is not stopped. Anyone else who sees it: **403** «لا تملك صلاحية هذا الإجراء على هذه المهمة.» |
+| Stop it | its assigner or المدير العام |
+
+A stopped series refuses every change: **422** «هذا التكرار متوقف.».
+
+**The schedule.**
+
+| Field | Rule | Message |
+|---|---|---|
+| `frequency` | `1` أسبوعية · `2` شهرية | «التكرار أسبوعي أو شهري فقط.» |
+| `weekday` | weekly only: `0` الأحد … `6` السبت | «حدد يوم الأسبوع.» · «يوم الأسبوع غير صالح.» · monthly: «لا يُحدد يوم الأسبوع لتكرار شهري.» |
+| `day_of_month` | monthly only: `1`–`31`; in a shorter month, its last day (31 → 28 or 29 February, 30 April) | «حدد يوم الشهر.» · «يوم الشهر بين 1 و31.» · weekly: «لا يُحدد يوم الشهر لتكرار أسبوعي.» |
+| `starts_on` | `YYYY-MM-DD`, today or later; never edited | «تاريخ البدء مطلوب.» · «لا يمكن أن يبدأ التكرار قبل اليوم.» · on edit: «لا يتغير تاريخ البدء.» |
+| `ends_on` | optional; ≥ `starts_on` (on edit also ≥ today); null = no end | «تاريخ الانتهاء قبل تاريخ البدء.» · on edit: «لا يكون تاريخ الانتهاء قبل اليوم.» |
+
+A due date on a day the assignee does not work is left as is: the effective
+due date (§22.1) moves it.
+
+**Generation.** An occurrence is made **6 days** before its due date (weekly)
+or **7 days** before (monthly), by `tasks:generate-occurrences` every day at
+**08:00 company time**, before the reminders, and **at once** when a series is
+created or edited. It is the series' title, description, priority,
+`requires_attachment` and collaborators at that moment, in the assignee's
+current unit, given by the series' assigner; its `created` event has no actor
+and `data.series_id`. The assignee gets `task.assigned` as for any task. Only
+due dates from today on are made: days the command missed are passed over,
+never made up. One occurrence per due date, however many runs.
+
+**Every run, before making anything, each series that is not stopped or ended is checked:**
+
+- The assignee deleted or منتهي الخدمة → the series **stops**, reason `assignee_left` «انتهت خدمة المنفّذ».
+- The assigner deleted, or no longer managing a unit whose subtree holds the assignee's **current** unit → it **stops**, reason `assigner_cannot_assign` «لم يعد المُسند مديراً للمنفّذ». (An assigner منتهي الخدمة who still holds the post keeps it.)
+- The assignee موقوف, or their account inactive → that occurrence is **skipped**, and the series goes on when they are back. Skipped dates are never made up.
+- A collaborator no longer active with an account is left off that occurrence; the series keeps them.
+
+A series that stops itself tells its assigner **once** (`task.series_stopped`,
+§22.9). The command prints `generated: N, skipped: N, stopped: N`.
+
+**Routes.**
+
+```
+GET    /api/tasks/series?view=&state=&assignee_id=&page=&per_page=
+POST   /api/tasks/series                                      multipart
+GET    /api/tasks/series/{series}
+PATCH  /api/tasks/series/{series}                             JSON
+POST   /api/tasks/series/{series}/stop
+POST   /api/tasks/series/{series}/attachments                 multipart: attachments[]
+DELETE /api/tasks/series/{series}/attachments/{attachment}
+GET    /api/tasks/series/{series}/attachments/{attachment}
+```
+
+- **List**: newest first. `view` = `assigned_by_me` · `unit` (the caller's
+  unit's subtree); omitted, everything the caller sees. `state` = `active` ·
+  `stopped` · `ended` (not stopped, no date left before its end).
+  «طريقة العرض غير صالحة.» · «الحالة غير صالحة.»
+- **Create**: the fields of §22.3 without `due_date`, plus the schedule.
+  `assignee_id` outside the caller's reach: **403** «لا يمكنك إسناد مهمة إلى
+  هذا الموظف.». Collaborators and files as in §22.3; the files are stored
+  **once on the series** and shown on every occurrence. **201** «تم إنشاء
+  المهمة المتكررة.»
+- **Edit**: any of `title`, `description`, `priority`, `requires_attachment`,
+  `collaborator_ids` (replaces the list), `frequency` with its `weekday` or
+  `day_of_month` (sent together: «حدد التكرار مع يوم الأسبوع أو يوم الشهر.»),
+  `ends_on` (null clears). It changes the occurrences **not
+  made yet**; those already made keep what they were given. A new weekday,
+  day or frequency starts from the **next** week (Saturday–Friday) or month:
+  never two occurrences in one period (Thursday made, moved to Friday → the
+  next Friday, not tomorrow). `assignee_id`:
+  «لا يتغير المنفّذ؛ أوقف التكرار وأنشئ غيره.». «تم تعديل المهمة المتكررة.»
+- **Stop**: no reason. Its occurrences stay as they are (cancel any one of
+  them as a task). «تم إيقاف المهمة المتكررة.»
+- **Files**: add (at most 10 in all: «لا تزيد المرفقات على 10.») or remove one;
+  either way «تم تحديث مرفقات المهمة المتكررة.» and the series. A removed file
+  leaves every occurrence. A file that is not this series': **404**.
+
+A series:
+
+```json
+{
+  "id": 4,
+  "title": "تقرير أسبوعي",
+  "description": null,
+  "priority": { "value": 2, "label": "عادية" },
+  "requires_attachment": false,
+  "assigner": { "id": 8, "full_name": "…", "employee_number": "…" },
+  "assignee": { "id": 12, "full_name": "…", "employee_number": "…" },
+  "department": { "id": 3, "name": "قسم أ-1" },
+  "collaborators": [],
+  "frequency": { "value": 1, "label": "أسبوعية" },
+  "weekday": 4,
+  "day_of_month": null,
+  "starts_on": "2027-03-15",
+  "ends_on": null,
+  "last_generated_due": "2027-03-18",
+  "next_due": "2027-03-25",
+  "state": "active",
+  "stopped_at": null,
+  "stopped_by": null,
+  "stop_reason": null,
+  "occurrences_count": 1,
+  "attachments": [
+    { "id": 91, "original_name": "نموذج.pdf", "mime_type": "application/pdf", "size": 5120, "is_image": false, "download_url": "/api/tasks/series/4/attachments/91" }
+  ],
+  "abilities": { "can_edit": true, "can_stop": true },
+  "created_at": "2027-03-15T09:00:00+03:00"
+}
+```
+
+`stop_reason` is `{value, label}` when the series stopped itself, null when
+someone stopped it (`stopped_by` then names them). `next_due` is null once
+stopped or ended.
+
+**An occurrence** carries `series_id` in its row, and on open
+`"series": { "id": 4, "title": "تقرير أسبوعي", "frequency": { "value": 1, "label": "أسبوعية" }, "state": "active" }`
+(null for a task given by hand). Its `attachments` list its own files, then
+the series' — each downloads from `/api/tasks/{task}/attachments/{id}`.
+`GET /api/tasks?series_id=` lists a series' occurrences.
+
+**The owner's answers (2026-12-16).** Q8: a suspended assignee is skipped and
+the series resumes. Q9: the series' files are stored once and shown on every
+occurrence. Q10: the assignee never changes; stop the series and set up
+another. Q11: generation at 08:00, before the reminders. Q12: a schedule edit
+takes effect from the next week or month.
+
+**Deploy notes (piece 3).** `php artisan migrate` (`task_series`, and
+`tasks.series_id`). No permission or seeder. The audit trail labels
+`task_series` «مهمة متكررة» (`auth.audit.view`). `tasks:generate-occurrences`
+joins the scheduler at 08:00.

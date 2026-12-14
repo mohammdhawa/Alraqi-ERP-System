@@ -32,6 +32,7 @@ class TasksIndexRequest extends FormRequest
             'due_to'        => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:due_from'],
             'department_id' => ['sometimes', 'integer'],
             'assignee_id'   => ['sometimes', 'integer'],
+            'series_id'     => ['sometimes', 'integer'],
             'per_page'      => ['sometimes', 'integer', 'min:1', 'max:100'],
         ];
     }

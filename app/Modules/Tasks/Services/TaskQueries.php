@@ -75,6 +75,10 @@ final class TaskQueries
             $query->where('assignee_id', (int) $filters['assignee_id']);
         }
 
+        if (isset($filters['series_id'])) {
+            $query->where('series_id', (int) $filters['series_id']);
+        }
+
         $page = $query->orderBy('due_date')->orderBy('id')->paginate($perPage);
         $this->decorate($page->getCollection());
 

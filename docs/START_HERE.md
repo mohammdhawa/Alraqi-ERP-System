@@ -1493,8 +1493,16 @@ as work shifts did:
   effective due date (leave, holidays and days off move it, worked out when
   read), twelve `task.*` notifications, the 08:00 `tasks:daily-reminders`, and
   the home screen's `tasks` card (§17.3). No permission. Deploy: `migrate`.
-  Next: piece 3 (recurring tasks), then the app's and the dashboard's screens
-  (piece 5).
+  ⚙️ **Piece 3, recurring tasks, is built** (2026-12-16, branch
+  `recurring-tasks` cut from `tasks-core`, plan
+  `docs/superpowers/plans/2026-12-16-recurring-tasks.md`, **nothing
+  committed**): `task_series` and `tasks.series_id`, `/api/tasks/series` (API
+  doc §22.11) — a weekly or monthly task set up once, each occurrence made 6
+  or 7 days ahead by the 08:00 `tasks:generate-occurrences`, skipped while the
+  assignee is suspended, stopped (and the assigner told) when they leave or the
+  assigner no longer manages them. Deploy: `migrate`. Next: piece 4 (reading
+  for others: `TaskPerformance`, `TaskLocks`, the statistics), then the app's
+  and the dashboard's screens (piece 5).
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

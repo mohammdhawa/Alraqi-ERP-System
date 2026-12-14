@@ -55,6 +55,7 @@ use App\Modules\Scheduling\Services\ScheduleResolver;
 use App\Modules\Scheduling\Services\ShiftSwapPlan;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskComment;
+use App\Modules\Tasks\Models\TaskSeries;
 use App\Modules\Tasks\Models\TaskSubmission;
 use App\Shared\Models\Attachment;
 use App\Shared\Push\FcmPushTransport;
@@ -219,6 +220,7 @@ class AppServiceProvider extends ServiceProvider
             'task'                   => Task::class,
             'task_submission'        => TaskSubmission::class,
             'task_comment'           => TaskComment::class,
+            'task_series'            => TaskSeries::class,
             'employee_signature'     => EmployeeSignature::class,
             'unit_stamp'             => UnitStamp::class,
             'document_letterhead'    => DocumentLetterhead::class,

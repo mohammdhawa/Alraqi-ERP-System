@@ -7,6 +7,7 @@ use App\Modules\Tasks\Controllers\TaskCollaboratorController;
 use App\Modules\Tasks\Controllers\TaskCommentController;
 use App\Modules\Tasks\Controllers\TaskController;
 use App\Modules\Tasks\Controllers\TaskExtensionController;
+use App\Modules\Tasks\Controllers\TaskSeriesController;
 use App\Modules\Tasks\Controllers\TaskSubmissionController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,9 +22,22 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+// The series routes come first: `/series` is not a task id.
 Route::middleware(['auth:sanctum', 'audit'])
     ->name('tasks.')
     ->group(function () {
+        Route::get('/series', [TaskSeriesController::class, 'index'])->name('series.index');
+        Route::post('/series', [TaskSeriesController::class, 'store'])->name('series.store');
+        Route::get('/series/{series}', [TaskSeriesController::class, 'show'])->whereNumber('series')->name('series.show');
+        Route::patch('/series/{series}', [TaskSeriesController::class, 'update'])->whereNumber('series')->name('series.update');
+        Route::post('/series/{series}/stop', [TaskSeriesController::class, 'stop'])->whereNumber('series')->name('series.stop');
+        Route::post('/series/{series}/attachments', [TaskSeriesController::class, 'addFiles'])
+            ->whereNumber('series')->name('series.attachments.store');
+        Route::delete('/series/{series}/attachments/{attachment}', [TaskSeriesController::class, 'removeFile'])
+            ->whereNumber(['series', 'attachment'])->name('series.attachments.destroy');
+        Route::get('/series/{series}/attachments/{attachment}', [TaskSeriesController::class, 'file'])
+            ->whereNumber(['series', 'attachment'])->name('series.attachments.show');
+
         Route::get('/', [TaskController::class, 'index'])->name('index');
         Route::get('/assignable', [TaskController::class, 'assignable'])->name('assignable');
         Route::post('/', [TaskController::class, 'store'])->name('store');

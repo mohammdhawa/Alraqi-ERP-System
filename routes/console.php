@@ -35,6 +35,13 @@ Schedule::command('attendance:purge-selfies')
 // Every five minutes, so nothing outlives its hour by more than that (U5).
 Schedule::command('hr:expire-import-runs')->everyFiveMinutes();
 
+// Recurring tasks' occurrences (tasks design §8): each made ahead of its due
+// date, weekly 6 days and monthly 7 (Q5), at 08:00 company time — before the
+// reminders below, which therefore see them (owner, Q11).
+Schedule::command('tasks:generate-occurrences')
+    ->timezone($attendance->timezone())
+    ->dailyAt('08:00');
+
 // The tasks' morning (tasks design §11): due-tomorrow reminders and the
 // overdue digest to whoever works today, and review passing to a new
 // reviewer, at 08:00 company time.

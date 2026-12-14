@@ -89,6 +89,7 @@ final class AuditTargetStub
         'task'                   => 'مهمة',
         'task_submission'        => 'رفع مهمة',
         'task_comment'           => 'تعليق على مهمة',
+        'task_series'            => 'مهمة متكررة',
         'employee_signature'     => 'توقيع موظف',
         'unit_stamp'             => 'ختم وحدة',
         'document_letterhead'    => 'ترويسة المستندات',
