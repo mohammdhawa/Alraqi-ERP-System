@@ -3,7 +3,9 @@
 > **Status:** approved; **piece 1 built** (2026-12-14, the holiday calendar),
 > **piece 2 built** (2026-12-15, the tasks core, branch `tasks-core`; API doc
 > §22), **piece 3 built** (2026-12-16, recurring tasks, branch
-> `recurring-tasks`; API doc §22.11; its questions Q8–Q11 answered, §15). Written 2026-12-13 from the closed decision round. Its seven
+> `recurring-tasks`; API doc §22.11; its questions Q8–Q12 answered, §15), **piece 4
+> built** (2026-12-17, reading for others, branch `task-performance`; API doc
+> §22.12; Q13–Q16 answered, §15). Written 2026-12-13 from the closed decision round. Its seven
 > questions for the owner (§15) were **answered the same day, every one on its
 > recommendation**, and the sections they touch are written to match. The
 > owner approved the whole design the same day.
@@ -241,7 +243,11 @@ The assigner's files at creation attach to the task (morph `task`).
 - **→ cancelled:** with a reason, from any state but done. A pending extension
   is withdrawn. A cancelled task is out of every count (T14).
 - **Done is final.** No reopening; work found wanting later is a new task
-  (§15 Q7). Once `locked_at` is set nothing changes at all.
+  (§15 Q7).
+- **Locked** (`locked_at`, §9.3): the task keeps the result it had at the lock
+  (§15 Q13). The work on an open one goes on — start, submit, accept, return,
+  comment, edit, collaborators — but it cannot be cancelled, deleted or
+  extended, since each would change a counted result.
 - **Delete** (soft): the assigner, only while `seen_at` is null (T17). The
   assignee is notified neither way, since they have not seen it.
 - **Editing** (T17): title, description, priority, `requires_attachment` and
@@ -306,17 +312,21 @@ task screen shows both: «الموعد: الخميس 2027-01-07 (عطلة رسم
 ```php
 TaskPerformance::summarise(array $employeeIds, string $from, string $to): array
 // per employee:
-// counted, on_time, late, not_done, cancelled_excluded,
+// counted, on_time, late, not_done, upcoming, cancelled_excluded,
 // returns, extensions_approved, pending_review,
 // ratio  = (on_time + 0.5 × late) / counted          (T14.1)
 // applicable = counted >= 3                           (T4)
 ```
 
 - **Counted:** every task of the assignee whose **effective due date** falls in
-  `[from, to]`, not cancelled, not deleted (T14).
+  `[from, to]` — once locked, the date stored at the lock (§9.3) — not
+  cancelled, not deleted (T14), **and either done or past that date**. An open
+  task whose date has not passed is `upcoming`, not counted yet (§15 Q15); the
+  date itself is still a day to do it on.
 - **on_time / late:** done, judged by §7 — **at the time of reading**: a task
   due in the period and done after it (before the read) is late, not undone.
-  **not_done:** not done when read.
+  **not_done:** not done when read, past its date. A locked task counts as it
+  stood at the lock: done after it is not done (Q13).
 - **pending_review:** submitted, not yet decided — a subset of `not_done`,
   reported so the evaluator sees it. The summary is computed fresh on every read,
   so a review that settles before the evaluation is submitted moves the task to
@@ -336,13 +346,23 @@ are also the evidence for criterion 04, quality (T12).
 
 The evaluation, when it approves an employee's period, calls
 `TaskLocks::lockThrough(employeeId, to)`, setting `locked_at` on every counted
-task. Until the evaluation exists nothing is locked.
+task whose date is on or before `to` (earlier periods included), and
+`locked_due`, the date it was counted by, and `locked_outcome`, its result
+then: from then on both stand, so leave or a holiday added later never moves
+a task out of an approved period, nor changes its result. The employee's
+last approved date is kept (`task_lock_marks`): a task left out that later
+falls back on or before it (a holiday or an excuse removed) counts the day
+after, in the next open period — never in an approved one, never nowhere. A
+pending extension is withdrawn, noted in the task's `locked` event — a locked
+date cannot move. Until the evaluation exists nothing is locked.
 
 ### 9.4 For HR (T16.3)
 
 `GET /api/tasks/statistics` — counts and ratios per unit and per employee for a
 period, scoped by `AccessScope` on `tasks.statistics.view`. **No titles, no
 descriptions, no comments.** The monthly dashboard of P16 reads the same.
+An employee is placed and reached by their **current unit** (Q14); only those
+with a task in the period are listed (Q16); a unit's row sums its own members.
 
 ---
 
@@ -495,6 +515,10 @@ sections above are written to it.
 | Q10 (2026-12-16) | **The assignee never changes**; stop the series and set up another (§8) |
 | Q11 (2026-12-16) | Occurrences are made at **08:00 company time**, before the reminders (§8, §11) |
 | Q12 (2026-12-16) | A schedule edit takes effect **from the next period**: never two occurrences in one week or month (§8) |
+| Q13 (2026-12-17) | A task still open when locked: **the work goes on, its result stays as at the lock**; no cancel, delete or extension (§6, §9.3) |
+| Q14 (2026-12-17) | The statistics place and reach an employee by their **current unit**, as every HR report (§9.4) |
+| Q15 (2026-12-17) | An open task **not yet due is not counted** until its date passes; reported as `upcoming` (§9.1) |
+| Q16 (2026-12-17) | The statistics list **only employees with tasks** in the period (§9.4) |
 
 The questions as asked:
 

@@ -149,11 +149,13 @@ final class TaskEditing
         }
     }
 
-    /** The task re-read under a lock, still open and not locked. */
+    /**
+     * The task re-read under a row lock, still open. Edits and collaborators
+     * change no counted result, so the evaluation's lock allows them (plan Q13).
+     */
     private function openForChange(Task $task): Task
     {
         $task = Task::query()->lockForUpdate()->findOrFail($task->id);
-        $this->abilities->assertNotLocked($task);
 
         if (! $task->isOpen()) {
             throw new TaskException(self::CLOSED);

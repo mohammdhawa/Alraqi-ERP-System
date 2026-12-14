@@ -3136,3 +3136,53 @@ MySQL run. Any screen — there is none until piece 5.
 
 **Next:** piece 4 (reading for others: `TaskPerformance`, `TaskLocks`, the
 statistics, spec §9), then the app's and the dashboard's screens (piece 5).
+
+### 2026-12-17 — reading for others (tasks piece 4)
+
+What the evaluation and HR read from the tasks (spec
+`docs/superpowers/specs/2026-12-13-tasks-design.md` §9; plan
+`docs/superpowers/plans/2026-12-17-task-performance.md`), on branch
+`task-performance` cut from `recurring-tasks` (piece 3 committed as `bc00ff1`
+and `5a1e479`). **Nothing committed**, the owner's rule. Backend only: the
+screens are piece 5, and the evaluation that calls the lock is not designed yet.
+
+- **Built.** `TaskPerformance::summarise` — per employee and period: counted,
+  on time, late, not done, awaiting review, not yet due, cancelled, returns,
+  approved extensions, the ratio (on time + ½ late) ÷ counted, and whether the
+  criterion applies (3 counted or more). `TaskPerformance::evidence` — the
+  counted tasks behind it, with their dates, returns and extensions.
+  `TaskLocks::lockThrough` — the evaluation's approval locks the counted tasks
+  up to a date, storing the date and result each was counted by
+  (`tasks.locked_due`, `tasks.locked_outcome`) and the employee's last
+  approved date (`task_lock_marks`), so an approved period never changes.
+  `GET /api/tasks/statistics` (API doc §22.12) — HR's counts and ratios per
+  employee, unit and in total, never a task's contents, under the new
+  `tasks.statistics.view` (row-scoped).
+- **The owner's answers** (Q13–Q16, spec §15): a locked open task is still
+  worked, reviewed, edited and commented, keeps its result as at the lock, and
+  cannot be cancelled, deleted or extended (a pending extension is withdrawn
+  at the lock); the statistics place and reach a person by their current unit;
+  an open task is not counted until its date passes; the statistics list only
+  people with tasks in the period.
+- **Deploy.** `php artisan migrate` (`tasks.locked_due`,
+  `tasks.locked_outcome`, `task_lock_marks`), then `php artisan
+  db:seed --class=PermissionSeeder`, then give HR's role
+  `tasks.statistics.view` company-wide.
+
+**Checked:** backend suite 2208 passed, 1 environment skip. Pint clean. `route:list
+--path=api/tasks` shows 28 routes. 128 task tests (`tests/Feature/Tasks`) pin
+the period by effective due date (a Friday due date counted on Saturday), the
+ratio, not yet due, the lock's stored date against leave approved later, what a
+locked task allows and refuses, and the statistics' reach by current unit, the
+departed, the filters and the absence of contents. A fresh-context review of
+the branch found two ways an approved period could still change, both fixed
+with a test that failed first: a task the lock left out (a holiday moved it
+past the period) moving back in when the holiday was removed — it now counts
+in the next open period; and an accept stamped in the lock's own second
+reading as done — the result is now stored at the lock. **Not checked:** the
+migrations on MySQL — the local MySQL server was not running; the deploy's
+`migrate` is their first MySQL run. Any screen — none until piece 5. The lock is
+called by nothing yet: the evaluation will call it.
+
+**Next:** the app's and the dashboard's screens (piece 5), then the
+evaluation's design, which reads only spec §9.

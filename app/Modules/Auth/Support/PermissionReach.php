@@ -84,6 +84,9 @@ final class PermissionReach
         'leave.excuses.delete',
         // Return to work: LeaveRequestPolicy per row.
         'leave.requests.returnToWork',
+        // Task statistics (2026-12-17): the employee query filtered by
+        // RequestRowScopes through the employee's current unit (tasks plan F8).
+        'tasks.statistics.view',
     ];
 
     /**

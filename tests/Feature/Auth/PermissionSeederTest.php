@@ -59,8 +59,10 @@ class PermissionSeederTest extends TestCase
      * stamp, a signature's deletion) are Gate abilities, not rows.
      *
      * The holiday calendar added one (2026-12-14): `holidays.manage`.
+     *
+     * Task statistics added one (2026-12-17): `tasks.statistics.view`.
      */
-    private const TOTAL = 51;
+    private const TOTAL = 52;
 
     public function test_it_seeds_exactly_the_expected_catalogue(): void
     {
@@ -85,6 +87,7 @@ class PermissionSeederTest extends TestCase
             'leave.balances.update', 'leave.balances.view', 'leave.excuses.create', 'leave.excuses.delete', 'leave.requests.returnToWork', 'leave.requests.view',
             'leave.types.create', 'leave.types.delete', 'leave.types.update',
             'scheduling.manage', 'scheduling.view',
+            'tasks.statistics.view',
         ];
 
         $this->assertSame($expected, Permission::orderBy('name')->pluck('name')->all());

@@ -1495,14 +1495,24 @@ as work shifts did:
   the home screen's `tasks` card (§17.3). No permission. Deploy: `migrate`.
   ⚙️ **Piece 3, recurring tasks, is built** (2026-12-16, branch
   `recurring-tasks` cut from `tasks-core`, plan
-  `docs/superpowers/plans/2026-12-16-recurring-tasks.md`, **nothing
-  committed**): `task_series` and `tasks.series_id`, `/api/tasks/series` (API
+  `docs/superpowers/plans/2026-12-16-recurring-tasks.md`, committed
+  `bc00ff1` and `5a1e479`): `task_series` and `tasks.series_id`,
+  `/api/tasks/series` (API
   doc §22.11) — a weekly or monthly task set up once, each occurrence made 6
   or 7 days ahead by the 08:00 `tasks:generate-occurrences`, skipped while the
   assignee is suspended, stopped (and the assigner told) when they leave or the
-  assigner no longer manages them. Deploy: `migrate`. Next: piece 4 (reading
-  for others: `TaskPerformance`, `TaskLocks`, the statistics), then the app's
-  and the dashboard's screens (piece 5).
+  assigner no longer manages them. Deploy: `migrate`.
+  ⚙️ **Piece 4, reading for others, is built** (2026-12-17, branch
+  `task-performance` cut from `recurring-tasks`, plan
+  `docs/superpowers/plans/2026-12-17-task-performance.md`, **nothing
+  committed**): `TaskPerformance` (the evaluation's summary and evidence),
+  `TaskLocks` (an approved period keeps its result; the work on an open task
+  goes on, but no cancel, delete or extension) and HR's `GET
+  /api/tasks/statistics` (API doc §22.12, `tasks.statistics.view`, counts and
+  ratios by the employee's current unit, no contents). Deploy: `migrate`,
+  `db:seed --class=PermissionSeeder`, give HR's role the permission. Next:
+  the app's and the dashboard's screens (piece 5), then the evaluation's
+  design, which reads only spec §9.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

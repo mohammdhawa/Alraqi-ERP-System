@@ -71,7 +71,10 @@ final class TaskAbilities
         return $task->extensions()->where('status', ExtensionStatus::Pending->value)->exists();
     }
 
-    /** Nothing changes on a task the evaluation locked (§9.3). */
+    /**
+     * The acts a lock refuses (§9.3; plan Q13, F7): cancel, delete, and an
+     * extension asked or decided — each would change a counted result.
+     */
     public function assertNotLocked(Task $task): void
     {
         if ($task->isLocked()) {
@@ -85,8 +88,10 @@ final class TaskAbilities
     public function for(Task $task, User $user, ?Employee $reviewer): array
     {
         $me = $user->employee_id === null ? null : Employee::find($user->employee_id);
-        $open = $task->isOpen() && ! $task->isLocked();
-        $working = in_array($task->status, [TaskStatus::New, TaskStatus::InProgress], true) && ! $task->isLocked();
+        // A lock refuses only what would change a counted result (plan F7).
+        $locked = $task->isLocked();
+        $open = $task->isOpen();
+        $working = in_array($task->status, [TaskStatus::New, TaskStatus::InProgress], true);
         $assigner = $this->isAssigner($task, $me);
         $assignee = $this->isAssignee($task, $me);
         $reviewing = $this->isReviewer($reviewer, $me);
@@ -94,15 +99,15 @@ final class TaskAbilities
 
         return [
             'can_edit'                 => $assigner && $open,
-            'can_delete'               => $assigner && $task->seen_at === null && ! $task->isLocked(),
-            'can_cancel'               => ($assigner || $this->isGeneralManager($me)) && $open,
+            'can_delete'               => $assigner && $task->seen_at === null && ! $locked,
+            'can_cancel'               => ($assigner || $this->isGeneralManager($me)) && $open && ! $locked,
             'can_manage_collaborators' => $assigner && $open,
-            'can_start'                => $assignee && $task->status === TaskStatus::New && ! $task->isLocked(),
+            'can_start'                => $assignee && $task->status === TaskStatus::New,
             'can_submit'               => $assignee && $working,
-            'can_request_extension'    => $assignee && $working && ! $pending,
-            'can_review'               => $reviewing && $task->status === TaskStatus::Submitted && ! $pending && ! $task->isLocked(),
-            'can_decide_extension'     => $reviewing && $pending && ! $task->isLocked(),
-            'can_comment'              => $this->isParty($task, $me, $reviewer) && ! $task->isLocked(),
+            'can_request_extension'    => $assignee && $working && ! $pending && ! $locked,
+            'can_review'               => $reviewing && $task->status === TaskStatus::Submitted && ! $pending,
+            'can_decide_extension'     => $reviewing && $pending && ! $locked,
+            'can_comment'              => $this->isParty($task, $me, $reviewer),
         ];
     }
 }

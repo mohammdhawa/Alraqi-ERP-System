@@ -40,7 +40,7 @@ final class TaskComments
             throw TaskException::forbidden();
         }
 
-        $this->abilities->assertNotLocked($task);
+        // A lock fixes the task's result, not the talk on it (plan Q13).
         $stored = [];
 
         try {

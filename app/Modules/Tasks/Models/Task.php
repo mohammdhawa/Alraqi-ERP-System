@@ -38,6 +38,8 @@ use Illuminate\Support\Carbon;
  * @property bool $requires_attachment
  * @property ?Carbon $seen_at
  * @property ?Carbon $locked_at
+ * @property ?Carbon $locked_due
+ * @property ?string $locked_outcome
  */
 class Task extends Model
 {
@@ -46,7 +48,7 @@ class Task extends Model
     protected $fillable = [
         'title', 'description', 'priority', 'status', 'assigned_by', 'assignee_id', 'department_id',
         'due_date', 'original_due_date', 'requires_attachment', 'series_id', 'seen_at', 'started_at', 'done_on',
-        'done_at', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'locked_at',
+        'done_at', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'locked_at', 'locked_due', 'locked_outcome',
     ];
 
     /**
@@ -83,6 +85,7 @@ class Task extends Model
             'done_at'             => 'datetime',
             'cancelled_at'        => 'datetime',
             'locked_at'           => 'datetime',
+            'locked_due'          => 'date:Y-m-d',
         ];
     }
 

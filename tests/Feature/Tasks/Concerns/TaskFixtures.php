@@ -113,6 +113,20 @@ trait TaskFixtures
     }
 
     /**
+     * A task due on any date, the past included — made as a manager makes
+     * one, then dated and put in the given state directly.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    protected function dueTask(Employee $assigner, Employee $assignee, string $due, array $state = []): Task
+    {
+        $task = $this->task($assigner, $assignee);
+        $task->forceFill(['due_date' => $due, 'original_due_date' => $due] + $state)->save();
+
+        return $task->refresh();
+    }
+
+    /**
      * A series as a manager sets it up: weekly on Thursday from 2027-03-15,
      * «تقرير أسبوعي», unless given. Inserted directly; nothing is generated.
      *

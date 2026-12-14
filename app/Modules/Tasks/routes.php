@@ -8,6 +8,7 @@ use App\Modules\Tasks\Controllers\TaskCommentController;
 use App\Modules\Tasks\Controllers\TaskController;
 use App\Modules\Tasks\Controllers\TaskExtensionController;
 use App\Modules\Tasks\Controllers\TaskSeriesController;
+use App\Modules\Tasks\Controllers\TaskStatisticsController;
 use App\Modules\Tasks\Controllers\TaskSubmissionController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,7 +19,8 @@ use Illuminate\Support\Facades\Route;
 |
 | Loaded by ModuleServiceProvider under /api/tasks (tasks design §13). No
 | permission: who may do what follows the org tree (§4) and is the services'
-| to decide, with their own Arabic refusals.
+| to decide, with their own Arabic refusals. The one exception is HR's
+| statistics, `tasks.statistics.view` (§9.4).
 |
 */
 
@@ -40,6 +42,9 @@ Route::middleware(['auth:sanctum', 'audit'])
 
         Route::get('/', [TaskController::class, 'index'])->name('index');
         Route::get('/assignable', [TaskController::class, 'assignable'])->name('assignable');
+        // HR's counts and ratios (§9.4): no contents, so a permission, not the tree.
+        Route::get('/statistics', TaskStatisticsController::class)
+            ->middleware('permission:tasks.statistics.view')->name('statistics');
         Route::post('/', [TaskController::class, 'store'])->name('store');
         Route::get('/{task}', [TaskController::class, 'show'])->whereNumber('task')->name('show');
         Route::patch('/{task}', [TaskController::class, 'update'])->whereNumber('task')->name('update');

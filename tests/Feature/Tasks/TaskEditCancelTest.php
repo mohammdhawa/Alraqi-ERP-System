@@ -61,18 +61,15 @@ class TaskEditCancelTest extends TestCase
         $this->assertSame('2027-03-18', $task->fresh()->due_date->toDateString());
     }
 
-    public function test_a_done_or_cancelled_or_locked_task_is_not_edited(): void
+    /** A locked task that is still open is edited (plan Q13, F7; TaskLocksTest). */
+    public function test_a_done_or_cancelled_task_is_not_edited(): void
     {
         $done = $this->aTask();
         $done->forceFill(['status' => TaskStatus::Done])->save();
-        $locked = $this->aTask();
-        $locked->forceFill(['locked_at' => now()])->save();
         $this->actingAsPerson($this->people['headA1']);
 
         $this->patchJson("/api/tasks/{$done->id}", ['title' => 'x'])->assertUnprocessable()
             ->assertJsonPath('message', 'لا تُعدَّل مهمة منجزة أو ملغاة.');
-        $this->patchJson("/api/tasks/{$locked->id}", ['title' => 'x'])->assertUnprocessable()
-            ->assertJsonPath('message', 'هذه المهمة مقفلة بعد اعتماد تقييم فترتها.');
     }
 
     public function test_the_assignee_cannot_edit(): void

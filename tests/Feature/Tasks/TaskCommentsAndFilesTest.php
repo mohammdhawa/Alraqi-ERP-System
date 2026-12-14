@@ -83,14 +83,14 @@ class TaskCommentsAndFilesTest extends TestCase
         $this->postJson("/api/tasks/{$task->id}/comments", ['body' => 'جواب'])->assertCreated();
     }
 
-    public function test_a_locked_task_takes_no_comment(): void
+    /** The lock fixes the task's result, not the talk on it (plan Q13, F7). */
+    public function test_a_locked_task_still_takes_a_comment(): void
     {
         $task = $this->aTask();
         $task->forceFill(['locked_at' => now()])->save();
         $this->actingAsPerson($this->people['staff']);
 
-        $this->postJson("/api/tasks/{$task->id}/comments", ['body' => 'x'])->assertUnprocessable()
-            ->assertJsonPath('message', 'هذه المهمة مقفلة بعد اعتماد تقييم فترتها.');
+        $this->postJson("/api/tasks/{$task->id}/comments", ['body' => 'x'])->assertSuccessful();
         $this->postJson("/api/tasks/{$task->id}/comments", [])->assertUnprocessable();
     }
 

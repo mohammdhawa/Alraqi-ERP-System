@@ -141,6 +141,14 @@ class PermissionSeeder extends Seeder
             'documents.view',
             'documents.templates.manage',
         ],
+        // Tasks (docs/superpowers/specs/2026-12-13-tasks-design.md §9.4, T16.3).
+        // Counts and ratios only, never a task's contents. Row-scoped through
+        // the employee's current unit (PermissionReach); seeded into no role —
+        // the deploy gives it to HR's role, company-wide. Assigning, reviewing
+        // and seeing tasks need none: they follow the org tree (§4).
+        'tasks' => [
+            'tasks.statistics.view',
+        ],
     ];
 
     /**
@@ -201,6 +209,7 @@ class PermissionSeeder extends Seeder
         'holidays.manage'            => 'إدارة العطل الرسمية',
         'documents.view'             => 'عرض جميع المستندات',
         'documents.templates.manage' => 'إدارة قوالب المستندات',
+        'tasks.statistics.view'      => 'عرض إحصائيات المهام',
     ];
 
     public function run(): void

@@ -4052,6 +4052,44 @@
 					"response": []
 				},
 				{
+					"name": "Task statistics",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/statistics?from=2027-03-01&to=2027-03-31&department_id=",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"statistics"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "2027-03-01"
+								},
+								{
+									"key": "to",
+									"value": "2027-03-31"
+								},
+								{
+									"key": "department_id",
+									"value": ""
+								}
+							]
+						},
+						"description": "§22.12 (2026-12-17). `tasks.statistics.view`, row-scoped by the employee's current unit. Counts and ratios per employee and unit, never a task's contents. `from`/`to` (at most 92 days) or `month` (+ `year`); people filters as the attendance reports."
+					}
+				},
+				{
 					"name": "Create a task",
 					"request": {
 						"method": "POST",

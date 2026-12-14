@@ -2186,6 +2186,7 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzzv| GET/PATCH | `/api/tasks/series/{series}`               | bearer   | who sees it / its assigner (§22.11) |
 | 18zzzzw| POST    | `/api/tasks/series/{series}/stop`            | bearer   | its assigner or المدير العام (§22.11) |
 | 18zzzzx| POST/DELETE/GET | `/api/tasks/series/{series}/attachments[/{attachment}]` | bearer | its assigner / who sees it (§22.11) |
+| 18zzzzy| GET     | `/api/tasks/statistics`                      | bearer   | `tasks.statistics.view` (§22.12) |
 | 19| GET         | `/api/auth/audit-logs`                       | bearer   | `auth.audit.view`      |
 | 20| GET         | `/api/auth/audit-logs/{auditLog}`            | bearer   | `auth.audit.view`      |
 | 21| GET         | `/api/departments`                           | bearer   | `departments.view`     |
@@ -6128,7 +6129,8 @@ of their unit a **dated task**; the assignee starts it, asks for more time if
 needed, and **submits** it, with files when the task requires them; the
 reviewer **accepts** it or **returns** it with a reason; everyone on it
 comments. Every party is notified (§22.9), and the home screen counts what is
-due (§17.3). **No permission**: who may do what follows the org tree.
+due (§17.3). **No permission**: who may do what follows the org tree — except
+HR's counts and ratios, `tasks.statistics.view` (§22.12).
 
 **Who.**
 
@@ -6148,9 +6150,13 @@ due (§17.3). **No permission**: who may do what follows the org tree.
 - Wrong person: **403** «لا تملك صلاحية هذا الإجراء على هذه المهمة.»; a task
   the caller cannot see: **403** «لا يمكنك الاطلاع على هذه المهمة.».
 - Wrong state: **422** with the message of each route below.
-- **Locked** (`locked_at` set, when its evaluation period is approved — the
-  evaluation piece): every write is **422** «هذه المهمة مقفلة بعد اعتماد تقييم
-  فترتها.».
+- **Locked** (`locked_at` set when its evaluation period is approved — the
+  evaluation calls it; §22.12): the task keeps the result it had at the lock,
+  and **the work goes on** — start, submit, accept, return, comment, edit and
+  collaborators work as before. **Cancel, delete, and requesting or deciding an
+  extension** are **422** «اعتُمد تقييم فترة هذه المهمة: لا تُلغى ولا تُحذف ولا
+  يُمدَّد موعدها.» (owner's answer Q13, 2026-12-17); the `abilities` flags
+  follow.
 
 **Status and priority.**
 
@@ -6408,8 +6414,8 @@ GET  /api/tasks/{task}/attachments/{attachment}
 - **Read**: anyone who sees the task; oldest first, 50 a page by default.
   Each `{id, author (stub), body, attachments[] (with download_url), created_at}`.
 - **Write**: the assigner, the assignee, the collaborators and the current
-  reviewer — **not** a manager above (403). Open on done and cancelled tasks
-  until the task is locked. **201** «تمت إضافة التعليق.»; «اكتب التعليق.» ·
+  reviewer — **not** a manager above (403). Open on done and cancelled tasks,
+  and on locked ones (Q13). **201** «تمت إضافة التعليق.»; «اكتب التعليق.» ·
   «التعليق لا يزيد على 5000 حرف.» and the files of §22.3. Comments are never
   edited or deleted. Every other party is told (`task.commented`, the comment's
   first 100 characters).
@@ -6462,7 +6468,7 @@ It prints `due_tomorrow: N, overdue: N, review_passed: N`.
 | D6 | Overdue is new or in progress past the effective due date; a submitted task never is. |
 | D7 | `task.due_tomorrow` is for the person's **next working day**. |
 | D8 | The reviewer's queue is `GET /api/tasks?view=to_review`. |
-| D9 | Comments stay open on done and cancelled tasks until locked. |
+| D9 | Comments stay open on done and cancelled tasks — and, since piece 4 (Q13), on locked ones. |
 | D10 | Tasks are not under the model audit; `task_events` is their record, and the request audit logs every call. The audit trail labels `task` «مهمة», `task_submission` «رفع مهمة», `task_comment` «تعليق على مهمة»; reading them needs `auth.audit.view`. |
 
 **Deploy notes (piece 2).** `php artisan migrate` (six tables: `tasks`,
@@ -6611,3 +6617,102 @@ takes effect from the next week or month.
 `tasks.series_id`). No permission or seeder. The audit trail labels
 `task_series` «مهمة متكررة» (`auth.audit.view`). `tasks:generate-occurrences`
 joins the scheduler at 08:00.
+
+### 22.12 Task statistics — إحصائيات المهام
+
+⚙️ **New 2026-12-17** (tasks piece 4). HR's view of the tasks (design §9.4,
+T16.3): **counts and ratios** per employee and unit for a period — **never** a
+title, description, comment or file. The monthly dashboard (P16) reads the
+same. The evaluation reads the same numbers through its own service.
+
+```
+GET /api/tasks/statistics?from=2027-03-01&to=2027-03-31[&department_id=…][&employee_id=…]
+GET /api/tasks/statistics?month=3&year=2027
+```
+
+**Who.** `tasks.statistics.view`, «عرض إحصائيات المهام» — **row-scoped**: a
+company grant sees everyone; a unit grant its subtree; a managed grant the
+units the caller manages. An employee is reached and placed by their
+**current** unit, as in every HR report — someone who moved mid-period takes
+the whole period with them (Q14). Seeded into no role. Without it: **403**.
+
+**The query** — the attendance reports' rules:
+
+| Parameter | |
+|---|---|
+| `from`, `to` | required (`Y-m-d`), `to` on or after `from`, **at most 92 days** (a quarter) |
+| `month` (+ `year`, this year by default) | the whole month, when no range is given |
+| `employee_id` / `employee_ids`, `department_id` / `department_ids` (with their subtrees), `search` | narrow the people; ids as an array or CSV |
+
+Messages: «تاريخ البداية مطلوب.» · «تاريخ النهاية مطلوب.» · «تاريخ النهاية يجب
+أن يكون بعد تاريخ البداية أو مساوياً له.» · «النطاق الزمني المحدد طويل جداً
+(الحد الأقصى ٩٢ يوماً).» and the shared people messages of §14 (the attendance
+reports).
+
+**What counts** (design §9.1; the evaluation counts the same way):
+
+- A task belongs to the period of its **effective due date** (§22.1) — or,
+  once locked, the date it had at the lock. An approved period is closed: a
+  task whose date later falls back into one (a holiday or an excuse removed)
+  counts the day after the last approved date, in the next open period.
+- `on_time`: done on or before it (dated at the accepted submission);
+  `late`: done after it, even after the period; `not_done`: past its date and
+  not done. `counted` = the three. `pending_review`: the not-done ones now
+  awaiting review.
+- `upcoming`: open and **not due yet** — not counted until its date passes
+  (Q15; the due date itself is still a day to do it).
+- `cancelled_excluded`: cancelled, out of every count. Deleted tasks are
+  nowhere.
+- A locked task keeps the result stored at the lock: done after it is
+  `not_done`.
+- `returns`, `extensions_approved`: over counted tasks.
+- `on_time_rate` = (on_time + 0.5 × late) ÷ counted × 100, one decimal; null
+  when nothing is counted. `applicable`: 3 counted or more — below that the
+  evaluation marks the criterion «غير متاح للتقييم» (T4).
+
+**Who is listed:** employees with a counted or upcoming task in the period
+(Q16), departed ones included, by name. A **unit row** sums the employees whose
+current unit is that unit itself; filter by `department_id` (with its subtree)
+for a division's total, which `totals` then gives. Employees without a unit
+come last, `department: null`.
+
+```json
+{
+  "from": "2027-03-01", "to": "2027-03-14",
+  "employees": [
+    { "employee": { "id": 12, "full_name": "…", "employee_number": "1012" },
+      "department": { "id": 7, "name": "قسم أ-1" },
+      "counted": 4, "on_time": 2, "late": 1, "not_done": 1, "pending_review": 0,
+      "upcoming": 0, "cancelled_excluded": 0, "returns": 1, "extensions_approved": 0,
+      "on_time_rate": 62.5, "applicable": true }
+  ],
+  "units": [
+    { "department": { "id": 7, "name": "قسم أ-1" }, "employees": 2,
+      "counted": 5, "on_time": 3, "late": 1, "not_done": 1, "pending_review": 0,
+      "upcoming": 0, "cancelled_excluded": 0, "returns": 1, "extensions_approved": 0,
+      "on_time_rate": 70 }
+  ],
+  "totals": { "employees": 2, "counted": 5, "on_time": 3, "late": 1, "not_done": 1,
+              "pending_review": 0, "upcoming": 0, "cancelled_excluded": 0,
+              "returns": 1, "extensions_approved": 0, "on_time_rate": 70 }
+}
+```
+
+**For the evaluation** (no route yet; it exposes them when built):
+`TaskPerformance::summarise(ids, from, to)` gives the rows above per employee
+(`ratio` 0–1, unrounded); `TaskPerformance::evidence(id, from, to)` lists the
+counted tasks with due, effective and counted dates, returns and extensions;
+`TaskLocks::lockThrough(id, to)` locks the counted tasks up to `to`, stores
+the date each was counted by (`locked_due`) and its result (`locked_outcome`),
+withdraws a pending extension (noted in the task's `locked` event), logs a
+`locked` event, and records `to` as the employee's last approved date
+(`task_lock_marks`).
+
+**The owner's answers (2026-12-17).** Q13: a locked open task is still worked;
+its result stays as at the lock; no cancel, delete or extension. Q14: the
+current unit. Q15: not counted until due. Q16: only those with tasks.
+
+**Deploy notes (piece 4).** `php artisan migrate` (`tasks.locked_due`,
+`tasks.locked_outcome`, `task_lock_marks`), then
+`php artisan db:seed --class=PermissionSeeder`, then give HR's role
+`tasks.statistics.view` company-wide.

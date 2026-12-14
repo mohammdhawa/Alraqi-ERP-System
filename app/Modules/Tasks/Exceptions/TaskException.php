@@ -13,7 +13,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class TaskException extends \RuntimeException implements DomainException
 {
-    public const LOCKED = 'هذه المهمة مقفلة بعد اعتماد تقييم فترتها.';
+    /**
+     * What a lock refuses (plan Q13, F7): the acts that would change a counted
+     * result. The work itself, review and comments go on.
+     */
+    public const LOCKED = 'اعتُمد تقييم فترة هذه المهمة: لا تُلغى ولا تُحذف ولا يُمدَّد موعدها.';
 
     public const NOT_YOURS = 'لا تملك صلاحية هذا الإجراء على هذه المهمة.';
 

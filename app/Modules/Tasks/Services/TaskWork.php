@@ -186,12 +186,13 @@ final class TaskWork
         }
     }
 
+    /**
+     * The task re-read under a row lock. The evaluation's lock does not stop
+     * the work (plan Q13): the result it fixed is read from `locked_at`.
+     */
     private function locked(Task $task): Task
     {
-        $task = Task::query()->lockForUpdate()->findOrFail($task->id);
-        $this->abilities->assertNotLocked($task);
-
-        return $task;
+        return Task::query()->lockForUpdate()->findOrFail($task->id);
     }
 
     /**
