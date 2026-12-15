@@ -443,6 +443,10 @@ skipping a person's non-working day.
 ### 12.2 The dashboard (`erp-dashboard`) — T19
 
 - The manager's screens of 12.1, with a list view and a by-status column view.
+  The column view is **for reading**: a card opens its task, nothing is dragged
+  (Q20).
+- «مهامي» and «مشترك فيها» for **every employee**, with the task's page and its
+  acts, as in the app (Q17).
 - **المهام المتكررة** — series: create, edit, stop.
 - **إحصائيات المهام** (HR) — counts and ratios per unit and employee, no
   contents (T16.3).
@@ -474,6 +478,7 @@ due range, unit, assignee.
 | GET | `/tasks/{task}/attachments/{attachment}` | Download, scoped |
 | GET · POST · PATCH | `/tasks/series` … | Series; `POST /tasks/series/{series}/stop` |
 | GET | `/tasks/assignable` | Employees the caller may assign to |
+| GET | `/tasks/collaborators/search` | Anyone active, by name or number (managers; Q18) |
 | GET | `/tasks/statistics` | §9.4 |
 | GET · POST · PATCH · DELETE | `/api/scheduling/holidays` | §10 |
 
@@ -519,6 +524,10 @@ sections above are written to it.
 | Q14 (2026-12-17) | The statistics place and reach an employee by their **current unit**, as every HR report (§9.4) |
 | Q15 (2026-12-17) | An open task **not yet due is not counted** until its date passes; reported as `upcoming` (§9.1) |
 | Q16 (2026-12-17) | The statistics list **only employees with tasks** in the period (§9.4) |
+| Q17 (2026-12-15, piece 5) | The dashboard carries **every employee's own tasks** («مهامي», «مشترك فيها»), not the managers' screens alone (§12.2) |
+| Q18 (2026-12-15, piece 5) | Collaborators are **found by name or number**, two characters or more, by managers only; the company's people are never listed whole (§13) |
+| Q19 (2026-12-15, piece 5) | The lists gain an **open/closed** filter and a **search by title** (§13) |
+| Q20 (2026-12-15, piece 5) | The column view is **read-only**: every move has a condition that the task's page asks for (§12.2) |
 
 The questions as asked:
 

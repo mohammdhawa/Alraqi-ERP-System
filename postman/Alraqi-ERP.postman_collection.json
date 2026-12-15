@@ -4052,6 +4052,42 @@
 					"response": []
 				},
 				{
+					"name": "Find a collaborator",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/collaborators/search?search=محمد&page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"collaborators",
+								"search"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "محمد"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§22.2 — a unit's manager finds a collaborator in any unit: two characters at least, each word matched in the name or the number. Others: 403."
+					},
+					"response": []
+				},
+				{
 					"name": "Task statistics",
 					"request": {
 						"method": "GET",

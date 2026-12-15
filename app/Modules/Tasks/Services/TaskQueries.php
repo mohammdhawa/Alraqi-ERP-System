@@ -13,6 +13,7 @@ use App\Modules\Tasks\Enums\SubmissionOutcome;
 use App\Modules\Tasks\Enums\TaskStatus;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Support\EffectiveDue;
+use App\Shared\Support\SearchTerm;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,6 +27,9 @@ use Illuminate\Support\Collection;
 final class TaskQueries
 {
     public const VIEWS = ['mine', 'assigned_by_me', 'collaborating', 'unit', 'to_review'];
+
+    /** `open`: still worked or reviewed. `closed`: done or cancelled. */
+    public const STATES = ['open', 'closed'];
 
     public const ROW_RELATIONS = ['assigner', 'assignee', 'department'];
 
@@ -55,6 +59,19 @@ final class TaskQueries
             default          => null,
         };
 
+        $closed = ($filters['state'] ?? null) === 'closed';
+
+        if (isset($filters['state'])) {
+            $query->whereIn('status', array_map(
+                static fn (TaskStatus $status): int => $status->value,
+                array_filter(TaskStatus::cases(), static fn (TaskStatus $status): bool => $status->isOpen() !== $closed),
+            ));
+        }
+
+        if (($filters['search'] ?? '') !== '') {
+            SearchTerm::where($query, 'title', (string) $filters['search']);
+        }
+
         if (isset($filters['status'])) {
             $query->where('status', (int) $filters['status']);
         }
@@ -79,7 +96,10 @@ final class TaskQueries
             $query->where('series_id', (int) $filters['series_id']);
         }
 
-        $page = $query->orderBy('due_date')->orderBy('id')->paginate($perPage);
+        // What is open reads by what is due first; what is over, by the latest
+        // (Q19). Both columns turn together, so the order stays exact.
+        $direction = $closed ? 'desc' : 'asc';
+        $page = $query->orderBy('due_date', $direction)->orderBy('id', $direction)->paginate($perPage);
         $this->decorate($page->getCollection());
 
         return $page;

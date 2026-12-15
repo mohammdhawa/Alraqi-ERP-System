@@ -42,6 +42,7 @@ Route::middleware(['auth:sanctum', 'audit'])
 
         Route::get('/', [TaskController::class, 'index'])->name('index');
         Route::get('/assignable', [TaskController::class, 'assignable'])->name('assignable');
+        Route::get('/collaborators/search', [TaskController::class, 'searchCollaborators'])->name('collaborators.search');
         // HR's counts and ratios (§9.4): no contents, so a permission, not the tree.
         Route::get('/statistics', TaskStatisticsController::class)
             ->middleware('permission:tasks.statistics.view')->name('statistics');

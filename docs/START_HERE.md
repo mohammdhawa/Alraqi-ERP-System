@@ -1504,15 +1504,23 @@ as work shifts did:
   assigner no longer manages them. Deploy: `migrate`.
   ⚙️ **Piece 4, reading for others, is built** (2026-12-17, branch
   `task-performance` cut from `recurring-tasks`, plan
-  `docs/superpowers/plans/2026-12-17-task-performance.md`, **nothing
-  committed**): `TaskPerformance` (the evaluation's summary and evidence),
+  `docs/superpowers/plans/2026-12-17-task-performance.md`, committed
+  `06153f9` and `07ecadd`): `TaskPerformance` (the evaluation's summary and evidence),
   `TaskLocks` (an approved period keeps its result; the work on an open task
   goes on, but no cancel, delete or extension) and HR's `GET
   /api/tasks/statistics` (API doc §22.12, `tasks.statistics.view`, counts and
   ratios by the employee's current unit, no contents). Deploy: `migrate`,
-  `db:seed --class=PermissionSeeder`, give HR's role the permission. Next:
-  the app's and the dashboard's screens (piece 5), then the evaluation's
-  design, which reads only spec §9.
+  `db:seed --class=PermissionSeeder`, give HR's role the permission.
+  ⚙️ **Piece 5's dashboard half is built** (2026-12-15, plan
+  `docs/superpowers/plans/2026-12-15-tasks-dashboard.md` in `erp-dashboard`;
+  branches `tasks-dashboard-api` here, cut from `task-performance`, and
+  `tasks-dashboard` there, cut from `holiday-calendar`; committed, nothing
+  pushed): the five lists with a read-only column view, a task's page and
+  every act on it, giving a task, recurring tasks, HR's statistics, and what
+  each task notification opens. The API gained `state` and `search` on the
+  lists and `GET /api/tasks/collaborators/search` (API doc §22.2). Nothing new
+  to migrate. Next: the app's screens (the other half of piece 5, its own
+  plan), then the evaluation's design, which reads only spec §9.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

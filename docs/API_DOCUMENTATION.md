@@ -2173,6 +2173,7 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzzi| GET     | `/api/documents/statistics`                  | bearer   | `documents.view` (§20.18) |
 | 18zzzzj| GET/POST | `/api/tasks`                                | bearer   | what the caller sees / a unit's manager (§22.2–§22.3) |
 | 18zzzzk| GET     | `/api/tasks/assignable`                      | bearer   | a unit's manager (§22.2) |
+| 18zzzzk2| GET    | `/api/tasks/collaborators/search`            | bearer   | a unit's manager (§22.2) |
 | 18zzzzl| GET/PATCH/DELETE | `/api/tasks/{task}`                 | bearer   | who sees it / the assigner (§22.4–§22.5) |
 | 18zzzzm| POST    | `/api/tasks/{task}/cancel`                   | bearer   | the assigner or المدير العام (§22.5) |
 | 18zzzzn| POST/DELETE | `/api/tasks/{task}/collaborators[/{employee}]` | bearer | the assigner (§22.5) |
@@ -6203,16 +6204,18 @@ A slow review never makes a task late: `done_on` is the date the work was
 ### 22.2 Lists
 
 ```
-GET /api/tasks?view=&status=&due_from=&due_to=&department_id=&assignee_id=&series_id=&page=&per_page=
+GET /api/tasks?view=&state=&status=&search=&due_from=&due_to=&department_id=&assignee_id=&series_id=&page=&per_page=
 ```
 
-What the caller may see (the table above), ordered by `due_date` then `id`,
-paginated (§1). Filters:
+What the caller may see (the table above), ordered by `due_date` then `id` —
+the latest first with `state=closed` — paginated (§1). Filters:
 
 | Param | Rule | Meaning |
 |---|---|---|
 | `view` | `mine` · `assigned_by_me` · `collaborating` · `unit` · `to_review` | given to me · given by me · I collaborate on · in my unit's subtree · **waiting on my review** (submitted, or new/in progress with a pending extension; listed even when review has passed to me from outside my units). Omitted: everything visible. «طريقة العرض غير صالحة.» |
+| `state` | `open` · `closed` | ⚙️ 2026-12-15 — new, in progress or awaiting review · done or cancelled, **newest due date first**. Combines with `status`. «الحالة غير صالحة.» |
 | `status` | `1`–`5` | «الحالة غير صالحة.» |
+| `search` | ≤ 200 | ⚙️ 2026-12-15 — in the title. «نص البحث لا يزيد على 200 حرف.» |
 | `due_from`, `due_to` | `YYYY-MM-DD`, `due_to` ≥ `due_from` | on the stored `due_date`. «التاريخ يجب أن يكون بصيغة YYYY-MM-DD.» · «نهاية الفترة قبل بدايتها.» |
 | `department_id` | a unit | that unit and every unit under it |
 | `assignee_id` | an employee | |
@@ -6253,6 +6256,19 @@ Whom the caller may give a task to, by first name, 50 a page by default:
 each an employee stub (`id`, `full_name`, `employee_number`) with its
 `department {id, name}`. `search` matches a name or the employee number. Empty
 for someone who manages no unit.
+
+```
+GET /api/tasks/collaborators/search?search=&page=&per_page=
+```
+
+⚙️ **New 2026-12-15** (tasks piece 5, Q18). Whom a unit's manager may add as a
+collaborator: every active employee with an active account, in **any** unit,
+but the caller. The same row as `/assignable`, by first name, 20 a page.
+`search` is **required**, 2–100 characters: «اكتب حرفين على الأقل للبحث.» ·
+«نص البحث لا يزيد على 100 حرف.»; each word must match a part of the name or
+the number («محمد العلي»). Someone who manages no unit, or an account with no
+employee: **403** «لا تملك صلاحية هذا الإجراء على هذه المهمة.». The assignee
+may appear; a client leaves them out (the server refuses them, §22.5).
 
 ### 22.3 Create
 

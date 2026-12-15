@@ -3186,3 +3186,55 @@ called by nothing yet: the evaluation will call it.
 
 **Next:** the app's and the dashboard's screens (piece 5), then the
 evaluation's design, which reads only spec §9.
+
+### 2026-12-15 — the tasks in the dashboard (tasks piece 5, first half)
+
+The dashboard's screens (spec `docs/superpowers/specs/2026-12-13-tasks-design.md`
+§12.2; plan `docs/superpowers/plans/2026-12-15-tasks-dashboard.md` in
+`erp-dashboard`), on branches `tasks-dashboard-api` here (cut from
+`task-performance`, piece 4 committed as `06153f9` and `07ecadd`) and
+`tasks-dashboard` in the dashboard (cut from `holiday-calendar`). Committed on
+both, nothing pushed.
+
+- **Built, the API.** `GET /api/tasks` takes `state` (`open`, `closed`; the
+  closed ones latest first) and `search` (the title). `GET
+  /api/tasks/collaborators/search` finds a collaborator by name or number, two
+  characters or more, for managers only (API doc §22.2).
+- **Built, the dashboard.** «المهام»: «مهامي» and «مشترك فيها» for every
+  employee; «المهام المسندة», «بانتظار مراجعتي», «مهام وحدتي», «إسناد مهمة»
+  and «المهام المتكررة» for whoever manages a unit; «إحصائيات المهام» under
+  `tasks.statistics.view`. The lists show as rows or as columns by status. A
+  task's page carries exactly the acts its `abilities` allow. The thirteen
+  `task.*` notifications open their task, their series, or «مهامي».
+- **The owner's answers** (Q17–Q20, spec §15): own tasks on the dashboard for
+  everyone; collaborators by search; the two list filters; a read-only column
+  view.
+- **Deploy.** Nothing to migrate or seed beyond piece 4's.
+
+**Checked:** backend suite 2223 passed, 1 environment skip; Pint clean. Dashboard 577
+tests passed, lint clean, production build done. The screens were walked in the browser as eight test
+people against a throwaway SQLite database: giving a task with a file and a
+collaborator from another unit, starting, submitting, an extension, returning,
+accepting, editing, commenting, a weekly series from its setup to its stop, the
+manager above, the columns with one request blocked, the statistics, two
+cancels while the assignee's page was open, a due date on a holiday, the phone
+width and dark mode. The walk found one defect, fixed: a moved due date was
+drawn day first inside the Arabic text. A fresh-context review of the whole
+change found four more, each reproduced and then fixed: an extension decision
+refused because the task had moved on closed its window without a word; a
+notification about the task already open changed nothing on the page; a refused
+series file or collaborator said only that validation failed; and the lists had
+no link a keyboard could reach.
+**Not checked in a browser:** a review that passes, a series the system stops,
+and the taps other than «أُسندت إليك مهمة», «أُعيدت إليك المهمة» and «تم إلغاء
+المهمة» — E2E-046, E2E-047 and E2E-051 of the dashboard's manual pack cover
+them. The migrations on MySQL, still.
+**Deferred minors:** the sidebar's own item does not clear a list's filters; an
+assignee who manages a unit gets a link to a series that refuses them; text
+near 5000 characters with line breaks may be refused by the server; a
+hand-made collaborator search with broken UTF-8 lists every active employee,
+to a manager only; the unit filter's empty and failed states are not in Arabic
+or not shown; field errors are not announced to screen readers.
+
+**Next:** the app's task screens, as their own plan; then the evaluation's
+design, which reads only spec §9.

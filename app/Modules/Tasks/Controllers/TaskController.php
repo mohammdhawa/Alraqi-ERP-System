@@ -8,6 +8,7 @@ use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Resources\EmployeeStub;
 use App\Modules\Tasks\Exceptions\TaskException;
 use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Requests\CollaboratorSearchRequest;
 use App\Modules\Tasks\Requests\ReasonRequest;
 use App\Modules\Tasks\Requests\StoreTaskRequest;
 use App\Modules\Tasks\Requests\TasksIndexRequest;
@@ -21,6 +22,7 @@ use App\Modules\Tasks\Services\TaskPresenter;
 use App\Modules\Tasks\Services\TaskQueries;
 use App\Modules\Tasks\Services\TaskWork;
 use App\Shared\Traits\ApiRespond;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -55,11 +57,42 @@ class TaskController extends Controller
     {
         $me = $this->abilities->employeeOf($request->user());
 
-        $page = $people->assignable($me)
-            ->matchingPeople(['search' => (string) $request->query('search', '')])
-            ->with('department')
-            ->orderBy('first_name')->orderBy('id')
-            ->paginate($this->perPage($request, 50));
+        return $this->peoplePage(
+            $people->assignable($me)->matchingPeople(['search' => (string) $request->query('search', '')]),
+            $this->perPage($request, 50),
+        );
+    }
+
+    /**
+     * GET /api/tasks/collaborators/search — a unit's manager finds a
+     * collaborator in any unit (Q18). Every word typed must match a part of
+     * the name or the number, so «محمد العلي» finds him whatever is between.
+     */
+    public function searchCollaborators(CollaboratorSearchRequest $request, TaskPeople $people): JsonResponse
+    {
+        $me = $this->abilities->employeeOf($request->user());
+
+        if ($people->unitOf($me) === null) {
+            throw TaskException::forbidden();
+        }
+
+        $query = $people->collaborators($me);
+
+        foreach (preg_split('/\s+/u', trim($request->validated('search'))) ?: [] as $word) {
+            $query->matchingPeople(['search' => $word]);
+        }
+
+        return $this->peoplePage($query, $this->perPage($request, 20));
+    }
+
+    /**
+     * People to choose from: name, number and unit, nothing else.
+     *
+     * @param  Builder<Employee>  $query
+     */
+    private function peoplePage(Builder $query, int $perPage): JsonResponse
+    {
+        $page = $query->with('department')->orderBy('first_name')->orderBy('id')->paginate($perPage);
 
         $page->setCollection($page->getCollection()->map(static fn (Employee $employee): array => [
             ...EmployeeStub::from($employee),

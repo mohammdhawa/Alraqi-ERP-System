@@ -102,6 +102,17 @@ final class TaskPeople
     }
 
     /**
+     * Whom this person may add to a task: everyone `canCollaborate` accepts,
+     * in any unit, but themself.
+     *
+     * @return Builder<Employee>
+     */
+    public function collaborators(Employee $by): Builder
+    {
+        return $this->onDuty(Employee::query())->whereKeyNot($by->getKey());
+    }
+
+    /**
      * Who accepts, returns and decides extensions for each task (§4, Q2): the
      * assigner while they are on duty and the assignee's CURRENT unit is in
      * their unit's subtree; otherwise the assignee's manager by the chain.
