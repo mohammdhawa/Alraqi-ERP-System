@@ -197,7 +197,12 @@ class DocumentPrinterTest extends TestCase
         foreach ($pages[1] as $page) {
             preg_match('/\/Contents (\d+) 0 R/', $page, $contents);
             $this->assertNotEmpty($contents, 'a page without a content stream');
-            preg_match('/\b'.$contents[1].' 0 obj\r?\n<<.*?>>\r?\nstream\r?\n(.*?)\r?\nendstream/s', $bytes, $stream);
+            // Cut by its declared length: compressed bytes may themselves end
+            // in a CR, which a pattern up to «endstream» would take for the
+            // line break and lose.
+            preg_match('/\b'.$contents[1].' 0 obj\r?\n<<[^>]*?\/Length (\d+)[^>]*>>\r?\nstream\r?\n/', $bytes, $head, PREG_OFFSET_CAPTURE);
+            $this->assertNotEmpty($head, 'a content stream without a length');
+            $stream = [1 => substr($bytes, $head[0][1] + strlen($head[0][0]), (int) $head[1][0])];
             $counts[] = preg_match_all('/\/I\d+ Do/', (string) @gzuncompress($stream[1] ?? ''));
         }
 
