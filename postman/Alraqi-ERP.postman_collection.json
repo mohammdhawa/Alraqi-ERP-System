@@ -147,6 +147,36 @@
 			"key": "attachmentId",
 			"value": "1",
 			"type": "string"
+		},
+		{
+			"key": "warningTypeId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "warningId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "cycleId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "evaluationTemplateId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "evaluationTemplateVersionId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "ruleVersionId",
+			"value": "1",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -5107,6 +5137,816 @@
 							]
 						},
 						"description": "§22.2 — the occurrences of one series, among the tasks the caller sees."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "HR - Warning types",
+			"description": "API_DOCUMENTATION.md §8.4 (2026-12-16). HR's list of warning types, each tied to one evaluation criterion. Writes need `hr.warning_types.manage`; anyone signed in reads the list. Set `warningTypeId` and `warningId` to ids.",
+			"item": [
+				{
+					"name": "List warning types",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/warning-types?active=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"warning-types"
+							],
+							"query": [
+								{
+									"key": "active",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§8.4 — a bare list. active=1 for the form: the types that may still be chosen."
+					},
+					"response": []
+				},
+				{
+					"name": "Create a warning type",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/warning-types",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"warning-types"
+							]
+						},
+						"description": "§8.4 — criterion 1 الدوام · 2 السلوك · 3 السلامة. 201 «تم إنشاء نوع الإنذار.»; 422 «يوجد نوع إنذار بهذا الاسم.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"تأخر متكرر\",\n  \"criterion\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a warning type",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/warning-types/{{warningTypeId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"warning-types",
+								"{{warningTypeId}}"
+							]
+						},
+						"description": "§8.4 — any of name, criterion, is_active. Warnings already issued keep the name they were given.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"is_active\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a warning type",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/warning-types/{{warningTypeId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"warning-types",
+								"{{warningTypeId}}"
+							]
+						},
+						"description": "§8.4 — a used type is retired instead: «نوع الإنذار مستخدم، فتم إيقافه بدلاً من حذفه.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Classify a warning",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/warnings/{{warningId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"warnings",
+								"{{warningId}}"
+							]
+						},
+						"description": "§8.4 — needs `hr.warnings.update`. A warning typed by hand keeps its text; one that already had a type takes the new type's name.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"warning_type_id\": {{warningTypeId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - cycles",
+			"description": "API_DOCUMENTATION.md §23.1–§23.3 (2026-12-16). A quarter's evaluation: open it, settle, start entry, extend. All need `performance.cycles.manage`. Set `cycleId` and `departmentId` to ids.",
+			"item": [
+				{
+					"name": "List cycles",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles?page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.1 — newest quarter first, without progress or extensions."
+					},
+					"response": []
+				},
+				{
+					"name": "Open a cycle",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles"
+							]
+						},
+						"description": "§23.1 — one a quarter. department_ids empty or absent = the whole company; a chosen unit brings every unit under it. 201 «تم فتح الدورة.»; 422 «توجد دورة لهذا الربع.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"year\": 2026,\n  \"quarter\": 3,\n  \"department_ids\": [\n    {{departmentId}}\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Show a cycle",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}"
+							]
+						},
+						"description": "§23.1 — with progress (counts only, null until entry starts) and extensions."
+					},
+					"response": []
+				},
+				{
+					"name": "Change a cycle's units",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}"
+							]
+						},
+						"description": "§23.1 — before entry starts only. [] = the whole company.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"department_ids\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a cycle",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}"
+							]
+						},
+						"description": "§23.1 — before entry starts only; the quarter may then be opened again."
+					},
+					"response": []
+				},
+				{
+					"name": "What to settle first",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}/readiness",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}",
+								"readiness"
+							]
+						},
+						"description": "§23.2 — a warning, never a gate: missing check-outs, unclassified warnings, people without a manager or filed under مجلس الإدارة, departures without a date, and vacant posts."
+					},
+					"response": []
+				},
+				{
+					"name": "Start entry",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}/start",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}",
+								"start"
+							]
+						},
+						"description": "§23.3 — cannot be undone. Creates one evaluation per person and fixes their unit, evaluator, template version and days. Reads a quarter of attendance for everyone, so it takes several seconds. 422 «لا يبدأ التقييم قبل انتهاء الربع.» · «بدأ إدخال هذه الدورة من قبل.» · «لا موظفين في هذه الدورة.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Extend the entry deadline",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}/extensions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}",
+								"extensions"
+							]
+						},
+						"description": "§23.3 — department_id is one of progress.divisions[].id, null = all. due_on later than the present deadline, 60 days from today at most. «تم تمديد المهلة.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"department_id\": null,\n  \"due_on\": \"2027-01-10\",\n  \"reason\": \"إجازة مدير القسم\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - templates and rules",
+			"description": "API_DOCUMENTATION.md §23.4–§23.5 (2026-12-16). The weights by job title and the company's rules, each by quarter. All need `performance.templates.manage`. Set `evaluationTemplateId`, `evaluationTemplateVersionId` and `ruleVersionId` to ids.",
+			"item": [
+				{
+					"name": "List templates",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates"
+							]
+						},
+						"description": "§23.4 — a bare list, the default first, each with its versions."
+					},
+					"response": []
+				},
+				{
+					"name": "Create a template",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates"
+							]
+						},
+						"description": "§23.4 — weights by criterion number: all eight, whole numbers summing to 100; 0 leaves one out. Its first version holds from 2000-01-01. 201 «تم إنشاء القالب.»; 422 «مجموع الأوزان يجب أن يساوي 100.» · «هذا المسمى في قالب آخر.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"قالب الحراس\",\n  \"job_title_ids\": [],\n  \"weights\": {\n    \"1\": 15,\n    \"2\": 10,\n    \"3\": 30,\n    \"4\": 15,\n    \"5\": 10,\n    \"6\": 5,\n    \"7\": 5,\n    \"8\": 10\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a template",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates/{{evaluationTemplateId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates",
+								"{{evaluationTemplateId}}"
+							]
+						},
+						"description": "§23.4 — its name and job titles. The default takes no job titles.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"قالب الحراسة\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a template",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates/{{evaluationTemplateId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates",
+								"{{evaluationTemplateId}}"
+							]
+						},
+						"description": "§23.4 — never the default, nor one an evaluation used."
+					},
+					"response": []
+				},
+				{
+					"name": "Add a template version",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates/{{evaluationTemplateId}}/versions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates",
+								"{{evaluationTemplateId}}",
+								"versions"
+							]
+						},
+						"description": "§23.4 — in force from that quarter. 422 «بدأ إدخال دورة تعتمد هذه القيم، فلا تُعدَّل. أضف نسخة تسري من ربع لاحق.» once a cycle it may apply to has started entry.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"year\": 2027,\n  \"quarter\": 2,\n  \"weights\": {\n    \"1\": 15,\n    \"2\": 10,\n    \"3\": 30,\n    \"4\": 15,\n    \"5\": 10,\n    \"6\": 5,\n    \"7\": 5,\n    \"8\": 10\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a template version",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates/{{evaluationTemplateId}}/versions/{{evaluationTemplateVersionId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates",
+								"{{evaluationTemplateId}}",
+								"versions",
+								"{{evaluationTemplateVersionId}}"
+							]
+						},
+						"description": "§23.4 — 422 «بدأ إدخال دورة تعتمد هذه القيم، فلا تُعدَّل. أضف نسخة تسري من ربع لاحق.» once a cycle it may apply to has started entry.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"weights\": {\n    \"1\": 15,\n    \"2\": 10,\n    \"3\": 30,\n    \"4\": 15,\n    \"5\": 10,\n    \"6\": 5,\n    \"7\": 5,\n    \"8\": 10\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a template version",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates/{{evaluationTemplateId}}/versions/{{evaluationTemplateVersionId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates",
+								"{{evaluationTemplateId}}",
+								"versions",
+								"{{evaluationTemplateVersionId}}"
+							]
+						},
+						"description": "§23.4 — never the first."
+					},
+					"response": []
+				},
+				{
+					"name": "List rule versions",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/rules",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"rules"
+							]
+						},
+						"description": "§23.5 — newest first; `current` is in force today."
+					},
+					"response": []
+				},
+				{
+					"name": "Add a rule version",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/rules",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"rules"
+							]
+						},
+						"description": "§23.5 — the whole rules object, in force from that quarter. 422 «بدأ إدخال دورة تعتمد هذه القيم، فلا تُعدَّل. أضف نسخة تسري من ربع لاحق.» once a cycle it may apply to has started entry.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"year\": 2027,\n  \"quarter\": 2,\n  \"rules\": {\n    \"absences\": {\n      \"5\": 0,\n      \"4\": 1,\n      \"3\": 2,\n      \"2\": 4\n    },\n    \"lateness\": {\n      \"5\": 2,\n      \"4\": 5,\n      \"3\": 9,\n      \"2\": 15\n    },\n    \"tasks\": {\n      \"5\": 95,\n      \"4\": 85,\n      \"3\": 70,\n      \"2\": 50\n    },\n    \"min_day_share\": 60,\n    \"min_weight_share\": 60,\n    \"entry_days\": 10,\n    \"review_days\": 5,\n    \"review_request_days\": 7\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a rule version",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/rules/{{ruleVersionId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"rules",
+								"{{ruleVersionId}}"
+							]
+						},
+						"description": "§23.5 — always the whole rules object. 422 «بدأ إدخال دورة تعتمد هذه القيم، فلا تُعدَّل. أضف نسخة تسري من ربع لاحق.» once a cycle it may apply to has started entry.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rules\": {\n    \"absences\": {\n      \"5\": 0,\n      \"4\": 1,\n      \"3\": 2,\n      \"2\": 4\n    },\n    \"lateness\": {\n      \"5\": 2,\n      \"4\": 5,\n      \"3\": 9,\n      \"2\": 15\n    },\n    \"tasks\": {\n      \"5\": 95,\n      \"4\": 85,\n      \"3\": 70,\n      \"2\": 50\n    },\n    \"min_day_share\": 60,\n    \"min_weight_share\": 60,\n    \"entry_days\": 10,\n    \"review_days\": 5,\n    \"review_request_days\": 7\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a rule version",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/rules/{{ruleVersionId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"rules",
+								"{{ruleVersionId}}"
+							]
+						},
+						"description": "§23.5 — never the first."
 					},
 					"response": []
 				}
