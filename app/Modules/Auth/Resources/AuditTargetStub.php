@@ -101,6 +101,13 @@ final class AuditTargetStub
         'document_counter'       => 'عدّاد سجل الصادر',
         'document_reference_sequence' => 'تسلسل مراجع المستندات',
         'announcement'           => 'إعلان',
+        'warning_type'           => 'نوع إنذار',
+        'performance_cycle'      => 'دورة تقييم',
+        'performance_cycle_extension'  => 'تمديد مهلة تقييم',
+        'performance_evaluation'       => 'تقييم أداء',
+        'performance_template'         => 'قالب تقييم',
+        'performance_template_version' => 'نسخة قالب تقييم',
+        'performance_rule_version'     => 'نسخة قواعد التقييم',
     ];
 
     /**

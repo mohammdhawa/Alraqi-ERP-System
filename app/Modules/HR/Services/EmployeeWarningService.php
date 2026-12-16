@@ -6,6 +6,7 @@ namespace App\Modules\HR\Services;
 
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeWarning;
+use App\Modules\HR\Models\WarningType;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -31,7 +32,7 @@ class EmployeeWarningService
      */
     public function paginateFor(Employee $employee, int $perPage = 15): LengthAwarePaginator
     {
-        return $employee->warnings()->with('issuer')->paginate($perPage);
+        return $employee->warnings()->with('issuer', 'warningType')->paginate($perPage);
     }
 
     /**
@@ -41,6 +42,12 @@ class EmployeeWarningService
      */
     public function create(Employee $employee, array $data): EmployeeWarning
     {
+        // `type` keeps the words it was issued with: the type's name today,
+        // whatever HR renames it to later.
+        if (isset($data['warning_type_id'])) {
+            $data['type'] = WarningType::query()->findOrFail($data['warning_type_id'])->name;
+        }
+
         return DB::transaction(fn (): EmployeeWarning => $employee->warnings()->create($data));
     }
 
@@ -49,6 +56,13 @@ class EmployeeWarningService
      */
     public function update(EmployeeWarning $warning, array $data): EmployeeWarning
     {
+        // Text that came from the list follows a correction of the type. Text
+        // typed before the list stays when HR classifies the warning.
+        $type = $data['warning_type_id'] ?? null;
+        if ($type !== null && $warning->warning_type_id !== null && (int) $type !== (int) $warning->warning_type_id) {
+            $data['type'] = WarningType::query()->findOrFail($type)->name;
+        }
+
         $warning->update($data);
 
         return $warning->refresh();

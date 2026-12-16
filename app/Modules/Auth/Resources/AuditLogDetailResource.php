@@ -191,6 +191,20 @@ class AuditLogDetailResource extends AuditLogResource
         // An announcement: who sent what to whom. It has no permission of its
         // own (the senders are a gate), so reading the trail is enough.
         'announcement'           => ['auth.audit.view'],
+        // HR's list of warning types: anyone signed in reads it, so — as leave
+        // types — the audit read.
+        'warning_type'           => ['auth.audit.view'],
+        // The evaluation's setup: weights, thresholds, dates and deadlines,
+        // nothing about a person. Its only permissions are to manage it, so —
+        // as the holiday calendar — the audit read.
+        'performance_cycle'            => ['auth.audit.view'],
+        'performance_cycle_extension'  => ['auth.audit.view'],
+        'performance_template'         => ['auth.audit.view'],
+        'performance_template_version' => ['auth.audit.view'],
+        'performance_rule_version'     => ['auth.audit.view'],
+        // Never under the model-level audit (evaluation design §10), so no
+        // row of it exists to read; a morph alias all the same, as tasks.
+        'performance_evaluation'       => ['auth.audit.view'],
     ];
 
     /**

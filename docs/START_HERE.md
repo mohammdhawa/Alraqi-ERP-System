@@ -1526,8 +1526,18 @@ as work shifts did:
   act on it, the review queue, giving a task, setting up and stopping a
   recurring one, the home card, and what each task notification opens. No API
   change, nothing to migrate. Still to do on a real phone:
-  `docs/manual-test-scenarios/tasks-app.md` there. Next: the evaluation's
-  design, which reads only spec §9.
+  `docs/manual-test-scenarios/tasks-app.md` there. ⚙️ **The
+  evaluation is designed** (2026-12-16, approved by the owner the same day:
+  `docs/superpowers/specs/2026-12-16-performance-evaluation-design.md`), in six
+  pieces. ⚙️ **Its piece 1, the foundation, is built** (2026-12-16, branch
+  `performance-foundation` cut from `tasks-dashboard-api`, plan
+  `docs/superpowers/plans/2026-12-16-performance-foundation.md`, **not
+  pushed**): the module `app/Modules/Performance`, `/api/performance` (API
+  doc §23) — templates and rules by quarter, cycles, what to settle before
+  starting, starting entry, extensions — and HR's warning types (§8.4). Deploy:
+  `migrate`, then `db:seed --class=PermissionSeeder`, and give HR's role
+  `performance.cycles.manage`, `performance.templates.manage` and
+  `hr.warning_types.manage`. Nobody enters a score yet. Next: piece 2, entry.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

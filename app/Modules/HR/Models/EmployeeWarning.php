@@ -40,6 +40,7 @@ class EmployeeWarning extends Model
     protected $fillable = [
         'employee_id',
         'type',
+        'warning_type_id',
         'number',
         'issued_on',
         'issued_by',
@@ -62,6 +63,15 @@ class EmployeeWarning extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    /**
+     * Its type in HR's list; null = not classified (evaluation plan F1). A
+     * deleted type still names the warnings issued under it.
+     */
+    public function warningType(): BelongsTo
+    {
+        return $this->belongsTo(WarningType::class)->withTrashed();
     }
 
     /**

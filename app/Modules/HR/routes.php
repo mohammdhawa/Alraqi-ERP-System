@@ -9,6 +9,7 @@ use App\Modules\HR\Controllers\EmployeeImportController;
 use App\Modules\HR\Controllers\EmployeeWarningController;
 use App\Modules\HR\Controllers\FiledDocumentController;
 use App\Modules\HR\Controllers\JobTitleController;
+use App\Modules\HR\Controllers\WarningTypeController;
 use App\Modules\HR\Models\EmployeeImportRun;
 use App\Modules\Scheduling\Controllers\EmployeeShiftChangeController;
 use App\Modules\Scheduling\Controllers\EmployeeWorkScheduleController;
@@ -75,6 +76,14 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
             ->middleware('permission:hr.job_titles.update')->name('update');
         Route::delete('job-titles/{jobTitle}', [JobTitleController::class, 'destroy'])
             ->middleware('permission:hr.job_titles.delete')->name('destroy');
+    });
+
+    // ── أنواع الإنذارات — HR's list; anyone signed in reads it ────────────
+    Route::get('warning-types', [WarningTypeController::class, 'index'])->name('warning-types.index');
+    Route::middleware('permission:hr.warning_types.manage')->name('warning-types.')->group(function () {
+        Route::post('warning-types', [WarningTypeController::class, 'store'])->name('store');
+        Route::patch('warning-types/{warningType}', [WarningTypeController::class, 'update'])->name('update');
+        Route::delete('warning-types/{warningType}', [WarningTypeController::class, 'destroy'])->name('destroy');
     });
 
     // ── الإنذارات — amendments, addressed by the warning's own id ─────────

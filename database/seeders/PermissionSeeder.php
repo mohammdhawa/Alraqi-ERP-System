@@ -53,6 +53,8 @@ class PermissionSeeder extends Seeder
             'hr.job_titles.view', 'hr.job_titles.create', 'hr.job_titles.update', 'hr.job_titles.delete',
             'hr.assignments.view', 'hr.assignments.create',
             'hr.warnings.view', 'hr.warnings.create', 'hr.warnings.update', 'hr.warnings.delete',
+            // The list warnings take their type from (evaluation design §11.7).
+            'hr.warning_types.manage',
         ],
         // Auth module.
         //
@@ -149,6 +151,13 @@ class PermissionSeeder extends Seeder
         'tasks' => [
             'tasks.statistics.view',
         ],
+        // The evaluation (docs/superpowers/specs/2026-12-16-performance-
+        // evaluation-design.md §10). Company-wide only; seeded into no role.
+        // Evaluating, reviewing, verifying and approving need none: they
+        // follow position.
+        'performance' => [
+            'performance.cycles.manage', 'performance.templates.manage',
+        ],
     ];
 
     /**
@@ -179,6 +188,7 @@ class PermissionSeeder extends Seeder
         'hr.warnings.create'        => 'إصدار إنذار',
         'hr.warnings.update'        => 'تعديل إنذار',
         'hr.warnings.delete'        => 'حذف إنذار',
+        'hr.warning_types.manage'   => 'إدارة أنواع الإنذارات',
         'auth.users.view'           => 'عرض المستخدمين',
         'auth.users.create'         => 'إنشاء مستخدم',
         'auth.users.update'         => 'تعديل مستخدم',
@@ -210,6 +220,8 @@ class PermissionSeeder extends Seeder
         'documents.view'             => 'عرض جميع المستندات',
         'documents.templates.manage' => 'إدارة قوالب المستندات',
         'tasks.statistics.view'      => 'عرض إحصائيات المهام',
+        'performance.cycles.manage'  => 'إدارة دورات التقييم',
+        'performance.templates.manage' => 'إدارة قوالب التقييم وقواعده',
     ];
 
     public function run(): void

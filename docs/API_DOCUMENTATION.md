@@ -355,12 +355,13 @@ Permission string format: `{module}.{resource}.{action}`.
 | HR – fields       | `hr.employees.viewSalary`, `hr.employees.viewIdentity` — **field-level**, see below           |
 | HR – Job titles   | `hr.job_titles.view`, `hr.job_titles.create`, `hr.job_titles.update`, `hr.job_titles.delete` |
 | HR – Assignments  | `hr.assignments.view`, `hr.assignments.create` — **no update or delete**, see [§8.3](#83-posting-history--سجل-التعيين) |
-| HR – Warnings     | `hr.warnings.view`, `hr.warnings.create`, `hr.warnings.update`, `hr.warnings.delete`         |
+| HR – Warnings     | `hr.warnings.view`, `hr.warnings.create`, `hr.warnings.update`, `hr.warnings.delete`; `hr.warning_types.manage` — ⚙️ 2026-12-16, **company-only**, HR's list of types ([§8.4](#84-warnings--الإنذارات)) |
 | Auth – Users      | `auth.users.view`, `auth.users.create`, `auth.users.update`, `auth.users.delete`             |
 | Auth – Roles      | `auth.roles.view`, `auth.roles.create`, `auth.roles.update`, `auth.roles.delete`, `auth.roles.assign` — **`update` edits a role's definition; `assign` grants roles to users** (split 2026-09-26) |
 | Auth – Audit      | `auth.audit.view` — **no create/update/delete**, see [§9](#9-audit-log--سجل-التدقيق); `auth.audit.viewValues` — **field-level**, see below |
 | Scheduling        | `scheduling.view`, `scheduling.manage` — ⚙️ 2026-11-09, **company-only**, HR's work shifts ([§19](#19-work-shifts--الورديات-والجداول)) |
 | Documents         | `documents.view`, `documents.templates.manage` — ⚙️ 2026-11-22, **company-only**, no seeded role ([§20](#20-documents--foundations-المستندات)). Uploading a unit's stamp and deleting a signature are **not permissions**: the system administrator's alone |
+| Performance       | `performance.cycles.manage`, `performance.templates.manage` — ⚙️ 2026-12-16, **company-only**, no seeded role ([§23](#23-performance--تقييم-الأداء)) |
 
 > `hr.assignments` has no `update` or `delete` **by design**, not by omission:
 > سجل التعيين is append-only, because editing a historical posting changes what
@@ -1678,6 +1679,8 @@ updates it in place rather than stacking a zero-length row in front of it.
   "id": 4,
   "employee_id": 1,
   "type": "تأخر متكرر",
+  "warning_type_id": 1,
+  "warning_type": { "id": 1, "name": "تأخر متكرر", "criterion": 1, "criterion_label": "الدوام" },
   "number": "W-2026-14",
   "issued_on": "2026-04-01",
   "sequence": 2,
@@ -1709,13 +1712,40 @@ Do not send it.
 
 | Field | Type | Rules |
 | --- | --- | --- |
-| `type` | string | **required on create**, max 255 |
+| `warning_type_id` | int | **on create, this or `type`** — an active type of HR's list, below |
+| `type` | string | **on create, this or `warning_type_id`**, max 255 |
 | `issued_on` | date | **required on create**, **may not be in the future** |
 | `number` | string | optional, nullable, max 50 — رقم كتاب الإنذار |
 | `issued_by` | int | optional, nullable — an **employee** id (a manager may have no login) |
 | `notes` | string | optional, nullable, max 5000 |
 
 **Messages:** index `تم جلب الإنذارات.` · create `تم تسجيل الإنذار.` · update `تم تحديث الإنذار.` · delete `تم حذف الإنذار.`
+
+#### Warning types — أنواع الإنذارات
+
+⚙️ **New 2026-12-16** (evaluation piece 1). HR's list, each type tied to the one
+evaluation criterion it is evidence for: `criterion` `1` الدوام · `2` السلوك ·
+`3` السلامة.
+
+| Method & path | Permission | Notes |
+| --- | --- | --- |
+| `GET /api/hr/warning-types` | any signed-in user | A bare list; `?active=1` for the form |
+| `POST /api/hr/warning-types` | `hr.warning_types.manage` | `name` (max 100, unique), `criterion` — 201 «تم إنشاء نوع الإنذار.» |
+| `PATCH /api/hr/warning-types/{id}` | `hr.warning_types.manage` | `name`, `criterion`, `is_active` — «تم تعديل نوع الإنذار.» |
+| `DELETE /api/hr/warning-types/{id}` | `hr.warning_types.manage` | «تم حذف نوع الإنذار.», or — once a warning was issued under it — retired: «نوع الإنذار مستخدم، فتم إيقافه بدلاً من حذفه.» |
+
+A row: `{ "id", "name", "criterion", "criterion_label", "is_active" }`.
+
+- **With `warning_type_id`**, the warning's `type` is filled with the type's name
+  that day, and keeps it if HR renames the type later.
+- **With `type` alone** — what the dashboard's form sends today — the warning is
+  accepted but **unclassified** (`warning_type: null`), as every warning before
+  this list; a cycle's readiness (§23.2) lists them. Classify one by `PATCH`ing
+  `warning_type_id`; its text stays. Changing a type already chosen changes `type`
+  with it. ⚠️ **`warning_type_id` becomes compulsory**
+  when the dashboard's form has the list (evaluation piece 5).
+- A retired type cannot be chosen anew: **422** «نوع الإنذار موقوف.»; a warning
+  already carrying it may be edited.
 
 ### 8.5 Enum reference
 
@@ -6732,3 +6762,219 @@ current unit. Q15: not counted until due. Q16: only those with tasks.
 `tasks.locked_outcome`, `task_lock_marks`), then
 `php artisan db:seed --class=PermissionSeeder`, then give HR's role
 `tasks.statistics.view` company-wide.
+
+## 23. Performance — تقييم الأداء
+
+⚙️ **New 2026-12-16** (evaluation piece 1, the foundation; design
+`docs/superpowers/specs/2026-12-16-performance-evaluation-design.md`). HR sets
+the weights and the rules by quarter, opens a quarter's **cycle**, sees what to
+settle first, and **starts entry**, which creates one evaluation for each
+person. **Nobody enters a score yet**: that is piece 2. Warning types, which the
+evaluation reads, are in [§8.4](#84-warnings--الإنذارات).
+
+| Permission | Opens |
+|---|---|
+| `performance.cycles.manage` «إدارة دورات التقييم» | §23.1–§23.3 |
+| `performance.templates.manage` «إدارة قوالب التقييم وقواعده» | §23.4, §23.5 |
+
+Both are **company-only** and seeded into no role. Evaluating, reviewing,
+verifying and approving will follow position, not a permission.
+
+A quarter is always sent as `{ "year": 2027, "quarter": 1 }`: `year` 2026–2100,
+`quarter` 1–4. Dates are company dates.
+
+**Enums.**
+
+| Cycle `status` | Label | | Evaluation status | Label |
+|---|---|---|---|---|
+| `1` | مفتوحة | | `1` | إدخال الدرجات |
+| `2` | إدخال التقييمات | | `2` | مراجعة المدير الأعلى |
+| `3` | مكتملة | | `3` | تحقق الموارد البشرية |
+| | | | `4` | اعتماد المدير العام |
+| | | | `5` | منشور |
+| | | | `6` | لم يصدر تقييم |
+
+Criteria, by number: `1` الالتزام بالدوام · `2` السلوك المهني · `3` المهام
+والإنتاج · `4` جودة العمل · `5` الكفاءات الشخصية · `6` تقييم الموارد البشرية ·
+`7` التعاون · `8` السلامة.
+
+### 23.1 Cycles
+
+| Method & path | Notes |
+|---|---|
+| `GET /api/performance/cycles` | Paginated, newest quarter first; no `progress` or `extensions` |
+| `POST /api/performance/cycles` | 201 «تم فتح الدورة.» |
+| `GET /api/performance/cycles/{cycle}` | With `progress` and `extensions` |
+| `PATCH /api/performance/cycles/{cycle}` | «تم تعديل الدورة.» — its units only |
+| `DELETE /api/performance/cycles/{cycle}` | «تم حذف الدورة.» — the quarter may then be opened again |
+| `GET /api/performance/cycles/{cycle}/readiness` | §23.2 |
+| `POST /api/performance/cycles/{cycle}/start` | §23.3 |
+| `POST /api/performance/cycles/{cycle}/extensions` | §23.3 |
+
+**Create:** `year`, `quarter` (required), `department_ids` (optional array of
+live units). No units = **the whole company**; a chosen unit brings every unit
+under it. **Update:** `department_ids` (required, `[]` = the whole company).
+
+One cycle a quarter: **422** on `quarter` «توجد دورة لهذا الربع.». Once entry has
+started, update and delete are **422** «بدأ إدخال هذه الدورة، فلا تُعدَّل ولا
+تُحذف.». Before that, opening a future quarter is fine.
+
+```json
+{
+  "id": 2, "year": 2026, "quarter": 3, "label": "الربع الثالث 2026",
+  "starts_on": "2026-07-01", "ends_on": "2026-09-30",
+  "status": 2, "status_label": "إدخال التقييمات",
+  "units": [{ "id": 17, "name": "إدارة الموارد البشرية" }],
+  "entry_started_at": "2026-12-16T11:18:42+03:00",
+  "entry_due_on": "2026-12-26",
+  "progress": {
+    "total": 6,
+    "by_status": { "1": 5, "2": 0, "3": 0, "4": 0, "5": 0, "6": 1 },
+    "divisions": [
+      { "id": 17, "name": "إدارة الموارد البشرية", "due_on": "2027-01-10", "total": 6,
+        "by_status": { "1": 5, "2": 0, "3": 0, "4": 0, "5": 0, "6": 1 } }
+    ]
+  },
+  "extensions": [
+    { "id": 1, "division": { "id": 17, "name": "إدارة الموارد البشرية" }, "due_on": "2027-01-10",
+      "reason": "إجازة مدير القسم", "created_at": "2026-12-16T11:18:42+03:00" }
+  ]
+}
+```
+
+`progress` is `null` until entry starts. It is **counts only**, never a name.
+`divisions[].due_on` is that إدارة's own deadline, extensions included; those
+with no unit come last, with `id` and `name` null. An extension's `division` is
+null when it was for all.
+
+### 23.2 Readiness — ما يجب تسويته
+
+A **warning, never a gate**: `start` ignores it.
+
+```json
+{
+  "over": true,
+  "people": 6,
+  "settle": {
+    "missing_checkouts": [],
+    "unclassified_warnings": [{ "employee": { "id": 14, "full_name": "ليلى أحمد", "employee_number": "700000004" }, "count": 1 }],
+    "without_manager": [],
+    "under_the_board": [],
+    "undated_departures": [],
+    "departed_but_active": []
+  },
+  "vacant": { "general_manager": false, "hr_manager": false }
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `over` | the quarter has ended, so entry may start |
+| `people` | how many the cycle covers |
+| `missing_checkouts` | duties with no check-out, per employee (a guard's 72 hours count once) |
+| `unclassified_warnings` | warnings of the quarter with no type (§8.4) |
+| `without_manager` | no unit, or nobody above them: they will not be evaluated |
+| `under_the_board` | filed under مجلس الإدارة while managing no unit: evaluated by المدير العام until HR files them properly |
+| `undated_departures` | منتهي الخدمة with no last day of work: in **no** cycle until HR dates it. The same list for every cycle |
+| `departed_but_active` | still نشط or موقوف though their last day of work has passed (back at work, most likely): read as gone until HR clears the date. The same list for every cycle |
+| `vacant` | nobody holds the post |
+
+### 23.3 Starting entry, and extending it
+
+`POST …/start` takes no body. It creates one evaluation for every person
+employed on any day of the quarter — leavers included, المدير العام excepted —
+with the unit they held on their last day in it, their evaluator, their
+template's version and their days. **Later moves change none of it.**
+
+- **The unit** is the one they **manage**, wherever they are filed (the managers
+  of the إدارات are filed under مجلس الإدارة), unless their unit has changed since; else
+  the unit of that day's posting.
+- **The evaluator** is the nearest manager above them; مجلس الإدارة is never a step.
+- **Not issued** at once (status `6`), the first that applies: suspended · no
+  manager · worked less than the rules' `min_day_share` of their own scheduled
+  days (leave and excuses subtract, unexcused absence does not; days before
+  hiring count against it).
+
+«بدأ إدخال التقييمات.» The entry deadline is today plus the rules' `entry_days`.
+If nobody is to be evaluated the cycle is complete at once: «لا أحد يُقيَّم في هذه
+الدورة، فاكتملت.».
+
+**422:** «لا يبدأ التقييم قبل انتهاء الربع.» · «بدأ إدخال هذه الدورة من قبل.» ·
+«لا موظفين في هذه الدورة.». It reads a quarter of attendance for everyone, so
+allow it several seconds and disable the button meanwhile.
+
+`POST …/extensions`: `department_id` (optional — an إدارة of the cycle, as
+`progress.divisions[].id`; absent or null = all), `due_on` (`Y-m-d`, from today to 60
+days ahead), `reason` (required, max 500). «تم تمديد المهلة.», and the whole cycle.
+**422:** on `due_on` «التاريخ الجديد يجب أن يكون بعد المهلة الحالية.» or «لا تُمدَّد
+المهلة إلى يوم مضى.» or «لا تُمدَّد المهلة أكثر من 60 يوماً من اليوم.»; on `department_id` «لا تقييمات لهذه الإدارة في الدورة.»;
+«هذه الدورة ليست في مرحلة الإدخال.».
+
+### 23.4 Templates — أوزان المعايير
+
+A template is a name, the job titles it is for, and its weights **by quarter**.
+A job title with no template takes the default, «القالب العام», which is seeded
+with 15 / 10 / 30 / 15 / 10 / 5 / 5 / 10.
+
+| Method & path | Body |
+|---|---|
+| `GET /api/performance/templates` | — (a bare list, the default first) |
+| `POST /api/performance/templates` | `name`, `job_title_ids?`, `weights` |
+| `PATCH /api/performance/templates/{template}` | `name?`, `job_title_ids?` |
+| `DELETE /api/performance/templates/{template}` | — |
+| `POST /api/performance/templates/{template}/versions` | `year`, `quarter`, `weights` |
+| `PATCH /api/performance/templates/{template}/versions/{version}` | `weights` |
+| `DELETE /api/performance/templates/{template}/versions/{version}` | — |
+
+Every write but `DELETE` of a template answers with the whole template:
+
+```json
+{
+  "id": 1, "name": "القالب العام", "is_default": true, "job_titles": [],
+  "versions": [
+    { "id": 1, "effective_from": "2000-01-01", "current": true, "editable": true,
+      "weights": { "1": 15, "2": 10, "3": 30, "4": 15, "5": 10, "6": 5, "7": 5, "8": 10 } }
+  ]
+}
+```
+
+`weights` are keyed by criterion number: all eight, whole numbers, **summing to
+100**; 0 leaves a criterion out. Versions come newest first. `current` is the one
+in force today. `editable` is false once a cycle it may apply to has started
+entry: writing it is then **422** «بدأ إدخال دورة تعتمد هذه القيم، فلا تُعدَّل. أضف
+نسخة تسري من ربع لاحق.», and so is adding a version from such a quarter. A new
+template's first version holds from 2000-01-01 and cannot be deleted.
+
+**422:** «مجموع الأوزان يجب أن يساوي 100.» · «أدخل وزن كل معيار من المعايير
+الثمانية.» · «يوجد قالب بهذا الاسم.» · «هذا المسمى في قالب آخر.» · «القالب العام
+لكل مسمى ليس له قالب، فلا تُحدَّد له مسميات.» · «توجد نسخة تسري من هذا الربع.» ·
+«لا تُحذف النسخة الأولى.» · «لا يُحذف القالب العام.» · «استُعمل هذا القالب في
+تقييمات، فلا يُحذف.».
+
+### 23.5 Rules — حدود الدرجات والمهل
+
+One set for the company, by quarter, with the same `current`, `editable` and
+closing rule as a template's versions. `GET|POST /api/performance/rules`,
+`PATCH|DELETE /api/performance/rules/{version}`; POST takes `year`, `quarter` and
+`rules`, PATCH `rules`. **Always send the whole object.**
+
+```json
+{
+  "id": 1, "effective_from": "2000-01-01", "current": true, "editable": true,
+  "rules": {
+    "absences": { "5": 0, "4": 1, "3": 2, "2": 4 },
+    "lateness": { "5": 2, "4": 5, "3": 9, "2": 15 },
+    "tasks": { "5": 95, "4": 85, "3": 70, "2": 50 },
+    "min_day_share": 60, "min_weight_share": 60,
+    "entry_days": 10, "review_days": 5, "review_request_days": 7
+  }
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `absences`, `lateness` | by score, the **most** days it allows (0–92); beyond the last scores 1. Each lower score allows more: «كل درجة أدنى تحتاج حداً أعلى من التي فوقها.» |
+| `tasks` | by score, the **least** percent of tasks on time it needs (1–100); below the last scores 1. Each lower score needs less: «كل درجة أدنى تحتاج نسبة أقل من التي فوقها.» |
+| `min_day_share` | percent of the employee's own scheduled days (1–100) |
+| `min_weight_share` | percent of the weights that must be scored (1–100) |
+| `entry_days`, `review_days`, `review_request_days` | deadlines in days (1–60) |

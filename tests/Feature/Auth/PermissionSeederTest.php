@@ -61,8 +61,12 @@ class PermissionSeederTest extends TestCase
      * The holiday calendar added one (2026-12-14): `holidays.manage`.
      *
      * Task statistics added one (2026-12-17): `tasks.statistics.view`.
+     *
+     * The evaluation's foundation added three (2026-12-18):
+     * `hr.warning_types.manage`, `performance.cycles.manage`,
+     * `performance.templates.manage`.
      */
-    private const TOTAL = 52;
+    private const TOTAL = 55;
 
     public function test_it_seeds_exactly_the_expected_catalogue(): void
     {
@@ -83,9 +87,11 @@ class PermissionSeederTest extends TestCase
             'hr.employees.create', 'hr.employees.delete', 'hr.employees.import', 'hr.employees.update', 'hr.employees.view',
             'hr.employees.viewIdentity', 'hr.employees.viewSalary',
             'hr.job_titles.create', 'hr.job_titles.delete', 'hr.job_titles.update', 'hr.job_titles.view',
+            'hr.warning_types.manage',
             'hr.warnings.create', 'hr.warnings.delete', 'hr.warnings.update', 'hr.warnings.view',
             'leave.balances.update', 'leave.balances.view', 'leave.excuses.create', 'leave.excuses.delete', 'leave.requests.returnToWork', 'leave.requests.view',
             'leave.types.create', 'leave.types.delete', 'leave.types.update',
+            'performance.cycles.manage', 'performance.templates.manage',
             'scheduling.manage', 'scheduling.view',
             'tasks.statistics.view',
         ];

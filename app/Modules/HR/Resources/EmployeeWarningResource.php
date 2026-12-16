@@ -35,6 +35,15 @@ class EmployeeWarningResource extends JsonResource
             'id'          => $this->id,
             'employee_id' => $this->employee_id,
             'type'        => $this->type,
+            // Null = not classified yet. Every path that renders this
+            // resource loads `warningType`.
+            'warning_type_id' => $this->warning_type_id,
+            'warning_type'    => $this->warningType === null ? null : [
+                'id'              => $this->warningType->id,
+                'name'            => $this->warningType->name,
+                'criterion'       => $this->warningType->criterion->value,
+                'criterion_label' => $this->warningType->criterion->label(),
+            ],
             'number'      => $this->number,
             'issued_on'   => $this->issued_on?->toDateString(),
             'sequence'    => $this->sequence(),

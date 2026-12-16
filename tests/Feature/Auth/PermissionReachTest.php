@@ -358,8 +358,12 @@ class PermissionReachTest extends TestCase
             // Writes into every unit at once (EMPLOYEE_IMPORT_UPLOAD_DESIGN.md §4.3).
             'hr.employees.import',
             'hr.job_titles.create', 'hr.job_titles.delete', 'hr.job_titles.update',
+            // A catalogue's writes (evaluation design §11.7).
+            'hr.warning_types.manage',
             // A catalogue's writes (LEAVE_BUILD.md §7).
             'leave.types.create', 'leave.types.delete', 'leave.types.update',
+            // The company's cycles, weights and rules (evaluation design §10).
+            'performance.cycles.manage', 'performance.templates.manage',
             // HR only (work shifts decision round S12).
             'scheduling.manage', 'scheduling.view',
         ], $companyOnly);
