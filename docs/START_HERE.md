@@ -1519,8 +1519,15 @@ as work shifts did:
   every act on it, giving a task, recurring tasks, HR's statistics, and what
   each task notification opens. The API gained `state` and `search` on the
   lists and `GET /api/tasks/collaborators/search` (API doc §22.2). Nothing new
-  to migrate. Next: the app's screens (the other half of piece 5, its own
-  plan), then the evaluation's design, which reads only spec §9.
+  to migrate.
+  ⚙️ **Piece 5's app half is built** (2026-12-16, plan
+  `docs/superpowers/plans/2026-12-16-tasks-app.md` in `alraqi-erp-app`, branch
+  `tasks-app` there, cut from `318c239`): the lists, a task's page and every
+  act on it, the review queue, giving a task, setting up and stopping a
+  recurring one, the home card, and what each task notification opens. No API
+  change, nothing to migrate. Still to do on a real phone:
+  `docs/manual-test-scenarios/tasks-app.md` there. Next: the evaluation's
+  design, which reads only spec §9.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

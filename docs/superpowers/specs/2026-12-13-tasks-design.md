@@ -438,7 +438,15 @@ skipping a person's non-working day.
 - **مشترك فيها** — tasks the person collaborates on (§ط.2).
 - **For managers:** **المهام المسندة** — create (and a series), the review queue
   (accept / return), extension requests, cancel; the unit's tasks below them.
-- **Home card** — due today and overdue (§ط.5), from `/api/me/summary`.
+- **The way in** — a «المهام» tile in الخدمات on الرئيسية; the tab bar does not
+  change (Q21).
+- **Home card** — due today, overdue, and what awaits the manager's review
+  (§ط.5), from `/api/me/summary`. The review queue itself is in the tasks
+  screen, not in «بانتظار قراري» (Q22).
+- **Files** — a PDF or an image opens in the app; a Word or Excel file goes to
+  the phone's share sheet (Q23).
+- **Recurring tasks** — set up, read and stop. Editing one, or its files, is
+  the dashboard's (Q24).
 
 ### 12.2 The dashboard (`erp-dashboard`) — T19
 
@@ -528,6 +536,10 @@ sections above are written to it.
 | Q18 (2026-12-15, piece 5) | Collaborators are **found by name or number**, two characters or more, by managers only; the company's people are never listed whole (§13) |
 | Q19 (2026-12-15, piece 5) | The lists gain an **open/closed** filter and a **search by title** (§13) |
 | Q20 (2026-12-15, piece 5) | The column view is **read-only**: every move has a condition that the task's page asks for (§12.2) |
+| Q21 (2026-12-16, piece 5) | The app's tasks open from a **tile in الخدمات** on الرئيسية; the tab bar is unchanged (§12.1) |
+| Q22 (2026-12-16, piece 5) | The review queue **stands alone in the tasks screen**, its count on the home card; not in «بانتظار قراري» (§12.1) |
+| Q23 (2026-12-16, piece 5) | Word and Excel files open **through the phone's share sheet** (§12.1) |
+| Q24 (2026-12-16, piece 5) | The app **creates, reads and stops** a recurring task; editing it stays on the dashboard (§12.1) |
 
 The questions as asked:
 

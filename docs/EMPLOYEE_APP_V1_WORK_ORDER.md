@@ -3238,3 +3238,50 @@ or not shown; field errors are not announced to screen readers.
 
 **Next:** the app's task screens, as their own plan; then the evaluation's
 design, which reads only spec §9.
+
+### 2026-12-16 — the tasks in the app (tasks piece 5, second half)
+
+The app's screens (spec `docs/superpowers/specs/2026-12-13-tasks-design.md`
+§12.1; plan `docs/superpowers/plans/2026-12-16-tasks-app.md` in
+`alraqi-erp-app`), on branch `tasks-app` there, cut from `318c239`. No backend
+code changed, no new package, nothing to migrate.
+
+- **Built.** «المهام», from a tile in الخدمات and a card on الرئيسية: «مهامي»,
+  «مشترك فيها», and for a manager «المسندة» with the review queue, what they
+  gave, their unit's tasks and the recurring ones. A task's page carries the
+  acts its `abilities` allow: start, submit with files, ask for and decide an
+  extension, accept, return, cancel, delete, comment. Giving a task, once or
+  repeating; reading and stopping a recurring one. Task notifications open
+  their task, their series, or «مهامي».
+- **The owner's answers** (Q21–Q24, spec §15): a tile in الخدمات, the tab bar
+  unchanged; the review queue in the tasks screen, its count on the home card;
+  Word and Excel files through the phone's share sheet; recurring tasks
+  created, read and stopped, their editing left to the dashboard.
+- **When an answer is lost.** An act reads the task again before it says
+  anything; a create says where to look first, and opens that list over the
+  form.
+
+**Checked:** app suite 2190 passed, 12 skipped; analyze clean; debug APK built.
+The app's own task calls were run against this branch's server on a throwaway
+SQLite database: giving with a file and a collaborator, seeing, starting, a
+submission refused for want of a file and then sent, a return, an extension, an
+accept, a comment, a delete, a cancel, and a weekly and a monthly series up to
+their stop. The screens were drawn in both themes with test data, and each looked
+at in one of them. A
+fresh-context review of the whole change found five faults, each reproduced by
+a test and then fixed: PDFs and images could be shared out of the app; leaving
+a task while an act was on its way left the lists old and the server's message
+unsaid; a refused file's line moved to the next file when it was removed; an
+upload was cut off at three minutes whatever its size; and after a lost create
+the only way to look was to drop the form.
+**Not checked:** anything on the emulator or a phone — the camera, a HEIC
+photo, the share sheet, pushes, two accounts on one phone. The app's
+`docs/manual-test-scenarios/tasks-app.md` covers them. The migrations on MySQL,
+still.
+**Deferred minors:** a failed pull on an open task says nothing; after a failed
+refresh of a long list, «retry» asks for the next page; a comment may show
+twice for a moment; the overdue digest does nothing when «المهام» is already
+open on another list; Android's back drops a half-written note or comment
+without asking. The documents screens still cut an upload off at three minutes.
+
+**Next:** the evaluation's design, which reads only spec §9.
