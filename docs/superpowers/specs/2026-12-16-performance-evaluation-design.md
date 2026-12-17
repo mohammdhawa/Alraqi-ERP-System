@@ -357,7 +357,7 @@ scores; they return them.
 
 - **The manager's part (D3).** A reminder two days before. After the deadline
   the next manager up is notified and may enter it, as may any manager above
-  them ⚙️. The direct manager still can, until someone submits. The record names
+  them ⚙️ (who exactly: G11). The direct manager still can, until someone submits. The record names
   who did, and the review step follows from **that** person.
 - **HR's part:** a reminder to its scorers; once late, daily to HR's manager.
 - **Review** ⚙️: after its days, HR's manager may move the evaluation on, with a
@@ -430,7 +430,8 @@ Any manager over an employee writes dated notes during the quarter, with files.
 They are evidence for whoever evaluates. They are never shown to the employee,
 and never edited or deleted. A manager of a unit the employee was in **during
 that quarter** (`employee_assignments`) may add notes until the manager's part
-is submitted; that is how a former manager speaks.
+is submitted; that is how a former manager speaks. A note belongs to the quarter
+of its date, this one or the one before (G14).
 
 ### 11.2 Publication and «اطّلعت»
 
@@ -510,6 +511,7 @@ letter number, with or without `hr.warnings.view`.
 | `performance.entry_started` | evaluators, HR's scorers | entry starts: one each, with the count |
 | `performance.entry_due_soon` | those with parts missing | two days before the deadline |
 | `performance.entry_passed_up` | the next manager up | the deadline passed (D3): one each, with the count |
+| `performance.hr_entry_late` | HR's manager | every working day while any of HR's parts is late (§9.5; G15) |
 | `performance.returned` | who entered the part | returned, with the reason |
 | `performance.awaiting_decision` | reviewer, HR's manager, المدير العام | **one daily digest**, never one per evaluation |
 | `performance.published` | the employee | published, or republished |
@@ -539,7 +541,7 @@ reviewed, and new versions take effect from the next quarter.
 | `performance_cycles` | year and quarter (unique), starts_on, ends_on, status, entry_started_at, entry_due_on, rule version |
 | `performance_cycle_units` | cycle, department |
 | `performance_cycle_extensions` | cycle, department null, new due date, reason, by |
-| `performance_evaluations` | cycle and employee (unique pair); unit, إدارة and job title at closing; template version; evaluator; status; each part's submitted_by and submitted_at; since when the current step has waited; weights scored, result, band; not-issued reason; training need; published_at, acknowledged_at |
+| `performance_evaluations` | cycle and employee (unique pair); unit, إدارة and job title at closing; template version; evaluator; status; `whole` (one part only, G7); each part's submitted_by and submitted_at; since when the current step has waited; weights scored, result, band; not-issued reason; training need; published_at, acknowledged_at |
 | `performance_scores` | evaluation, criterion and party (manager / hr), a unique triple; proposed, score, not_available, reason, figures json, entered_by |
 | `performance_evaluation_versions` | evaluation, number, snapshot json, origin (approval / review / reopening), approved_by, approved_at |
 | `performance_events` | evaluation, actor, type, data json, created_at: the history shown in it |
@@ -709,3 +711,48 @@ Piece 1, 2026-12-16 (`docs/superpowers/plans/2026-12-16-performance-foundation.m
 - **F12** — Nothing is notified and no score permission is seeded until the piece
   that uses it.
 - A cycle in which nobody is to be evaluated is complete as soon as it is started.
+
+Piece 2, 2026-12-17 (`docs/superpowers/plans/2026-12-16-performance-entry.md`).
+
+- **G1** — When both parts are in, the evaluation stays in entry with its result
+  stored; piece 3 adds the step that moves it on. Until then nobody is shown the
+  result.
+- **G2** — An excused or leave day the person came to anyway counts neither late,
+  early nor a missing check-out; nor does a day off.
+- **G3** — A duty with no check-out counts in the quarter its check-in belongs to,
+  not again in the next when a guard's three days cross the two.
+- **G4** — "Cannot record attendance" (§8.1) means no active account now and no
+  accepted check-in in the period, so a leaver's recorded days still give a
+  proposal.
+- **G5** — Tasks are read over the days the person was employed in the quarter.
+- **G6** — A criterion weighing 0 is asked of nobody. A part left with none is not
+  asked for, and entry is complete without it.
+- **G7** — HR's manager's own evaluation has one part: the manager's, with all
+  eight criteria and one score for 02. It is marked when entry starts, so a later
+  change of post does not reshape it.
+- **G8** — A proposed score is confirmed by sending it; nothing is filled in
+  silently. If the figures moved meanwhile, submission asks for a reason or the
+  new score; a reason written against the older proposal does not pass until the
+  score is saved again.
+- **G9** — 03 under three counted tasks is stored «غير متاح» by the system whatever
+  the draft held. «غير متاح» is open, with a reason, to every other criterion.
+- **G10** — One draft per part, shared by whoever may enter it; the last save
+  stands. A submitted part is closed until piece 3 can return it.
+- **G11** — A late manager's part may be entered by whoever manages a unit whose
+  subtree holds the evaluation's unit, above the evaluator; if the evaluator
+  manages none over it now, by any manager over it. Never the employee. An
+  extension that moves the deadline past today closes it again.
+- **G12** — Nobody enters both parts of one evaluation (but G7's), and HR's part is
+  closed to every manager over the person, so that nobody who may come to enter
+  the manager's part has read HR's score of 02. The system
+  administrator's bypass enters nothing: a scorer needs an ordinary account with
+  `performance.evaluations.score`.
+- **G13** — Readiness also lists those whose HR part nobody may enter, such as the
+  only scorer, or those the only scorer manages.
+- **G14** — A note belongs to the quarter of its date: this quarter or the one
+  before, until that quarter's manager's part is submitted. Whoever may read the
+  manager's part reads that quarter's notes and their files there.
+- **G15** — A dated notification goes on the person's first working day in its
+  window, worked out from the dates with nothing stored. HR's daily one has its
+  own type, `performance.hr_entry_late`. Whoever entered HR's part is passed over
+  for the manager's.

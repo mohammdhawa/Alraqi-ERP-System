@@ -7,6 +7,7 @@ namespace App\Modules\Performance\Services;
 use App\Modules\Attendance\Enums\AttendanceRecordStatus;
 use App\Modules\Attendance\Models\AttendanceRecord;
 use App\Modules\Attendance\Support\AttendanceCalendar;
+use App\Modules\Auth\Models\User;
 use App\Modules\Documents\Services\HrSenders;
 use App\Modules\Documents\Services\UnitManagers;
 use App\Modules\HR\Models\Employee;
@@ -26,6 +27,7 @@ class CycleReadiness
         private readonly QuarterDays $days,
         private readonly UnitManagers $managers,
         private readonly HrSenders $hr,
+        private readonly EntryPeople $entry,
     ) {}
 
     /** @return array<string, mixed> */
@@ -42,6 +44,7 @@ class CycleReadiness
                 'unclassified_warnings' => $this->counted($people, $this->unclassifiedWarnings($cycle)),
                 'without_manager'       => $this->stubs($people->filter(static fn (CyclePerson $person): bool => $person->evaluatorId === null)),
                 'under_the_board'       => $this->stubs($people->filter(static fn (CyclePerson $person): bool => $person->boardOnly)),
+                'without_scorer'        => $this->stubs($this->withoutScorer($people)),
                 'undated_departures'    => $this->employees($this->people->undated()),
                 'departed_but_active'   => $this->employees($this->people->departedButActive($this->calendar->today())),
             ],
@@ -71,6 +74,22 @@ class CycleReadiness
             static fn (QuarterFigures $figures): int => $figures->missingCheckouts,
             $this->days->for($people->only($marked), $cycle->period()),
         ));
+    }
+
+    /**
+     * Those whose HR part nobody could enter: most often the one scorer, who
+     * may not enter their own (plan G13). HR's manager's is not HR's to enter.
+     *
+     * @param  Collection<int, CyclePerson>  $people
+     * @return Collection<int, CyclePerson>
+     */
+    private function withoutScorer(Collection $people): Collection
+    {
+        $hrManagerId = $this->entry->hrManagerId();
+        $scorers = $this->entry->scorers()->map(fn (User $scorer): array => [$scorer, $this->entry->scopeOf($scorer), $this->entry->managedBy($scorer->employee)]);
+
+        return $people->filter(fn (CyclePerson $person): bool => $person->evaluatorId !== null && $person->employee->id !== $hrManagerId
+            && ! $scorers->contains(fn (array $scorer): bool => $this->entry->scores($scorer[0], $scorer[1], $scorer[2], $person->employee->id, $person->departmentId, $person->evaluatorId, $hrManagerId)));
     }
 
     /** @return array<int, int> employee id → warnings of the quarter with no type */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Performance\Services;
 
 use App\Modules\Attendance\Support\AttendanceCalendar;
+use App\Modules\Documents\Services\HrSenders;
 use App\Modules\HR\Enums\EmployeeStatus;
 use App\Modules\Performance\Enums\CycleStatus;
 use App\Modules\Performance\Enums\EvaluationStatus;
@@ -32,6 +33,7 @@ class CycleStart
         private readonly CyclePeople $people,
         private readonly QuarterDays $days,
         private readonly PerformanceVersions $versions,
+        private readonly HrSenders $hr,
     ) {}
 
     public function start(PerformanceCycle $cycle): PerformanceCycle
@@ -56,6 +58,7 @@ class CycleStart
             $ruleVersion = $this->versions->ruleVersionFor($quarter);
             $rules = $ruleVersion->rules();
             $figures = $this->days->for($people, $quarter);
+            $hrManagerId = $this->hr->hrUnit()?->manager_id;
             $templates = [];
             $rows = [];
             $now = now();
@@ -71,6 +74,7 @@ class CycleStart
                     'division_id'         => $person->divisionId,
                     'job_title_id'        => $person->jobTitleId,
                     'evaluator_id'        => $person->evaluatorId,
+                    'whole'               => $hrManagerId !== null && (int) $hrManagerId === $id,
                     'template_version_id' => $templates[$person->jobTitleId ?? 0],
                     'status'              => ($reason === null ? EvaluationStatus::Entry : EvaluationStatus::NotIssued)->value,
                     'not_issued_reason'   => $reason?->value,

@@ -361,7 +361,7 @@ Permission string format: `{module}.{resource}.{action}`.
 | Auth – Audit      | `auth.audit.view` — **no create/update/delete**, see [§9](#9-audit-log--سجل-التدقيق); `auth.audit.viewValues` — **field-level**, see below |
 | Scheduling        | `scheduling.view`, `scheduling.manage` — ⚙️ 2026-11-09, **company-only**, HR's work shifts ([§19](#19-work-shifts--الورديات-والجداول)) |
 | Documents         | `documents.view`, `documents.templates.manage` — ⚙️ 2026-11-22, **company-only**, no seeded role ([§20](#20-documents--foundations-المستندات)). Uploading a unit's stamp and deleting a signature are **not permissions**: the system administrator's alone |
-| Performance       | `performance.cycles.manage`, `performance.templates.manage` — ⚙️ 2026-12-16, **company-only**, no seeded role ([§23](#23-performance--تقييم-الأداء)) |
+| Performance       | `performance.cycles.manage`, `performance.templates.manage` — ⚙️ 2026-12-16, **company-only**, no seeded role; `performance.evaluations.score` — ⚙️ 2026-12-17, scopable, no seeded role ([§23](#23-performance--تقييم-الأداء)) |
 
 > `hr.assignments` has no `update` or `delete` **by design**, not by omission:
 > سجل التعيين is append-only, because editing a historical posting changes what
@@ -1053,6 +1053,7 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `document.stamp_missing` (§20.13) | the system administrators | **the unit** (`department`), not a document | ⚙️ 2026-11-30 the units' stamps, filtered to those without one (§20.3) | the full text |
 | `announcement.sent` (2026-11-28) | every recipient of an announcement (§21) | the announcement (`announcement`) | ⚙️ 2026-11-30 the announcement, under «إعلاناتي» (`GET /api/me/announcements/{id}`) | the announcement (`GET /api/me/announcements/{id}`) |
 | `task.*` (2026-12-15; `task.series_stopped` 2026-12-16) | the parties of a task (§22.9, who is told what); a series' assigner for `task.series_stopped` | the task (`task`); **none** for `task.overdue_digest` | the task | the task (`GET /api/tasks/{id}`); the digest opens «مهامي» (`view=mine`) |
+| `performance.*` (2026-12-17) | evaluators, HR's scorers and HR's manager (§23.10) | the cycle (`performance_cycle`) | the list §23.10 names | the same for `view=to_enter`; the rest is dashboard work |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
@@ -2218,6 +2219,14 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzzw| POST    | `/api/tasks/series/{series}/stop`            | bearer   | its assigner or المدير العام (§22.11) |
 | 18zzzzx| POST/DELETE/GET | `/api/tasks/series/{series}/attachments[/{attachment}]` | bearer | its assigner / who sees it (§22.11) |
 | 18zzzzy| GET     | `/api/tasks/statistics`                      | bearer   | `tasks.statistics.view` (§22.12) |
+| 18zzzzz| GET/POST/PATCH/DELETE | `/api/performance/cycles[/{cycle}]` and `/readiness`, `/start`, `/extensions` | bearer | `performance.cycles.manage` (§23.1–§23.3) |
+| 18zzzzz2| GET/POST/PATCH/DELETE | `/api/performance/templates…`, `/api/performance/rules…` | bearer | `performance.templates.manage` (§23.4, §23.5) |
+| 18zzzzz3| GET    | `/api/performance/evaluations?view=`         | bearer   | any account; its own lists (§23.8) |
+| 18zzzzz4| GET/PUT | `/api/performance/evaluations/{evaluation}/parts/{part}` | bearer | by position / `performance.evaluations.score` (§23.6, §23.7) |
+| 18zzzzz5| POST   | `/api/performance/evaluations/{evaluation}/parts/{part}/submit` | bearer | the same (§23.7) |
+| 18zzzzz6| POST   | `/api/performance/evaluations/submit-hr`     | bearer   | `performance.evaluations.score` (§23.7) |
+| 18zzzzz7| GET/POST | `/api/performance/notes`                   | bearer   | a manager over the employee (§23.9) |
+| 18zzzzz8| GET    | `/api/performance/notes/{note}/attachments/{attachment}` | bearer | who reads the note (§23.9) |
 | 19| GET         | `/api/auth/audit-logs`                       | bearer   | `auth.audit.view`      |
 | 20| GET         | `/api/auth/audit-logs/{auditLog}`            | bearer   | `auth.audit.view`      |
 | 21| GET         | `/api/departments`                           | bearer   | `departments.view`     |
@@ -6769,16 +6778,19 @@ current unit. Q15: not counted until due. Q16: only those with tasks.
 `docs/superpowers/specs/2026-12-16-performance-evaluation-design.md`). HR sets
 the weights and the rules by quarter, opens a quarter's **cycle**, sees what to
 settle first, and **starts entry**, which creates one evaluation for each
-person. **Nobody enters a score yet**: that is piece 2. Warning types, which the
-evaluation reads, are in [§8.4](#84-warnings--الإنذارات).
+person. ⚙️ **Since 2026-12-17 (piece 2)** managers and HR **enter the scores**
+(§23.6–§23.10); nothing is reviewed, approved or shown to the employee yet.
+Warning types, which the evaluation reads, are in [§8.4](#84-warnings--الإنذارات).
 
 | Permission | Opens |
 |---|---|
 | `performance.cycles.manage` «إدارة دورات التقييم» | §23.1–§23.3 |
 | `performance.templates.manage` «إدارة قوالب التقييم وقواعده» | §23.4, §23.5 |
+| `performance.evaluations.score` «إدخال تقييم الموارد البشرية» | HR's part, §23.6–§23.8 |
 
-Both are **company-only** and seeded into no role. Evaluating, reviewing,
-verifying and approving will follow position, not a permission.
+The first two are **company-only**; the third takes a scope. None is seeded into a
+role. The manager's part follows position, not a permission, as reviewing,
+verifying and approving will.
 
 A quarter is always sent as `{ "year": 2027, "quarter": 1 }`: `year` 2026–2100,
 `quarter` 1–4. Dates are company dates.
@@ -6830,9 +6842,11 @@ started, update and delete are **422** «بدأ إدخال هذه الدورة،
   "progress": {
     "total": 6,
     "by_status": { "1": 5, "2": 0, "3": 0, "4": 0, "5": 0, "6": 1 },
+    "parts": { "manager": { "submitted": 2, "total": 5 }, "hr": { "submitted": 0, "total": 4 } },
     "divisions": [
       { "id": 17, "name": "إدارة الموارد البشرية", "due_on": "2027-01-10", "total": 6,
-        "by_status": { "1": 5, "2": 0, "3": 0, "4": 0, "5": 0, "6": 1 } }
+        "by_status": { "1": 5, "2": 0, "3": 0, "4": 0, "5": 0, "6": 1 },
+        "parts": { "manager": { "submitted": 2, "total": 5 }, "hr": { "submitted": 0, "total": 4 } } }
     ]
   },
   "extensions": [
@@ -6843,6 +6857,8 @@ started, update and delete are **422** «بدأ إدخال هذه الدورة،
 ```
 
 `progress` is `null` until entry starts. It is **counts only**, never a name.
+`parts` (⚙️ 2026-12-17) counts, of those in entry, how many are asked for each part
+(§23.6) and how many have it in.
 `divisions[].due_on` is that إدارة's own deadline, extensions included; those
 with no unit come last, with `id` and `name` null. An extension's `division` is
 null when it was for all.
@@ -6860,6 +6876,7 @@ A **warning, never a gate**: `start` ignores it.
     "unclassified_warnings": [{ "employee": { "id": 14, "full_name": "ليلى أحمد", "employee_number": "700000004" }, "count": 1 }],
     "without_manager": [],
     "under_the_board": [],
+    "without_scorer": [],
     "undated_departures": [],
     "departed_but_active": []
   },
@@ -6875,6 +6892,7 @@ A **warning, never a gate**: `start` ignores it.
 | `unclassified_warnings` | warnings of the quarter with no type (§8.4) |
 | `without_manager` | no unit, or nobody above them: they will not be evaluated |
 | `under_the_board` | filed under مجلس الإدارة while managing no unit: evaluated by المدير العام until HR files them properly |
+| `without_scorer` | ⚙️ 2026-12-17: nobody may enter HR's part of theirs (§23.6): the one scorer themself, those a scorer manages, or those outside every scorer's scope. Give `performance.evaluations.score` to at least two people who manage nobody |
 | `undated_departures` | منتهي الخدمة with no last day of work: in **no** cycle until HR dates it. The same list for every cycle |
 | `departed_but_active` | still نشط or موقوف though their last day of work has passed (back at work, most likely): read as gone until HR clears the date. The same list for every cycle |
 | `vacant` | nobody holds the post |
@@ -6978,3 +6996,181 @@ closing rule as a template's versions. `GET|POST /api/performance/rules`,
 | `min_day_share` | percent of the employee's own scheduled days (1–100) |
 | `min_weight_share` | percent of the weights that must be scored (1–100) |
 | `entry_days`, `review_days`, `review_request_days` | deadlines in days (1–60) |
+
+### 23.6 Entry — who enters what
+
+⚙️ **New 2026-12-17** (evaluation piece 2; plan
+`docs/superpowers/plans/2026-12-16-performance-entry.md`). An evaluation in entry
+has two parts, named in every path as `manager` and `hr`:
+
+| Part | Criteria | Entered by |
+|---|---|---|
+| `manager` | `2` (half of it), `3`, `4`, `5`, `7`, `8` | **by position, no permission**: the evaluator fixed at the start; once the deadline has passed, any manager above them as well |
+| `hr` | `1`, `2` (the other half), `6` | `performance.evaluations.score` «إدخال تقييم الموارد البشرية», within the grant's scope |
+
+- **HR's part is closed to every manager over the person**, at any level and
+  whatever the date, even with the permission: they may come to enter the other.
+- **Nobody enters their own evaluation, nor both parts of one.** A system
+  administrator enters nothing by being one: an ordinary account needs the
+  permission, or the position.
+- **The evaluation of HR's manager has one part**, `manager`, with all eight
+  criteria.
+- A criterion whose weight is 0 is in neither part. A part left with none is not
+  asked for.
+- Neither part ever shows the other's scores, 02's included.
+- **When both are in, the result and its band are stored and shown to nobody
+  yet.** The evaluation stays in status `1` until piece 3 reviews it.
+
+### 23.7 A part — read, draft, submit
+
+| Method & path | Notes |
+|---|---|
+| `GET /api/performance/evaluations/{evaluation}/parts/{part}` | to whoever may enter it, and whoever submitted it |
+| `PUT /api/performance/evaluations/{evaluation}/parts/{part}` | save the draft, complete or not: «تم حفظ المسودة.» |
+| `POST /api/performance/evaluations/{evaluation}/parts/{part}/submit` | no body: submits the saved draft. «تم رفع التقييم.» |
+| `POST /api/performance/evaluations/submit-hr` | several of HR's parts at once |
+
+The first three answer with the part:
+
+```json
+{
+  "part": "manager",
+  "submitted": false, "submitted_at": null, "submitted_by": null,
+  "can_enter": true,
+  "id": 31,
+  "cycle": { "id": 2, "label": "الربع الثالث 2026" },
+  "due_on": "2026-12-27", "late": false,
+  "employee": { "id": 14, "full_name": "ليلى أحمد", "employee_number": "700000004" },
+  "unit": { "id": 22, "name": "قسم الأداء" },
+  "job_title": null,
+  "employed_from": "2026-07-01", "employed_to": "2026-09-30",
+  "criteria": [
+    { "criterion": 3, "code": "03", "label": "المهام والإنتاج", "weight": 30,
+      "applicable": true, "proposed": 4,
+      "figures": { "counted": 16, "on_time": 15, "late": 0, "not_done": 1,
+        "pending_review": 0, "ratio": 93.75 },
+      "score": null, "not_available": false, "reason": null,
+      "evidence": [] }
+  ],
+  "training_need": null,
+  "notes": []
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `can_enter` | show the form; otherwise read only |
+| `proposed` | the system's score for `1` and `3`, null for the others and when there is none. **Never filled in silently**: show it, and send it as `score` to confirm it |
+| `applicable` | false = fewer than three tasks counted: stored «غير متاح» by the system, so show no field |
+| `figures` | what `proposed` came from. For `1`: `absences`, `late`, `early`, `missing_checkouts`, `can_record` and `days`, on working days only, a list of `{date, kind, minutes}` with `kind` one of `absent`, `late`, `early`, `missing_checkout`. Once submitted, `proposed` and `figures` are those of that moment |
+| `evidence` | `2`, `8`: the quarter's warnings of that criterion, `{type, issued_on, number}`; `6`: the documents sent to them, `{title, sent_at, status, status_label}`; `3`: their tasks, those awaiting a review first; `4`: the tasks returned to them. Empty for the rest |
+| `training_need`, `notes` | in the `manager` part only; notes as §23.9, of this quarter, whoever wrote them |
+
+**Draft.** Any of the part's criteria, by number; one not sent stays as it was.
+`training_need` (manager's part only, max 1000) likewise.
+
+```json
+{ "scores": {
+    "3": { "score": 4 },
+    "4": { "score": 5, "reason": "أنجز المخططات دون إعادة" },
+    "8": { "not_available": true, "reason": "عمل مكتبي" } },
+  "training_need": "دورة في الحصر" }
+```
+
+`score` is a whole number 1–5, `reason` at most 1000 characters. Send `null` to
+empty a field. There is one draft per part, shared by whoever may enter it: the
+last save stands.
+
+**Submit** checks the saved draft against the figures **as they are now** and
+names every fault at once, **422** with `errors` by `scores.{criterion}`:
+
+| Message | When |
+|---|---|
+| «أدخل درجة هذا المعيار أو اختر «غير متاح».» | nothing entered |
+| «الدرجة تخالف المقترح (4)، فالسبب مطلوب.» | the score is not the proposal, with no reason. Also when the figures moved since the draft: read the part again |
+| «صار المقترح (5) بعد حفظ المسودة. راجع الدرجة ثم احفظها من جديد.» | the score has a reason, but the proposal has moved since the draft was saved: show the part again and save that criterion |
+| «السبب مطلوب لهذه الدرجة.» | 1, 2 or 5 with no proposal and no reason |
+| «السبب مطلوب.» | «غير متاح» with no reason |
+| «لا يُختار «غير متاح» لمعيار المهام.» | only the system says so, under three tasks |
+
+Other refusals: **403** «لا يمكنك فتح هذا التقييم.»; **422** «رُفع هذا الجزء، فلا
+يُعدَّل.» · «هذا التقييم ليس في مرحلة الإدخال.».
+
+**HR's page.** `POST …/submit-hr` with `evaluation_ids` (1–50, distinct). Each is
+judged on its own, so it is **200** even when some are refused: «رُفع 2 من 3.»
+
+```json
+{ "submitted": [31, 33],
+  "refused": [{ "id": 32, "errors": { "scores.6": ["أدخل درجة هذا المعيار أو اختر «غير متاح»."] } }] }
+```
+
+A refusal that is not about one criterion is under `errors.evaluation`.
+
+### 23.8 The lists — ما عليّ إدخاله
+
+`GET /api/performance/evaluations?view=`, open to any account and empty for
+whoever has nothing to enter. Paginated, 25 a page, 50 at most.
+
+| `view` | Holds |
+|---|---|
+| `to_enter` | the manager's parts the caller may enter, those passed up to them included |
+| `hr_entry` | HR's parts the caller may enter |
+
+`state` is `open` (default) or `submitted`: what the caller submitted, and for
+`hr_entry` every submitted one they could have entered. Filters: `cycle_id`,
+`division_id` (as `progress.divisions[].id`), `search` (name or number).
+
+A row is `{id, cycle, due_on, late, employee, unit, job_title, has_draft,
+submitted_at}` as in §23.7, and:
+
+- `to_enter`: `passed_up`, true when the caller is not its evaluator;
+- `hr_entry`: `scores`, HR's criteria as in the part's `criteria` but without
+  `evidence` and without `figures.days`. The page can be filled as a grid: `PUT`
+  each row's draft, then `submit-hr` the page.
+
+### 23.9 Notes — الملاحظات المؤرخة
+
+What a manager wrote of an employee during the quarter. Never edited, never
+deleted, and **never shown to the employee**.
+
+| Method & path | Notes |
+|---|---|
+| `POST /api/performance/notes` | 201 «تم حفظ الملاحظة.» |
+| `GET /api/performance/notes?employee_id=` | newest first, paginated; `year` and `quarter` together, optional |
+| `GET /api/performance/notes/{note}/attachments/{attachment}` | the file itself |
+
+**Create** (`multipart/form-data` with files): `employee_id`, `body` (max 2000),
+`noted_on` (`Y-m-d`), `attachments[]` (as a task's comment: 10 files, 20 MB each).
+
+```json
+{ "id": 5,
+  "employee": { "id": 14, "full_name": "ليلى أحمد", "employee_number": "700000004" },
+  "author": { "id": 9, "full_name": "سامر حسن", "employee_number": "700000002" },
+  "body": "أنجز تقرير الموقع قبل موعده.", "noted_on": "2026-09-20",
+  "created_at": "2026-12-17T10:12:00+03:00",
+  "attachments": [{ "id": 8, "name": "محضر.pdf", "mime_type": "application/pdf", "size": 12288 }] }
+```
+
+- **Who writes:** any manager over a unit the employee was in during the quarter
+  of `noted_on`, so a manager they have left may still write of that time.
+  Otherwise **403** «لا يمكنك كتابة ملاحظة عن هذا الموظف.».
+- **Who reads:** the managers over them now, everything; any other author, their
+  own (an empty list if none). Whoever may read the manager's part reads that
+  quarter's there, and may download their files. The employee: **403** «لا يمكنك الاطلاع على ملاحظات
+  هذا الموظف.».
+- **422:** on `noted_on` «لا تُكتب ملاحظة بتاريخ لم يأتِ.» or «لا تُكتب ملاحظة إلا
+  عن هذا الربع أو الذي قبله.»; «رُفع تقييم هذا الربع، فلا تُضاف إليه ملاحظات.» once
+  the manager's part of that quarter is submitted.
+
+### 23.10 Notifications
+
+One message a person with a count, naming nobody. Each carries the cycle
+(`performance_cycle`) as its reference; open the list it counts. `performance:daily`
+sends the dated ones at 08:00 company time, on the person's first working day.
+
+| `type` | `type_label` | To | When | Open |
+|---|---|---|---|---|
+| `performance.entry_started` | بدأ إدخال التقييم | evaluators and HR's scorers | entry starts | `view=to_enter`, or `hr_entry` for a scorer |
+| `performance.entry_due_soon` | اقتربت مهلة التقييم | those with parts missing | two days before the deadline | the same |
+| `performance.entry_passed_up` | انتقل إليك إدخال تقييمات | the next manager up | the day after it | `view=to_enter` |
+| `performance.hr_entry_late` | تقييمات الموارد البشرية متأخرة | HR's manager | every working day while any is late | the cycle's progress, if they hold `performance.cycles.manage` |

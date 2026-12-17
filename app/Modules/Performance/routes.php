@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Modules\Performance\Controllers\CycleController;
+use App\Modules\Performance\Controllers\EvaluationController;
+use App\Modules\Performance\Controllers\NoteController;
+use App\Modules\Performance\Controllers\PartController;
 use App\Modules\Performance\Controllers\RuleController;
 use App\Modules\Performance\Controllers\TemplateController;
 use App\Modules\Performance\Controllers\TemplateVersionController;
@@ -14,8 +17,8 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | Loaded by ModuleServiceProvider under /api/performance (evaluation design
-| §14). Setup is by permission, company-wide only. Evaluating, reviewing,
-| verifying and approving will follow position, not a permission (§10).
+| §14). Setup is by permission, company-wide only. Evaluating follows
+| position, not a permission; so will reviewing, verifying and approving (§10).
 |
 */
 
@@ -29,6 +32,26 @@ Route::middleware(['auth:sanctum', 'audit'])->name('performance.')->group(functi
         Route::post('/{cycle}/extensions', [CycleController::class, 'extend'])->whereNumber('cycle')->name('extend');
         Route::patch('/{cycle}', [CycleController::class, 'update'])->whereNumber('cycle')->name('update');
         Route::delete('/{cycle}', [CycleController::class, 'destroy'])->whereNumber('cycle')->name('destroy');
+    });
+
+    // No permission here: `EntryPeople` answers by position, and by HR's
+    // entry permission within its scope.
+    Route::prefix('evaluations')->name('evaluations.')->group(function () {
+        Route::get('/', [EvaluationController::class, 'index'])->name('index');
+        Route::post('/submit-hr', [PartController::class, 'submitHr'])->name('submit-hr');
+
+        Route::prefix('/{evaluation}/parts/{part}')->whereNumber('evaluation')->whereIn('part', ['manager', 'hr'])->name('parts.')->group(function () {
+            Route::get('/', [PartController::class, 'show'])->name('show');
+            Route::put('/', [PartController::class, 'draft'])->name('draft');
+            Route::post('/submit', [PartController::class, 'submit'])->name('submit');
+        });
+    });
+
+    // By position too: `PerformanceNotes` says who writes and who reads.
+    Route::prefix('notes')->name('notes.')->group(function () {
+        Route::get('/', [NoteController::class, 'index'])->name('index');
+        Route::post('/', [NoteController::class, 'store'])->name('store');
+        Route::get('/{note}/attachments/{attachment}', [NoteController::class, 'attachment'])->whereNumber(['note', 'attachment'])->name('attachment');
     });
 
     Route::middleware('permission:performance.templates.manage')->group(function () {

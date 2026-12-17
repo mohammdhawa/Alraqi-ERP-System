@@ -139,6 +139,16 @@ final class NotificationEventCatalogue
 
     public const TASK_SERIES_STOPPED = 'task.series_stopped';
 
+    // The performance evaluation (evaluation design §11.8). Every one carries
+    // reference_type `performance_cycle` and a count, and names nobody.
+    public const PERFORMANCE_ENTRY_STARTED = 'performance.entry_started';
+
+    public const PERFORMANCE_ENTRY_DUE_SOON = 'performance.entry_due_soon';
+
+    public const PERFORMANCE_ENTRY_PASSED_UP = 'performance.entry_passed_up';
+
+    public const PERFORMANCE_HR_ENTRY_LATE = 'performance.hr_entry_late';
+
     /**
      * Arabic display labels — the `type_label` a client shows verbatim (C20).
      *
@@ -188,6 +198,10 @@ final class NotificationEventCatalogue
         self::TASK_OVERDUE_DIGEST          => 'مهام متأخرة',
         self::TASK_REVIEW_PASSED           => 'انتقلت إليك مراجعة مهمة',
         self::TASK_SERIES_STOPPED          => 'توقفت مهمة متكررة',
+        self::PERFORMANCE_ENTRY_STARTED    => 'بدأ إدخال التقييم',
+        self::PERFORMANCE_ENTRY_DUE_SOON   => 'اقتربت مهلة التقييم',
+        self::PERFORMANCE_ENTRY_PASSED_UP  => 'انتقل إليك إدخال تقييمات',
+        self::PERFORMANCE_HR_ENTRY_LATE    => 'تقييمات الموارد البشرية متأخرة',
     ];
 
     /**

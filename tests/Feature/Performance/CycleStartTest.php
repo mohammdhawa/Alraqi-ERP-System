@@ -224,6 +224,7 @@ class CycleStartTest extends TestCase
             ->assertJsonPath('data.progress.divisions.0', [
                 'id' => $this->units['a']->id, 'name' => 'وحدة A', 'due_on' => '2027-04-13', 'total' => 4,
                 'by_status' => ['1' => 3, '2' => 0, '3' => 0, '4' => 0, '5' => 0, '6' => 1],
+                'parts' => ['manager' => ['submitted' => 0, 'total' => 3], 'hr' => ['submitted' => 0, 'total' => 3]],
             ])
             // Those with no unit come last.
             ->assertJsonPath('data.progress.divisions.3.id', null)

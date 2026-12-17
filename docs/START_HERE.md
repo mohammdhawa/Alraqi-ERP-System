@@ -1537,7 +1537,18 @@ as work shifts did:
   starting, starting entry, extensions — and HR's warning types (§8.4). Deploy:
   `migrate`, then `db:seed --class=PermissionSeeder`, and give HR's role
   `performance.cycles.manage`, `performance.templates.manage` and
-  `hr.warning_types.manage`. Nobody enters a score yet. Next: piece 2, entry.
+  `hr.warning_types.manage`. ⚙️ **Its piece 2, entry, is built** (2026-12-17,
+  branch `performance-entry` cut from `performance-foundation`, plan
+  `docs/superpowers/plans/2026-12-16-performance-entry.md`, **not pushed**):
+  attendance and task scores proposed by the system, the manager's part and
+  HR's, a late part passed up, the stored result, managers' dated notes, and
+  four notifications (API doc §23.6–§23.10). Deploy: `migrate`, then `db:seed
+  --class=PermissionSeeder`, and give `performance.evaluations.score` to **at
+  least two** people who are neither HR's manager nor a system administrator,
+  and who manage nobody: nobody enters HR's part of their own or of those they
+  manage (readiness lists who is left out). The
+  scheduler must be running (`performance:daily`, 08:00). No screens yet. Next:
+  piece 3, review, verification and approval.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

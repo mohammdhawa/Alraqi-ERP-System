@@ -15,6 +15,7 @@ use App\Modules\Performance\Resources\CycleResource;
 use App\Modules\Performance\Services\CycleDeadlines;
 use App\Modules\Performance\Services\CycleReadiness;
 use App\Modules\Performance\Services\CycleStart;
+use App\Modules\Performance\Services\EntryReminders;
 use App\Shared\Traits\ApiRespond;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -79,9 +80,10 @@ class CycleController extends Controller
         return $this->success(message: 'تم حذف الدورة.');
     }
 
-    public function start(PerformanceCycle $cycle, CycleStart $start): JsonResponse
+    public function start(PerformanceCycle $cycle, CycleStart $start, EntryReminders $reminders): JsonResponse
     {
         $cycle = $start->start($cycle);
+        $reminders->started($cycle);
 
         return $this->success(
             (new CycleResource($cycle))->detailed(),

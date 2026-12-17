@@ -9,6 +9,7 @@ use App\Modules\Performance\Enums\CycleStatus;
 use App\Modules\Performance\Support\Quarter;
 use App\Shared\Traits\HasAuditLog;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -69,6 +70,12 @@ class PerformanceCycle extends Model
     public function extensions(): HasMany
     {
         return $this->hasMany(PerformanceCycleExtension::class, 'cycle_id')->orderByDesc('id');
+    }
+
+    /** @return BelongsTo<PerformanceRuleVersion, $this> the rules it was started with; none before */
+    public function ruleVersion(): BelongsTo
+    {
+        return $this->belongsTo(PerformanceRuleVersion::class, 'rule_version_id');
     }
 
     /** The quarter itself; the `quarter` column holds its number. */

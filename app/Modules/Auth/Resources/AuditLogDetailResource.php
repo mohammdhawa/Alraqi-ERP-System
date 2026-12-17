@@ -203,8 +203,9 @@ class AuditLogDetailResource extends AuditLogResource
         'performance_template_version' => ['auth.audit.view'],
         'performance_rule_version'     => ['auth.audit.view'],
         // Never under the model-level audit (evaluation design §10), so no
-        // row of it exists to read; a morph alias all the same, as tasks.
+        // row of either exists to read; morph aliases all the same, as tasks.
         'performance_evaluation'       => ['auth.audit.view'],
+        'performance_note'             => ['auth.audit.view'],
     ];
 
     /**

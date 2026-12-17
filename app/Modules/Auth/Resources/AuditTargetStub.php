@@ -108,6 +108,7 @@ final class AuditTargetStub
         'performance_template'         => 'قالب تقييم',
         'performance_template_version' => 'نسخة قالب تقييم',
         'performance_rule_version'     => 'نسخة قواعد التقييم',
+        'performance_note'             => 'ملاحظة أداء',
     ];
 
     /**

@@ -87,6 +87,9 @@ final class PermissionReach
         // Task statistics (2026-12-17): the employee query filtered by
         // RequestRowScopes through the employee's current unit (tasks plan F8).
         'tasks.statistics.view',
+        // HR's part of an evaluation (2026-12-19): the evaluations query
+        // filtered by EntryPeople through the unit stored on each.
+        'performance.evaluations.score',
     ];
 
     /**

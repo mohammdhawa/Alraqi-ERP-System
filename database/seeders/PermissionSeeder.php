@@ -152,11 +152,12 @@ class PermissionSeeder extends Seeder
             'tasks.statistics.view',
         ],
         // The evaluation (docs/superpowers/specs/2026-12-16-performance-
-        // evaluation-design.md §10). Company-wide only; seeded into no role.
+        // evaluation-design.md §10). Seeded into no role. Company-wide only,
+        // but for entering HR's part, scoped by the evaluation's unit.
         // Evaluating, reviewing, verifying and approving need none: they
         // follow position.
         'performance' => [
-            'performance.cycles.manage', 'performance.templates.manage',
+            'performance.cycles.manage', 'performance.templates.manage', 'performance.evaluations.score',
         ],
     ];
 
@@ -222,6 +223,7 @@ class PermissionSeeder extends Seeder
         'tasks.statistics.view'      => 'عرض إحصائيات المهام',
         'performance.cycles.manage'  => 'إدارة دورات التقييم',
         'performance.templates.manage' => 'إدارة قوالب التقييم وقواعده',
+        'performance.evaluations.score' => 'إدخال تقييم الموارد البشرية',
     ];
 
     public function run(): void
