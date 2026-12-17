@@ -203,6 +203,21 @@ class EntryNotificationTest extends TestCase
         $this->assertSame([sprintf(self::PASSED_UP, 4)], $this->morning('2027-04-14', 'performance.entry_passed_up')['gm']);
     }
 
+    public function test_a_returned_part_is_reminded_by_its_own_days(): void
+    {
+        $this->started();
+        PerformanceEvaluation::query()->update(['manager_submitted_at' => now(), 'hr_submitted_at' => now()]);
+        $staff = PerformanceEvaluation::query()->where('employee_id', $this->people['staff']->id)->sole();
+        // Returned with days of its own, in a cycle that is over otherwise.
+        $staff->update(['manager_submitted_at' => null, 'entry_due_on' => '2027-04-28']);
+        PerformanceEvaluation::query()->whereKeyNot($staff->id)->update(['status' => 5]);
+        PerformanceCycle::query()->update(['status' => 3]);
+
+        $this->assertSame([], $this->morning('2027-04-14', 'performance.entry_passed_up'));
+        $this->assertSame(['headA1' => [sprintf(self::WAITING, 1, '2027-04-28')]], $this->morning('2027-04-26', 'performance.entry_due_soon'));
+        $this->assertSame(['headA' => [sprintf(self::PASSED_UP, 1)]], $this->morning('2027-04-29', 'performance.entry_passed_up'));
+    }
+
     public function test_whoever_entered_hrs_part_is_passed_over(): void
     {
         $this->started();

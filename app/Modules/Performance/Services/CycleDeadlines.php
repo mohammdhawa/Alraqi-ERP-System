@@ -9,6 +9,7 @@ use App\Modules\Performance\Enums\CycleStatus;
 use App\Modules\Performance\Exceptions\PerformanceException;
 use App\Modules\Performance\Models\PerformanceCycle;
 use App\Modules\Performance\Models\PerformanceCycleExtension;
+use App\Modules\Performance\Models\PerformanceEvaluation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -23,6 +24,15 @@ class CycleDeadlines
             ->map(static fn (PerformanceCycleExtension $extension): string => $extension->due_on->toDateString())
             ->push((string) $cycle->entry_due_on?->toDateString())
             ->max();
+    }
+
+    /** One evaluation's: its division's, or its own days since it was returned when those are later (plan H4). */
+    public function of(PerformanceEvaluation $evaluation): string
+    {
+        return max(
+            $this->dueOn($evaluation->cycle, $evaluation->division_id === null ? null : (int) $evaluation->division_id),
+            (string) $evaluation->entry_due_on?->toDateString(),
+        );
     }
 
     public function extend(PerformanceCycle $cycle, ?int $divisionId, string $dueOn, string $reason, User $by): PerformanceCycleExtension

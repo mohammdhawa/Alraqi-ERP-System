@@ -7,7 +7,9 @@ namespace App\Modules\Performance\Services;
 use App\Modules\Auth\Models\User;
 use App\Modules\Performance\Enums\Criterion;
 use App\Modules\Performance\Enums\EvaluationPart;
+use App\Modules\Performance\Enums\EvaluationStatus;
 use App\Modules\Performance\Models\PerformanceEvaluation;
+use App\Modules\Performance\Models\PerformanceEvaluationVersion;
 use App\Modules\Performance\Support\Proposal;
 use App\Shared\Support\SearchTerm;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -20,6 +22,8 @@ class EvaluationLists
         private readonly EntryPeople $people,
         private readonly PartPresenter $presenter,
         private readonly ProposedScores $proposals,
+        private readonly EvaluationSteps $steps,
+        private readonly EvaluationReaders $readers,
     ) {}
 
     /**
@@ -60,6 +64,52 @@ class EvaluationLists
         ]);
     }
 
+    /**
+     * What waits on this user's decision, the longest waiting first.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return LengthAwarePaginator<int, array<string, mixed>>
+     */
+    public function awaiting(User $user, array $filters, int $perPage): LengthAwarePaginator
+    {
+        $steps = $this->steps->awaiting($user);
+
+        return $this->filtered(PerformanceEvaluation::query()->whereKey(array_keys($steps)), $filters)->with('reviewRequest')
+            ->orderBy('status_since')->orderBy('id')->paginate($perPage)
+            ->through(fn (PerformanceEvaluation $evaluation): array => $this->presenter->heading($evaluation) + [
+                'step'   => $steps[$evaluation->id],
+                'since'  => ($evaluation->status === EvaluationStatus::Published ? $evaluation->reviewRequest->updated_at : $evaluation->status_since)->toIso8601String(),
+                'result' => $evaluation->result,
+                'band'   => $evaluation->band?->value,
+            ]);
+    }
+
+    /**
+     * Every evaluation this user may open.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return LengthAwarePaginator<int, array<string, mixed>>
+     */
+    public function unit(User $user, array $filters, int $perPage): LengthAwarePaginator
+    {
+        $page = $this->ordered($this->filtered($this->readers->openable($user), $filters)
+            ->when($filters['status'] ?? null, static fn (Builder $q, mixed $status) => $q->where('status', (int) $status)))->with('currentVersion')->paginate($perPage);
+        $seen = array_fill_keys($this->readers->seesWork($user)->whereKey($page->getCollection()->modelKeys())->pluck('id')->all(), true);
+
+        return $page->through(fn (PerformanceEvaluation $evaluation): array => $this->presenter->heading($evaluation) + [
+            'status'       => $evaluation->status->value,
+            'status_label' => $evaluation->status->label(),
+            'result'       => $this->shown($evaluation, isset($seen[$evaluation->id]))?->result,
+            'band'         => $this->shown($evaluation, isset($seen[$evaluation->id]))?->band?->value,
+        ]);
+    }
+
+    /** The work for whoever sees it; for the rest what was approved. */
+    private function shown(PerformanceEvaluation $evaluation, bool $seesWork): PerformanceEvaluation|PerformanceEvaluationVersion|null
+    {
+        return $seesWork ? $evaluation : $evaluation->standing();
+    }
+
     /** @return array<string, mixed> */
     private function row(PerformanceEvaluation $evaluation, EvaluationPart $part): array
     {
@@ -88,6 +138,20 @@ class EvaluationLists
      */
     private function page(Builder $query, EvaluationPart $part, array $filters, int $perPage): LengthAwarePaginator
     {
+        return $this->ordered($this->filtered($query, $filters))
+            ->with(['scores' => static fn ($scores) => $scores->where('part', $part)])
+            ->paginate($perPage);
+    }
+
+    /**
+     * With what a row shows.
+     *
+     * @param  Builder<PerformanceEvaluation>  $query
+     * @param  array<string, mixed>  $filters
+     * @return Builder<PerformanceEvaluation>
+     */
+    private function filtered(Builder $query, array $filters): Builder
+    {
         return $query
             ->when($filters['cycle_id'] ?? null, static fn (Builder $q, mixed $id) => $q->where('cycle_id', (int) $id))
             ->when($filters['division_id'] ?? null, static fn (Builder $q, mixed $id) => $q->where('division_id', (int) $id))
@@ -97,11 +161,15 @@ class EvaluationLists
                         SearchTerm::orWhere($any, $column, $term);
                     }
                 })))
-            ->with([
-                'cycle.extensions', 'cycle.ruleVersion', 'templateVersion', 'employee', 'department', 'jobTitle',
-                'scores' => static fn ($scores) => $scores->where('part', $part),
-            ])
-            ->orderByDesc('cycle_id')->orderBy('division_id')->orderBy('department_id')->orderBy('employee_id')
-            ->paginate($perPage);
+            ->with(['cycle.extensions', 'cycle.ruleVersion', 'templateVersion', 'employee', 'department', 'jobTitle']);
+    }
+
+    /**
+     * @param  Builder<PerformanceEvaluation>  $query
+     * @return Builder<PerformanceEvaluation>
+     */
+    private function ordered(Builder $query): Builder
+    {
+        return $query->orderByDesc('cycle_id')->orderBy('division_id')->orderBy('department_id')->orderBy('employee_id');
     }
 }

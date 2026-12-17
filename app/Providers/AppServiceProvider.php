@@ -43,6 +43,7 @@ use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveType;
 use App\Modules\Leave\Services\ApprovedLeaveFromRequests;
 use App\Modules\Leave\Services\BlockingLeaveFromRequests;
+use App\Modules\Performance\Models\ImprovementPlan;
 use App\Modules\Performance\Models\PerformanceCycle;
 use App\Modules\Performance\Models\PerformanceCycleExtension;
 use App\Modules\Performance\Models\PerformanceEvaluation;
@@ -248,6 +249,7 @@ class AppServiceProvider extends ServiceProvider
             'performance_template_version' => PerformanceTemplateVersion::class,
             'performance_rule_version'     => PerformanceRuleVersion::class,
             'performance_note'       => PerformanceNote::class,
+            'performance_improvement_plan' => ImprovementPlan::class,
         ]);
 
         // Super-admin bypass: a super admin passes EVERY Gate/policy check

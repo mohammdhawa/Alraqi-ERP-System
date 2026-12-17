@@ -14,8 +14,10 @@ use App\Modules\Performance\Exceptions\PerformanceException;
 use App\Modules\Performance\Models\PerformanceCycle;
 use App\Modules\Performance\Models\PerformanceEvaluation;
 use App\Modules\Performance\Support\CyclePerson;
+use App\Modules\Performance\Support\Quarter;
 use App\Modules\Performance\Support\QuarterFigures;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -58,34 +60,24 @@ class CycleStart
             $ruleVersion = $this->versions->ruleVersionFor($quarter);
             $rules = $ruleVersion->rules();
             $figures = $this->days->for($people, $quarter);
-            $hrManagerId = $this->hr->hrUnit()?->manager_id;
-            $templates = [];
+            $forms = $this->forms($people, $quarter);
             $rows = [];
             $now = now();
 
             foreach ($people as $id => $person) {
-                $reason = $this->reasonNotIssued($person, $figures[$id], $rules->minDayShare);
-                $templates[$person->jobTitleId ?? 0] ??= $this->versions->templateVersionFor($person->jobTitleId, $quarter)->id;
+                $reason = self::reasonNotIssued($person, $figures[$id], $rules->minDayShare);
 
                 $rows[] = [
-                    'cycle_id'            => $cycle->id,
-                    'employee_id'         => $id,
-                    'department_id'       => $person->departmentId,
-                    'division_id'         => $person->divisionId,
-                    'job_title_id'        => $person->jobTitleId,
-                    'evaluator_id'        => $person->evaluatorId,
-                    'whole'               => $hrManagerId !== null && (int) $hrManagerId === $id,
-                    'template_version_id' => $templates[$person->jobTitleId ?? 0],
-                    'status'              => ($reason === null ? EvaluationStatus::Entry : EvaluationStatus::NotIssued)->value,
-                    'not_issued_reason'   => $reason?->value,
-                    'employed_from'       => $person->from,
-                    'employed_to'         => $person->to,
-                    'scheduled_days'      => $figures[$id]->scheduled,
-                    'leave_days'          => $figures[$id]->leave,
-                    'work_share'          => $figures[$id]->share(),
-                    'status_since'        => $now,
-                    'created_at'          => $now,
-                    'updated_at'          => $now,
+                    'cycle_id'          => $cycle->id,
+                    'employee_id'       => $id,
+                    ...self::place($person),
+                    ...$forms[$id],
+                    ...self::days($person, $figures[$id]),
+                    'status'            => ($reason === null ? EvaluationStatus::Entry : EvaluationStatus::NotIssued)->value,
+                    'not_issued_reason' => $reason?->value,
+                    'status_since'      => $now,
+                    'created_at'        => $now,
+                    'updated_at'        => $now,
                 ];
             }
 
@@ -105,8 +97,50 @@ class CycleStart
         });
     }
 
+    /** @return array<string, ?int> where they count, and who evaluates them */
+    public static function place(CyclePerson $person): array
+    {
+        return ['department_id' => $person->departmentId, 'as_manager' => $person->asManager, 'division_id' => $person->divisionId, 'evaluator_id' => $person->evaluatorId];
+    }
+
+    /** @return array<string, mixed> their days in the quarter */
+    public static function days(CyclePerson $person, QuarterFigures $figures): array
+    {
+        return [
+            'employed_from'  => $person->from,
+            'employed_to'    => $person->to,
+            'scheduled_days' => $figures->scheduled,
+            'leave_days'     => $figures->leave,
+            'work_share'     => $figures->share(),
+        ];
+    }
+
+    /**
+     * What each is scored on: their job title's weights, and for HR's manager
+     * one part only (plan G7).
+     *
+     * @param  Collection<int, CyclePerson>  $people  by employee id
+     * @return array<int, array{job_title_id: ?int, template_version_id: int, whole: bool}>
+     */
+    public function forms(Collection $people, Quarter $quarter): array
+    {
+        $hrManagerId = $this->hr->hrUnit()?->manager_id;
+        $templates = $forms = [];
+
+        foreach ($people as $id => $person) {
+            $templates[$person->jobTitleId ?? 0] ??= $this->versions->templateVersionFor($person->jobTitleId, $quarter)->id;
+            $forms[$id] = [
+                'job_title_id'        => $person->jobTitleId,
+                'template_version_id' => $templates[$person->jobTitleId ?? 0],
+                'whole'               => $hrManagerId !== null && (int) $hrManagerId === $id,
+            ];
+        }
+
+        return $forms;
+    }
+
     /** The first reason that applies (plan F9), or null: they are evaluated. */
-    private function reasonNotIssued(CyclePerson $person, QuarterFigures $figures, int $minDayShare): ?NotIssuedReason
+    public static function reasonNotIssued(CyclePerson $person, QuarterFigures $figures, int $minDayShare): ?NotIssuedReason
     {
         return match (true) {
             $person->employee->status === EmployeeStatus::Suspended => NotIssuedReason::Suspended,

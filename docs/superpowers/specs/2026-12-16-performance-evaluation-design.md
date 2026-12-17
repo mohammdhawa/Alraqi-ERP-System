@@ -320,9 +320,10 @@ result.
 
 1. **Entry.** The two parts are filled side by side and submitted separately.
    When both are in, it moves on.
-2. **Review.** The manager above whoever submitted the manager's part.
+2. **Review.** The manager above whoever submitted the manager's part (H1).
 3. **Verification.** HR's manager checks that it is complete and documented.
-   An evaluation under the minimum weights ends here, as **not issued**.
+   An evaluation under the minimum weights ends here, as **not issued**, unless it
+   was published before (H10).
 4. **Approval.** المدير العام approves a إدارة's batch.
 
 **Who holds a step is read from the tree each time, never stored** ⚙️, as a
@@ -371,7 +372,7 @@ scores; they return them.
   إدارة's batch. Staff placed directly in الإدارة العامة form
   their own batch.
 - It reaches المدير العام when **all** its evaluations are verified or not
-  issued.
+  issued, leaving aside those returned from approval and those reopened (H8).
 - They see each result and band, and how the bands are spread beside last
   quarter's, and may open any evaluation. They may take out individual
   evaluations and return them, then approve the batch. The rest are published
@@ -392,7 +393,8 @@ scores; they return them.
 | **The employee** | Result and band of their published evaluations, and the final outcome of their review request (P15). Nothing before publication. No scores, reasons, notes, proposals or annual result |
 | **The evaluator** | The part they entered, until publication |
 | **Every manager above the employee** (decision 14), the evaluator included | Published evaluations of their units in full; unpublished ones only when a step is theirs |
-| **HR** (`performance.evaluations.view`) | Everything, within the grant's scope |
+| **HR** (`performance.evaluations.view`) | Everything, within the grant's scope. While an evaluation is in entry, whoever may come to enter a part of it sees no scores (H7) |
+| **HR's manager** | Everything, by position (H6) |
 | **المدير العام** | Everything |
 
 **Nobody reads their own details**, whatever they hold: for themselves they are
@@ -467,6 +469,7 @@ count in criterion 03 like any other.
 - **The plan's period** ⚙️ ends with the quarter after the one evaluated, or
   with the one after that if fewer than 30 days remain at publication. Its
   tasks are due within it.
+- The employee's manager is whoever manages them today (H12).
 - Plans without a task are listed for HR, and their managers reminded.
 - The plan closes at its end, showing its tasks' results; no further judgement.
 - If a reopening brings the result under 50, a plan opens then. If a review or a
@@ -490,8 +493,8 @@ version; the evaluation's own row holds the work in progress. The employee is no
 used that right. Locked tasks keep their locked results.
 
 An evaluation closed as **not issued** may be reopened the same way, after a
-leave is corrected or a suspension lifted, say. It is refused if the share of
-days, read again, is still under the minimum.
+leave is corrected or a suspension lifted, say. It is refused if the reason,
+read again, still applies (H16).
 
 ### 11.7 Warning types (P9)
 
@@ -541,13 +544,13 @@ reviewed, and new versions take effect from the next quarter.
 | `performance_cycles` | year and quarter (unique), starts_on, ends_on, status, entry_started_at, entry_due_on, rule version |
 | `performance_cycle_units` | cycle, department |
 | `performance_cycle_extensions` | cycle, department null, new due date, reason, by |
-| `performance_evaluations` | cycle and employee (unique pair); unit, إدارة and job title at closing; template version; evaluator; status; `whole` (one part only, G7); each part's submitted_by and submitted_at; since when the current step has waited; weights scored, result, band; not-issued reason; training need; published_at, acknowledged_at |
+| `performance_evaluations` | cycle and employee (unique pair); unit, إدارة and job title at closing; template version; evaluator; status; `whole` (one part only, G7); each part's submitted_by and submitted_at; since when the current step has waited; weights scored, result, band; not-issued reason; training need; its own entry deadline; `supplementary` (H8) |
 | `performance_scores` | evaluation, criterion and party (manager / hr), a unique triple; proposed, score, not_available, reason, figures json, entered_by |
-| `performance_evaluation_versions` | evaluation, number, snapshot json, origin (approval / review / reopening), approved_by, approved_at |
+| `performance_evaluation_versions` | evaluation, number, snapshot json, result, band, origin (approval / review / reopening), approved_by, approved_at, acknowledged_at, withdrawn_at |
 | `performance_events` | evaluation, actor, type, data json, created_at: the history shown in it |
 | `performance_review_requests` | evaluation (unique), reason, the manager's decision and reason, HR's confirmation, dates |
 | `performance_notes` | employee, author, body, noted_on; files by morph |
-| `performance_improvement_plans` | evaluation (unique), employee, manager, ends_on, status |
+| `performance_improvement_plans` | evaluation (unique), employee, opened_on, ends_on, status |
 | `warning_types` | name, criterion, is_active; with `employee_warnings.warning_type_id`, null |
 | `tasks.improvement_plan_id` | null, FK |
 
@@ -616,10 +619,10 @@ HR's grid, batches and reports are the dashboard's only ⚙️.
 | `/evaluations/{e}/parts/{manager\|hr}`, `…/submit` | Draft and submit |
 | `/evaluations/{e}/pass`, `…/return`, `…/reopen` | The steps |
 | `/batches`, `/cycles/{c}/batches/{division}/approve` | المدير العام |
-| `/evaluations/{e}/review-request`, `…/decide`, `…/confirm` | §11.3 |
+| `/evaluations/{e}/review-request/decide`, `…/confirm`, `…/send-back` | §11.3 |
 | `/plans`, `/plans/{p}/tasks` | §11.4 |
 | `/notes`, `/reports/{report}`, `/monthly` | |
-| `/api/me/evaluations`, `…/{e}/acknowledge` | The employee |
+| `/api/me/evaluations`, `…/{e}/acknowledge`, `…/{e}/review-request` | The employee (H17) |
 | `/api/hr/warning-types` | §11.7 |
 
 ---
@@ -756,3 +759,85 @@ Piece 2, 2026-12-17 (`docs/superpowers/plans/2026-12-16-performance-entry.md`).
   window, worked out from the dates with nothing stored. HR's daily one has its
   own type, `performance.hr_entry_late`. Whoever entered HR's part is passed over
   for the manager's.
+
+Piece 3, 2026-12-17 (`docs/superpowers/plans/2026-12-17-performance-route.md`). It
+ends G1: an evaluation moves on as soon as both parts are in.
+
+- **H1** — **Who reviews:** the first manager up the tree above the one who
+  submitted the manager's part; if that person manages none of those units now,
+  the first manager over the employee. Never the employee, nor whoever submitted
+  either part. A post whose holder has no active account is climbed past. If it
+  lands on المدير العام, HR's manager or nobody, there is no review step.
+- **H2** — **A post that changes while an evaluation waits:** the new holder has
+  it at once. If the step no longer applies, the evaluation moves on that morning
+  (`performance:daily`). An evaluation of someone who has since become المدير
+  العام is closed «لا مدير له في الهيكل»; if a result of theirs stands, the
+  reopening ends there and that result stays.
+- **H3** — **HR's manager post vacant** means nobody on it. A closed account is
+  not a vacancy: verification waits, since skipping it silently would be worse.
+- **H4** — **Returning** takes the submission off the named part and keeps its
+  scores as the draft. It may be submitted again by the one who submitted it (for
+  HR's part, only while they still hold the permission) or whoever may enter it
+  now. Its own deadline is today + the entry days, if later than the division's.
+- **H5** — **The overdue review** (§9.5): from the day after its days end, HR's
+  manager may pass it on with a reason; the reviewer still can until someone does.
+- **H6** — **HR's manager sees every evaluation by position**, without
+  `performance.evaluations.view`: they verify and reopen all of them.
+- **H7** — **While an evaluation is in entry,** anyone who may come to enter a
+  part — its evaluator, a manager over the person (المدير العام included), one of
+  HR's scorers — sees which parts are in, and no scores outside their own part,
+  even with the view permission. Drafts are shown to nobody else.
+- **H8** — **A batch is ready** when none of its evaluations is before approval,
+  leaving aside those المدير العام returned and those reopened: these are
+  *supplementary*, and are approved as they arrive.
+- **H9** — **Approving sends the batch's `stamp`**, a fingerprint of what was on
+  the screen. If it changed meanwhile, the approval is refused and the batch shown
+  again: nobody approves what they have not seen.
+- **H10** — **An evaluation under the minimum weights** ends at verification;
+  where there was no verification, or it was published before, المدير العام closes
+  it with the batch. HR's manager alone never takes back a published result.
+- **H11** — **«اطّلعت» belongs to a version**: a republished result is
+  acknowledged again. A leaver's result is approved, stored and counted; nothing
+  is sent, and no plan opens.
+- **H12** — **An improvement plan has no stored manager:** it is the employee's
+  manager today. Any manager who may assign the person a task may add one.
+  Reminded weekly while it is empty.
+- **H13** — **A result that rises to 50 or more, or is withdrawn,** cancels an
+  open plan. One that falls under 50 again opens the same plan with a new end.
+- **H14** — **One decision is enough on a review request** also when HR's manager
+  submitted the manager's part: nobody confirms a decision on their own scores.
+  And when that post is vacant.
+- **H15** — **A review request may give a score** to a criterion marked «غير متاح»
+  (but 03 under three tasks), and never the reverse. The result may not fall by a
+  tenth.
+- **H16** — **Reopening one not issued** reads the person again as on the day
+  entry starts: unit, evaluator, days. If a reason still applies it is refused
+  with it. **Reopening a published one** refreshes only their days; the evaluator
+  stands. Refused while a review request is open.
+- **H17** — **The employee's acts** are under `/api/me/evaluations`, as their
+  leave and tasks are, not under `/api/performance` as §14 has the review request.
+- A whole evaluation (G7) records both steps it has no one for as skipped.
+- The plans are not in the audit log: one says a result was under 50. Nor are a
+  task's collaborators told it belongs to one.
+- A plan's end binds a task's date when it is given, not its later extensions.
+- A published result closed later as not issued is marked withdrawn on its
+  version. It is kept, and is read by nobody, while the evaluation is reopened
+  again too.
+- One not issued that had been scored keeps its job title, weights and parts when
+  it is read again.
+- A request decided when nobody is left to confirm it is closed that morning.
+
+From the final review (2026-12-17):
+
+- **Who is over a person:** never whoever took the post they were evaluated in
+  (`as_manager` on the evaluation), nor anyone under them today. So with
+  reading, reviewing, deciding a review, a late part, plans and notes; and a
+  cycle started after a promotion asks the one above the new post.
+- **The employee cannot tell that theirs is reopened.** A review asked for
+  meanwhile is taken, waits, and is of the result that comes next; if none
+  comes, it lapses and may be asked again. One not issued keeps its row.
+- Managers off the route read the parts and the history too as they were before
+  a reopening.
+- What a withdrawn result was is not read from its review request either.
+- A reason is sent only to move on an overdue review; with the review made
+  meanwhile it is refused, never taken as the next step.

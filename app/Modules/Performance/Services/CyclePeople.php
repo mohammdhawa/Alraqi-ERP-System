@@ -15,6 +15,7 @@ use App\Modules\Performance\Support\CyclePerson;
 use App\Shared\Services\ManagementChain;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -62,8 +63,11 @@ class CyclePeople
 
             // The chain reads the employee's own unit. It is asked about a
             // copy standing where they count; the employee is never changed.
+            // One who has risen above that unit since is asked about from the
+            // unit they manage: nobody is evaluated by someone under them.
+            $over = array_filter(ManagersToday::pathUp($units, $unit?->id), static fn (Department $above): bool => $above->id === ($managed[$employee->id] ?? null));
             $copy = clone $employee;
-            $copy->department_id = $this->isBoard($unit) ? $this->rootId($units) : $unit?->id;
+            $copy->department_id = $this->isBoard($unit) ? $this->rootId($units) : (Arr::first($over) ?? $unit)?->id;
             $asking->push($copy);
         }
 
@@ -77,6 +81,7 @@ class CyclePeople
             divisionId: $this->divisionOf($row[3], $units)?->id,
             jobTitleId: $row[4],
             evaluatorId: $this->pastTheBoard(($evaluators[$id] ?? null)?->id, $row[3], $units),
+            asManager: $row[3] !== null && ($managed[$id] ?? null) === $row[3]->id,
             boardOnly: $this->isBoard($row[3]),
         ));
     }

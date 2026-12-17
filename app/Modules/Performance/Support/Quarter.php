@@ -47,6 +47,11 @@ final readonly class Quarter
         return $this->number === 1 ? new self($this->year - 1, 4) : new self($this->year, $this->number - 1);
     }
 
+    public function next(): self
+    {
+        return $this->number === 4 ? new self($this->year + 1, 1) : new self($this->year, $this->number + 1);
+    }
+
     public function label(): string
     {
         return 'الربع '.self::ORDINALS[$this->number].' '.$this->year;

@@ -1547,8 +1547,18 @@ as work shifts did:
   least two** people who are neither HR's manager nor a system administrator,
   and who manage nobody: nobody enters HR's part of their own or of those they
   manage (readiness lists who is left out). The
-  scheduler must be running (`performance:daily`, 08:00). No screens yet. Next:
-  piece 3, review, verification and approval.
+  scheduler must be running (`performance:daily`, 08:00). No screens yet. ⚙️ **Its
+  piece 3, the route, is built** (2026-12-17, branch `performance-route` cut from
+  `performance-entry`, plan `docs/superpowers/plans/2026-12-17-performance-route.md`,
+  **not pushed**): review, verification, المدير العام's approval by إدارة, returning,
+  publication with kept versions, «اطّلعت», the review request, reopening,
+  improvement plans with their tasks, the home page's card, and six notifications
+  (API doc §23.11–§23.17). Deploy: `migrate` (four migrations), then `db:seed
+  --class=PermissionSeeder`, and give `performance.evaluations.view` to whoever in
+  HR reads evaluations. HR's manager and المدير العام need active accounts: they
+  verify and approve by position. A cycle already in entry needs nothing:
+  evaluations with both parts in move on at the next 08:00 run. No screens yet.
+  Next: piece 4, the reports and the monthly board.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

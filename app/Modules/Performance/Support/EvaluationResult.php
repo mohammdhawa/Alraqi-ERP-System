@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Performance\Support;
 
+use App\Modules\Performance\Enums\Band;
+use App\Modules\Performance\Models\PerformanceEvaluation;
 use App\Modules\Performance\Models\PerformanceScore;
 use Illuminate\Support\Collection;
 
@@ -39,5 +41,21 @@ final readonly class EvaluationResult
 
         // Σ doubled × weight, over 10 × the weights, is the share; in tenths of a percent, × 1000.
         return new self($scored, $scored === 0 ? null : intdiv(200 * $sum + $scored, 2 * $scored) / 10);
+    }
+
+    /**
+     * As the evaluation stores it. Under the least weight that must be scored
+     * there is no result, and verification will end it as not issued
+     * (evaluation design §9.2).
+     *
+     * @param  Collection<int, PerformanceScore>  $scores
+     * @return array{weights_scored: int, result: ?float, band: ?Band}
+     */
+    public static function columns(PerformanceEvaluation $evaluation, Collection $scores): array
+    {
+        $given = self::of($evaluation->templateVersion->weights(), $scores);
+        $result = $given->weightsScored >= $evaluation->cycle->ruleVersion->rules()->minWeightShare ? $given->result : null;
+
+        return ['weights_scored' => $given->weightsScored, 'result' => $result, 'band' => $result === null ? null : Band::of($result)];
     }
 }

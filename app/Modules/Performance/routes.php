@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Modules\Performance\Controllers\BatchController;
 use App\Modules\Performance\Controllers\CycleController;
 use App\Modules\Performance\Controllers\EvaluationController;
 use App\Modules\Performance\Controllers\NoteController;
 use App\Modules\Performance\Controllers\PartController;
+use App\Modules\Performance\Controllers\PlanController;
+use App\Modules\Performance\Controllers\ReviewRequestController;
 use App\Modules\Performance\Controllers\RuleController;
+use App\Modules\Performance\Controllers\StepController;
 use App\Modules\Performance\Controllers\TemplateController;
 use App\Modules\Performance\Controllers\TemplateVersionController;
 use Illuminate\Support\Facades\Route;
@@ -40,11 +44,40 @@ Route::middleware(['auth:sanctum', 'audit'])->name('performance.')->group(functi
         Route::get('/', [EvaluationController::class, 'index'])->name('index');
         Route::post('/submit-hr', [PartController::class, 'submitHr'])->name('submit-hr');
 
+        // Cut to what the caller may see: `EvaluationReaders`.
+        Route::get('/{evaluation}', [EvaluationController::class, 'show'])->whereNumber('evaluation')->name('show');
+
+        // Whoever holds the step: `EvaluationSteps`.
+        Route::post('/{evaluation}/pass', [StepController::class, 'pass'])->whereNumber('evaluation')->name('pass');
+        Route::post('/{evaluation}/return', [StepController::class, 'return'])->whereNumber('evaluation')->name('return');
+        Route::post('/{evaluation}/reopen', [StepController::class, 'reopen'])->whereNumber('evaluation')->name('reopen');
+
+        // The employee's request for another look; they ask under /api/me.
+        Route::prefix('/{evaluation}/review-request')->whereNumber('evaluation')->name('review-request.')->group(function () {
+            Route::post('/decide', [ReviewRequestController::class, 'decide'])->name('decide');
+            Route::post('/confirm', [ReviewRequestController::class, 'confirm'])->name('confirm');
+            Route::post('/send-back', [ReviewRequestController::class, 'sendBack'])->name('send-back');
+        });
+
         Route::prefix('/{evaluation}/parts/{part}')->whereNumber('evaluation')->whereIn('part', ['manager', 'hr'])->name('parts.')->group(function () {
             Route::get('/', [PartController::class, 'show'])->name('show');
             Route::put('/', [PartController::class, 'draft'])->name('draft');
             Route::post('/submit', [PartController::class, 'submit'])->name('submit');
         });
+    });
+
+    // المدير العام's: `Batches` refuses everyone else.
+    Route::get('/batches', [BatchController::class, 'index'])->name('batches.index');
+    Route::prefix('/cycles/{cycle}/batches/{division}')->whereNumber(['cycle', 'division'])->name('batches.')->group(function () {
+        Route::get('/', [BatchController::class, 'show'])->name('show');
+        Route::post('/approve', [BatchController::class, 'approve'])->name('approve');
+    });
+
+    // `ImprovementPlans` says whose; a task is the tasks module's to give.
+    Route::prefix('plans')->name('plans.')->group(function () {
+        Route::get('/', [PlanController::class, 'index'])->name('index');
+        Route::get('/{plan}', [PlanController::class, 'show'])->whereNumber('plan')->name('show');
+        Route::post('/{plan}/tasks', [PlanController::class, 'storeTask'])->whereNumber('plan')->name('tasks.store');
     });
 
     // By position too: `PerformanceNotes` says who writes and who reads.

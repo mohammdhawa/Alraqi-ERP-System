@@ -31,7 +31,7 @@ final class TaskQueries
     /** `open`: still worked or reviewed. `closed`: done or cancelled. */
     public const STATES = ['open', 'closed'];
 
-    public const ROW_RELATIONS = ['assigner', 'assignee', 'department'];
+    public const ROW_RELATIONS = ['assigner', 'assignee', 'department', 'improvementPlan'];
 
     public function __construct(
         private readonly TaskPeople $people,
@@ -181,6 +181,8 @@ final class TaskQueries
 
         $eloquent = new EloquentCollection($tasks->all());
         $eloquent->loadMissing(self::ROW_RELATIONS);
+        // Whom the row hides the plan from.
+        $eloquent->whereNotNull('improvement_plan_id')->loadMissing('collaborators');
         $eloquent->loadCount(['submissions as returns_count' => static fn (Builder $q) => $q->where('outcome', SubmissionOutcome::Returned->value)]);
         $eloquent->loadExists(['extensions as has_pending_extension' => static fn (Builder $q) => $q->where('status', ExtensionStatus::Pending->value)]);
 

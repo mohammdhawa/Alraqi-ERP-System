@@ -90,6 +90,8 @@ final class PermissionReach
         // HR's part of an evaluation (2026-12-19): the evaluations query
         // filtered by EntryPeople through the unit stored on each.
         'performance.evaluations.score',
+        // Reading evaluations (2026-12-20): `EvaluationReaders`, the same way.
+        'performance.evaluations.view',
     ];
 
     /**

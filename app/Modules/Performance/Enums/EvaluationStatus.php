@@ -14,6 +14,12 @@ enum EvaluationStatus: int
     case Published = 5;
     case NotIssued = 6;
 
+    /** Published or not issued: on no step of the route. */
+    public function isOver(): bool
+    {
+        return $this === self::Published || $this === self::NotIssued;
+    }
+
     public function label(): string
     {
         return match ($this) {

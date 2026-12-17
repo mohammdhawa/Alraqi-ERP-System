@@ -49,8 +49,9 @@ Schedule::command('tasks:daily-reminders')
     ->timezone($attendance->timezone())
     ->dailyAt('08:00');
 
-// The evaluation's morning (evaluation design §11.8): entry due soon, late
-// parts passed up, and HR's late ones, at 08:00 company time.
+// The evaluation's morning (evaluation design §11.8): steps nobody holds moved
+// on, ended improvement plans closed, entry's reminders, and one digest to
+// whoever something waits on, at 08:00 company time.
 Schedule::command('performance:daily')
     ->timezone($attendance->timezone())
     ->dailyAt('08:00');

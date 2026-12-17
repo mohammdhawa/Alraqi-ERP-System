@@ -65,9 +65,10 @@ class PermissionSeederTest extends TestCase
      * The evaluation's foundation added three (2026-12-18):
      * `hr.warning_types.manage`, `performance.cycles.manage`,
      * `performance.templates.manage`; its entry one (2026-12-19):
-     * `performance.evaluations.score`.
+     * `performance.evaluations.score`; its route's (2026-12-20):
+     * `performance.evaluations.view`.
      */
-    private const TOTAL = 56;
+    private const TOTAL = 57;
 
     public function test_it_seeds_exactly_the_expected_catalogue(): void
     {
@@ -92,7 +93,7 @@ class PermissionSeederTest extends TestCase
             'hr.warnings.create', 'hr.warnings.delete', 'hr.warnings.update', 'hr.warnings.view',
             'leave.balances.update', 'leave.balances.view', 'leave.excuses.create', 'leave.excuses.delete', 'leave.requests.returnToWork', 'leave.requests.view',
             'leave.types.create', 'leave.types.delete', 'leave.types.update',
-            'performance.cycles.manage', 'performance.evaluations.score', 'performance.templates.manage',
+            'performance.cycles.manage', 'performance.evaluations.score', 'performance.evaluations.view', 'performance.templates.manage',
             'scheduling.manage', 'scheduling.view',
             'tasks.statistics.view',
         ];

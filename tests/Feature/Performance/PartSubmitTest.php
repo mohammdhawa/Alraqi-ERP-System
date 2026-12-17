@@ -184,7 +184,7 @@ class PartSubmitTest extends TestCase
         $response = $this->submit('clerk1', 'staff', 'hr')->assertOk();
 
         $staff = $this->evaluationOf('staff');
-        $this->assertSame([90, '81.1', Band::VeryGood, EvaluationStatus::Entry], [$staff->weights_scored, $staff->result, $staff->band, $staff->status]);
+        $this->assertSame([90, '81.1', Band::VeryGood, EvaluationStatus::Review], [$staff->weights_scored, $staff->result, $staff->band, $staff->status]);
         $this->assertSame([], $this->score('staff', 1, EvaluationPart::Hr)->figures['days']);
         // Nobody is shown it yet (plan G1).
         $this->assertStringNotContainsString('81.1', json_encode($response->json()));
@@ -210,7 +210,7 @@ class PartSubmitTest extends TestCase
         $this->draft('clerk1', 'staff2', 'hr', $hr);
         $this->submit('clerk1', 'staff2', 'hr')->assertOk();
         $staff2 = $this->evaluationOf('staff2');
-        $this->assertSame([55, null, null, EvaluationStatus::Entry], [$staff2->weights_scored, $staff2->result, $staff2->band, $staff2->status]);
+        $this->assertSame([55, null, null, EvaluationStatus::Review], [$staff2->weights_scored, $staff2->result, $staff2->band, $staff2->status]);
     }
 
     public function test_the_general_manager_submits_hr_managers_whole_part(): void

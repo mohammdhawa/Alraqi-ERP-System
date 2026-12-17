@@ -7,14 +7,11 @@ namespace App\Modules\Performance\Services;
 use App\Modules\Auth\Models\User;
 use App\Modules\Departments\Models\Department;
 use App\Modules\Documents\Services\UnitManagers;
-use App\Modules\Performance\Enums\CycleStatus;
 use App\Modules\Performance\Enums\EvaluationPart;
 use App\Modules\Performance\Enums\EvaluationStatus;
 use App\Modules\Performance\Models\PerformanceCycle;
 use App\Modules\Performance\Models\PerformanceEvaluation;
 use App\Modules\Performance\Support\PartCriteria;
-use App\Modules\Tasks\Services\TaskCalendar;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -31,7 +28,7 @@ class EntryReminders
         private readonly EntryPeople $people,
         private readonly CycleDeadlines $deadlines,
         private readonly UnitManagers $managers,
-        private readonly TaskCalendar $calendar,
+        private readonly ReminderDays $days,
         private readonly PerformanceNotifier $notifier,
     ) {}
 
@@ -48,7 +45,8 @@ class EntryReminders
     {
         $counts = ['due_soon' => 0, 'passed_up' => 0, 'hr_late' => 0];
 
-        foreach (PerformanceCycle::query()->where('status', CycleStatus::Entry)->with('extensions')->orderBy('id')->get() as $cycle) {
+        foreach (PerformanceCycle::query()
+            ->whereHas('evaluations', static fn (Builder $query) => $query->where('status', EvaluationStatus::Entry))->with('extensions')->orderBy('id')->get() as $cycle) {
             $counts['due_soon'] += $this->remindDueSoon($cycle, $today);
             $counts['passed_up'] += $this->passUp($cycle, $today);
             $counts['hr_late'] += $this->tellHrsManager($cycle, $today);
@@ -63,7 +61,7 @@ class EntryReminders
 
         foreach ($this->waiting($cycle) as $employeeId => $dues) {
             $soon = array_filter($dues, fn (string $due): bool => $today <= $due
-                && $this->firstWorkingDay($employeeId, $this->daysBefore($due, self::DAYS_BEFORE), $today), ARRAY_FILTER_USE_KEY);
+                && $this->days->isFirstFrom($employeeId, ReminderDays::before($due, self::DAYS_BEFORE), $today), ARRAY_FILTER_USE_KEY);
 
             if ($soon !== []) {
                 $this->notifier->entryDueSoon($employeeId, $cycle, array_sum($soon), min(array_keys($soon)));
@@ -79,7 +77,7 @@ class EntryReminders
         $sent = 0;
 
         foreach ($this->passedUp($cycle, $today) as $managerId => $dues) {
-            $new = array_filter($dues, fn (string $due): bool => $this->firstWorkingDay($managerId, $this->daysBefore($due, -1), $today), ARRAY_FILTER_USE_KEY);
+            $new = array_filter($dues, fn (string $due): bool => $this->days->isFirstFrom($managerId, ReminderDays::before($due, -1), $today), ARRAY_FILTER_USE_KEY);
 
             if ($new !== []) {
                 $this->notifier->entryPassedUp($managerId, $cycle, array_sum($new));
@@ -97,7 +95,7 @@ class EntryReminders
         $late = $this->missing($cycle, EvaluationPart::Hr)->get()
             ->filter(fn (PerformanceEvaluation $evaluation): bool => $this->dueOf($cycle, $evaluation) < $today)->count();
 
-        if ($managerId === null || $late === 0 || ! $this->calendar->workingOn([$managerId], $today)[$managerId]) {
+        if ($managerId === null || $late === 0 || $this->days->working([$managerId], $today) === []) {
             return 0;
         }
         $this->notifier->hrEntryLate($managerId, $cycle, $late);
@@ -177,17 +175,6 @@ class EntryReminders
 
     private function dueOf(PerformanceCycle $cycle, PerformanceEvaluation $evaluation): string
     {
-        return $this->deadlines->dueOn($cycle, $evaluation->division_id === null ? null : (int) $evaluation->division_id);
-    }
-
-    private function daysBefore(string $date, int $days): string
-    {
-        return CarbonImmutable::parse($date)->subDays($days)->toDateString();
-    }
-
-    /** Whether today is their first working day from a date on. */
-    private function firstWorkingDay(int $employeeId, string $from, string $today): bool
-    {
-        return $today >= $from && $this->calendar->nextWorkingDay($employeeId, $this->daysBefore($from, 1)) === $today;
+        return $this->deadlines->of($evaluation->setRelation('cycle', $cycle));
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Resources;
 
 use App\Modules\HR\Resources\EmployeeStub;
+use App\Modules\Performance\Enums\PlanStatus;
 use App\Modules\Tasks\Models\Task;
 use App\Shared\Models\Attachment;
 use Illuminate\Http\Request;
@@ -41,10 +42,25 @@ class TaskResource extends JsonResource
             'timeliness'            => $task->timeliness,
             'requires_attachment'   => $task->requires_attachment,
             'series_id'             => $task->series_id,
+            'improvement_plan'      => self::plan($task, $request),
             'returns_count'         => (int) ($task->returns_count ?? 0),
             'has_pending_extension' => (bool) ($task->has_pending_extension ?? false),
             'created_at'            => $task->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * The improvement plan it is in, while it stands. Collaborators come from
+     * any unit, and are not told a colleague has one.
+     *
+     * @return array{id: int, label: string}|null
+     */
+    private static function plan(Task $task, Request $request): ?array
+    {
+        $plan = $task->improvement_plan_id === null ? null : $task->improvementPlan;
+
+        return $plan === null || $plan->status === PlanStatus::Cancelled || $task->collaborators->contains('employee_id', $request->user()?->employee_id)
+            ? null : ['id' => $plan->id, 'label' => 'ضمن خطة التحسين'];
     }
 
     /**

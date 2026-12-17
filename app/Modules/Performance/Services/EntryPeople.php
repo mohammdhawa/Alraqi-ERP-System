@@ -10,7 +10,6 @@ use App\Modules\Departments\Models\Department;
 use App\Modules\Documents\Services\HrSenders;
 use App\Modules\Documents\Services\UnitManagers;
 use App\Modules\HR\Models\Employee;
-use App\Modules\Performance\Enums\CycleStatus;
 use App\Modules\Performance\Enums\EvaluationPart;
 use App\Modules\Performance\Enums\EvaluationStatus;
 use App\Modules\Performance\Exceptions\PerformanceException;
@@ -21,6 +20,7 @@ use App\Shared\Services\AccessScope;
 use App\Shared\Support\RowScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Who enters which part of an evaluation (evaluation design §9.4, §9.5; plan
@@ -108,6 +108,28 @@ class EntryPeople
         return $unit === null || $unit->code === config('performance.board_unit_code') ? [] : array_values(Department::subtreeIds([$unit->id]));
     }
 
+    /**
+     * Those this employee is over: in the subtree of the unit they manage,
+     * but whoever was evaluated as its manager before them, and whoever
+     * manages a unit above it today. The board is no step.
+     *
+     * @param  Builder<PerformanceEvaluation>  $query
+     * @return Builder<PerformanceEvaluation>
+     */
+    public function over(Builder $query, ?Employee $manager): Builder
+    {
+        $unit = $manager === null ? null : $this->managers->unitOf($manager);
+
+        if ($unit === null || $unit->code === config('performance.board_unit_code')) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query
+            ->whereIn('department_id', Department::subtreeIds([$unit->id]))
+            ->where(static fn (Builder $q) => $q->where('as_manager', false)->orWhere('department_id', '!=', $unit->id))
+            ->whereNotIn('employee_id', $this->managersFrom($unit));
+    }
+
     public function scopeOf(User $scorer): RowScope
     {
         return $this->scopes->for($scorer, self::PERMISSION);
@@ -136,7 +158,10 @@ class EntryPeople
             return $query
                 ->where(static fn (Builder $q) => $q->whereNull('hr_submitted_by')->orWhere('hr_submitted_by', '!=', $me))
                 ->where(function (Builder $q) use ($user, $me): void {
-                    $q->where('evaluator_id', $me)->orWhere(fn (Builder $over) => $this->passedUpTo($over, $user->employee));
+                    $q->where('evaluator_id', $me)
+                        // Returned to whoever had submitted it, too.
+                        ->orWhere(static fn (Builder $back) => $back->where('manager_submitted_by', $me)->whereNull('manager_submitted_at'))
+                        ->orWhere(fn (Builder $over) => $this->passedUpTo($over, $user->employee));
                 });
         }
 
@@ -172,21 +197,11 @@ class EntryPeople
     private function passedUpTo(Builder $query, Employee $manager): void
     {
         $unit = $this->managers->unitOf($manager);
+        $above = $unit === null ? [] : $this->managersFrom($unit);
 
-        if ($unit === null || $unit->code === config('performance.board_unit_code')) {
-            $query->whereRaw('1 = 0');
-
-            return;
-        }
-
-        $above = [(int) $unit->manager_id];
-        $unit->loadAncestors();
-        for ($parent = $unit->parent; $parent !== null; $parent = $parent->parent) {
-            $above[] = (int) $parent->manager_id;
-        }
-
-        $query
-            ->whereIn('department_id', Department::subtreeIds([$unit->id]))
+        $this->over($query, $manager)
+            // One returned has days of its own (plan H4).
+            ->where(fn (Builder $q) => $q->whereNull('entry_due_on')->orWhereDate('entry_due_on', '<', $this->calendar->today()))
             ->where(static fn (Builder $q) => $q->whereNull('evaluator_id')->orWhereNotIn('evaluator_id', $above))
             ->where(function (Builder $q): void {
                 $q->whereRaw('1 = 0');
@@ -198,15 +213,28 @@ class EntryPeople
             });
     }
 
-    /** @return array<int, array<int, ?int>> cycle in entry → its divisions whose deadline has passed */
+    /** @return list<int> whoever manages this unit, and each one above it */
+    private function managersFrom(Department $unit): array
+    {
+        $unit->loadAncestors();
+        $managers = [];
+        for ($above = $unit; $above !== null; $above = $above->parent) {
+            $managers[] = (int) $above->manager_id;
+        }
+
+        return $managers;
+    }
+
+    /** @return array<int, array<int, ?int>> cycle with anyone in entry → their divisions whose deadline has passed */
     private function late(): array
     {
         $today = $this->calendar->today();
         $late = [];
 
-        $cycles = PerformanceCycle::query()->where('status', CycleStatus::Entry)->whereDate('entry_due_on', '<', $today)->with('extensions')->get();
+        $inEntry = static fn (Builder|HasMany $query) => $query->where('status', EvaluationStatus::Entry);
+        $cycles = PerformanceCycle::query()->whereHas('evaluations', $inEntry)->whereDate('entry_due_on', '<', $today)->with('extensions')->get();
         foreach ($cycles as $cycle) {
-            $divisions = $cycle->evaluations()->distinct()->pluck('division_id')->map(static fn (mixed $id): ?int => $id === null ? null : (int) $id);
+            $divisions = $inEntry($cycle->evaluations())->distinct()->pluck('division_id')->map(static fn (mixed $id): ?int => $id === null ? null : (int) $id);
             $late[$cycle->id] = $divisions->filter(fn (?int $id): bool => $this->deadlines->dueOn($cycle, $id) < $today)->values()->all();
         }
 

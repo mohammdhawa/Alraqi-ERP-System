@@ -7,6 +7,7 @@ namespace App\Modules\Tasks\Models;
 use App\Modules\Auth\Models\User;
 use App\Modules\Departments\Models\Department;
 use App\Modules\HR\Models\Employee;
+use App\Modules\Performance\Models\ImprovementPlan;
 use App\Modules\Tasks\Enums\TaskEventType;
 use App\Modules\Tasks\Enums\TaskPriority;
 use App\Modules\Tasks\Enums\TaskStatus;
@@ -47,7 +48,7 @@ class Task extends Model
 
     protected $fillable = [
         'title', 'description', 'priority', 'status', 'assigned_by', 'assignee_id', 'department_id',
-        'due_date', 'original_due_date', 'requires_attachment', 'series_id', 'seen_at', 'started_at', 'done_on',
+        'due_date', 'original_due_date', 'requires_attachment', 'series_id', 'improvement_plan_id', 'seen_at', 'started_at', 'done_on',
         'done_at', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'locked_at', 'locked_due', 'locked_outcome',
     ];
 
@@ -169,6 +170,16 @@ class Task extends Model
     public function series(): BelongsTo
     {
         return $this->belongsTo(TaskSeries::class, 'series_id');
+    }
+
+    /**
+     * The improvement plan it was given in (evaluation design §11.4), or null.
+     *
+     * @return BelongsTo<ImprovementPlan, $this>
+     */
+    public function improvementPlan(): BelongsTo
+    {
+        return $this->belongsTo(ImprovementPlan::class, 'improvement_plan_id');
     }
 
     /**

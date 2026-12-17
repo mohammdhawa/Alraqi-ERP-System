@@ -67,7 +67,7 @@ class PartPresenter
      */
     public function heading(PerformanceEvaluation $evaluation): array
     {
-        $dueOn = $this->deadlines->dueOn($evaluation->cycle, $evaluation->division_id);
+        $dueOn = $this->deadlines->of($evaluation);
 
         return [
             'id'        => $evaluation->id,

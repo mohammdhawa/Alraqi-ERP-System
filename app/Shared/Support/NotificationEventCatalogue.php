@@ -139,8 +139,10 @@ final class NotificationEventCatalogue
 
     public const TASK_SERIES_STOPPED = 'task.series_stopped';
 
-    // The performance evaluation (evaluation design §11.8). Every one carries
-    // reference_type `performance_cycle` and a count, and names nobody.
+    // The performance evaluation (evaluation design §11.8). Entry's carry
+    // reference_type `performance_cycle` and a count, and name nobody; the
+    // daily digest has a count and no reference; the rest carry the
+    // evaluation or the improvement plan. None carries a result.
     public const PERFORMANCE_ENTRY_STARTED = 'performance.entry_started';
 
     public const PERFORMANCE_ENTRY_DUE_SOON = 'performance.entry_due_soon';
@@ -148,6 +150,18 @@ final class NotificationEventCatalogue
     public const PERFORMANCE_ENTRY_PASSED_UP = 'performance.entry_passed_up';
 
     public const PERFORMANCE_HR_ENTRY_LATE = 'performance.hr_entry_late';
+
+    public const PERFORMANCE_RETURNED = 'performance.returned';
+
+    public const PERFORMANCE_AWAITING_DECISION = 'performance.awaiting_decision';
+
+    public const PERFORMANCE_PUBLISHED = 'performance.published';
+
+    public const PERFORMANCE_REVIEW_REQUESTED = 'performance.review_requested';
+
+    public const PERFORMANCE_REVIEW_DECIDED = 'performance.review_decided';
+
+    public const PERFORMANCE_PLAN_OPENED = 'performance.plan_opened';
 
     /**
      * Arabic display labels — the `type_label` a client shows verbatim (C20).
@@ -202,6 +216,12 @@ final class NotificationEventCatalogue
         self::PERFORMANCE_ENTRY_DUE_SOON   => 'اقتربت مهلة التقييم',
         self::PERFORMANCE_ENTRY_PASSED_UP  => 'انتقل إليك إدخال تقييمات',
         self::PERFORMANCE_HR_ENTRY_LATE    => 'تقييمات الموارد البشرية متأخرة',
+        self::PERFORMANCE_RETURNED         => 'أُعيد إليك تقييم',
+        self::PERFORMANCE_AWAITING_DECISION => 'تقييمات تنتظر قرارك',
+        self::PERFORMANCE_PUBLISHED        => 'صدر تقييمك',
+        self::PERFORMANCE_REVIEW_REQUESTED => 'طلب مراجعة تقييم',
+        self::PERFORMANCE_REVIEW_DECIDED   => 'انتهت مراجعة التقييم',
+        self::PERFORMANCE_PLAN_OPENED      => 'خطة تحسين',
     ];
 
     /**

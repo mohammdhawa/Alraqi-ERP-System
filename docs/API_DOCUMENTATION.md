@@ -361,7 +361,7 @@ Permission string format: `{module}.{resource}.{action}`.
 | Auth – Audit      | `auth.audit.view` — **no create/update/delete**, see [§9](#9-audit-log--سجل-التدقيق); `auth.audit.viewValues` — **field-level**, see below |
 | Scheduling        | `scheduling.view`, `scheduling.manage` — ⚙️ 2026-11-09, **company-only**, HR's work shifts ([§19](#19-work-shifts--الورديات-والجداول)) |
 | Documents         | `documents.view`, `documents.templates.manage` — ⚙️ 2026-11-22, **company-only**, no seeded role ([§20](#20-documents--foundations-المستندات)). Uploading a unit's stamp and deleting a signature are **not permissions**: the system administrator's alone |
-| Performance       | `performance.cycles.manage`, `performance.templates.manage` — ⚙️ 2026-12-16, **company-only**, no seeded role; `performance.evaluations.score` — ⚙️ 2026-12-17, scopable, no seeded role ([§23](#23-performance--تقييم-الأداء)) |
+| Performance       | `performance.cycles.manage`, `performance.templates.manage` — ⚙️ 2026-12-16, **company-only**, no seeded role; `performance.evaluations.score`, `performance.evaluations.view` — ⚙️ 2026-12-17, scopable, no seeded role ([§23](#23-performance--تقييم-الأداء)) |
 
 > `hr.assignments` has no `update` or `delete` **by design**, not by omission:
 > سجل التعيين is append-only, because editing a historical posting changes what
@@ -1053,7 +1053,7 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `document.stamp_missing` (§20.13) | the system administrators | **the unit** (`department`), not a document | ⚙️ 2026-11-30 the units' stamps, filtered to those without one (§20.3) | the full text |
 | `announcement.sent` (2026-11-28) | every recipient of an announcement (§21) | the announcement (`announcement`) | ⚙️ 2026-11-30 the announcement, under «إعلاناتي» (`GET /api/me/announcements/{id}`) | the announcement (`GET /api/me/announcements/{id}`) |
 | `task.*` (2026-12-15; `task.series_stopped` 2026-12-16) | the parties of a task (§22.9, who is told what); a series' assigner for `task.series_stopped` | the task (`task`); **none** for `task.overdue_digest` | the task | the task (`GET /api/tasks/{id}`); the digest opens «مهامي» (`view=mine`) |
-| `performance.*` (2026-12-17) | evaluators, HR's scorers and HR's manager (§23.10) | the cycle (`performance_cycle`) | the list §23.10 names | the same for `view=to_enter`; the rest is dashboard work |
+| `performance.*` (2026-12-17) | entry's: evaluators, HR's scorers and HR's manager (§23.10); the route's (§23.17): submitters, whoever decides, the employee, and their manager | the cycle (`performance_cycle`) for entry's; **none** for `performance.awaiting_decision`; the plan (`performance_improvement_plan`) for `performance.plan_opened`; the evaluation (`performance_evaluation`) for the rest | what §23.10 and §23.17 name | the same; the employee's two open `GET /api/me/evaluations/{id}`, and المدير العام's batches are dashboard work |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
@@ -2227,6 +2227,13 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzzz6| POST   | `/api/performance/evaluations/submit-hr`     | bearer   | `performance.evaluations.score` (§23.7) |
 | 18zzzzz7| GET/POST | `/api/performance/notes`                   | bearer   | a manager over the employee (§23.9) |
 | 18zzzzz8| GET    | `/api/performance/notes/{note}/attachments/{attachment}` | bearer | who reads the note (§23.9) |
+| 18zzzzz9| GET    | `/api/performance/evaluations/{evaluation}`  | bearer   | by position / `performance.evaluations.view` (§23.12) |
+| 18zzzzz10| POST  | `/api/performance/evaluations/{evaluation}/pass`, `/return` | bearer | whoever holds the step (§23.11) |
+| 18zzzzz11| POST  | `/api/performance/evaluations/{evaluation}/reopen` | bearer | HR's manager (§23.16) |
+| 18zzzzz12| GET/POST | `/api/performance/batches`, `/api/performance/cycles/{cycle}/batches/{division}[/approve]` | bearer | المدير العام (§23.13) |
+| 18zzzzz13| POST  | `/api/performance/evaluations/{evaluation}/review-request/decide`, `/confirm`, `/send-back` | bearer | whoever holds the request (§23.15) |
+| 18zzzzz14| GET/POST | `/api/performance/plans[/{plan}]`, `/api/performance/plans/{plan}/tasks` | bearer | by position / `performance.evaluations.view` (§23.14) |
+| 18zzzzz15| GET/POST | `/api/me/evaluations[/{evaluation}]`, `/acknowledge`, `/review-request` | bearer | — (self-scoped, §23.15) |
 | 19| GET         | `/api/auth/audit-logs`                       | bearer   | `auth.audit.view`      |
 | 20| GET         | `/api/auth/audit-logs/{auditLog}`            | bearer   | `auth.audit.view`      |
 | 21| GET         | `/api/departments`                           | bearer   | `departments.view`     |
@@ -3699,6 +3706,7 @@ One object of **cards, each `null` until its module can answer** (requirements
   "approvals": { "pending_count": 1 },
   "leave_requests": { "pending_count": 1 },
   "tasks": { "due_today": 1, "overdue": 0, "awaiting_my_review": 2 },
+  "performance": { "to_enter": 3, "awaiting_me": 1, "batches": 0, "empty_plans": 0, "unacknowledged": 1 },
   "salary": null
 }
 ```
@@ -3750,6 +3758,12 @@ One object of **cards, each `null` until its module can answer** (requirements
   effective due date (§22.1) is today (`due_today`) or already past
   (`overdue`), and the tasks waiting on my review (`awaiting_my_review`, as
   `view=to_review`). Never `null`; zeros when there is none.
+- ⚙️ `performance` — **new 2026-12-17** (§23): the parts I have to enter
+  (`to_enter`: `view=to_enter` and `view=hr_entry` together), what waits on my
+  decision (`awaiting_me`, as `view=awaiting_me`), the batches ready for
+  المدير العام (`batches`, 0 for everyone else), the improvement plans with no
+  task yet among those I may read (`empty_plans`, as `plans?state=empty`), and
+  my own results I have not acknowledged (`unacknowledged`). Never `null`.
 
 
 ### 17.4 My days — the month calendar
@@ -6392,6 +6406,10 @@ of §22.2 plus:
   `data.reviewer_id`; `actor` `null`: the system). Show `label`.
 - `reviewer` is who reviews it **now** (the table above); `null` when no one
   can.
+- ⚙️ `improvement_plan` (2026-12-17, on every row and here): `{"id": 4,
+  "label": "ضمن خطة التحسين"}` for a task of an open or ended plan (§23.14).
+  `null` for any other task, once the plan is cancelled, and **to its
+  collaborators always**: they are not told a colleague has a plan.
 - **`abilities` is the client's only guide** to which buttons to show; every
   route still checks for itself.
 - Every act below answers **200** with this same object, as the caller now
@@ -6778,8 +6796,9 @@ current unit. Q15: not counted until due. Q16: only those with tasks.
 `docs/superpowers/specs/2026-12-16-performance-evaluation-design.md`). HR sets
 the weights and the rules by quarter, opens a quarter's **cycle**, sees what to
 settle first, and **starts entry**, which creates one evaluation for each
-person. ⚙️ **Since 2026-12-17 (piece 2)** managers and HR **enter the scores**
-(§23.6–§23.10); nothing is reviewed, approved or shown to the employee yet.
+person. ⚙️ **Since 2026-12-17** managers and HR **enter the scores** (piece 2,
+§23.6–§23.10), and an evaluation goes through **review, verification and
+approval** to the employee (piece 3, §23.11–§23.17).
 Warning types, which the evaluation reads, are in [§8.4](#84-warnings--الإنذارات).
 
 | Permission | Opens |
@@ -6787,10 +6806,11 @@ Warning types, which the evaluation reads, are in [§8.4](#84-warnings--الإن
 | `performance.cycles.manage` «إدارة دورات التقييم» | §23.1–§23.3 |
 | `performance.templates.manage` «إدارة قوالب التقييم وقواعده» | §23.4, §23.5 |
 | `performance.evaluations.score` «إدخال تقييم الموارد البشرية» | HR's part, §23.6–§23.8 |
+| `performance.evaluations.view` «الاطلاع على تقييمات الأداء» | reading evaluations and plans, §23.12, §23.14 |
 
-The first two are **company-only**; the third takes a scope. None is seeded into a
+The first two are **company-only**; the others take a scope. None is seeded into a
 role. The manager's part follows position, not a permission, as reviewing,
-verifying and approving will.
+verifying and approving do.
 
 A quarter is always sent as `{ "year": 2027, "quarter": 1 }`: `year` 2026–2100,
 `quarter` 1–4. Dates are company dates.
@@ -7018,8 +7038,8 @@ has two parts, named in every path as `manager` and `hr`:
 - A criterion whose weight is 0 is in neither part. A part left with none is not
   asked for.
 - Neither part ever shows the other's scores, 02's included.
-- **When both are in, the result and its band are stored and shown to nobody
-  yet.** The evaluation stays in status `1` until piece 3 reviews it.
+- **When both are in, the result and its band are stored** and the evaluation
+  moves to its first step (§23.11).
 
 ### 23.7 A part — read, draft, submit
 
@@ -7109,12 +7129,14 @@ A refusal that is not about one criterion is under `errors.evaluation`.
 ### 23.8 The lists — ما عليّ إدخاله
 
 `GET /api/performance/evaluations?view=`, open to any account and empty for
-whoever has nothing to enter. Paginated, 25 a page, 50 at most.
+whoever has nothing in it. Paginated, 25 a page, 50 at most.
 
 | `view` | Holds |
 |---|---|
 | `to_enter` | the manager's parts the caller may enter, those passed up to them included |
 | `hr_entry` | HR's parts the caller may enter |
+| `awaiting_me` | ⚙️ what waits on the caller's decision, the oldest first (§23.11) |
+| `unit` | ⚙️ the evaluations the caller may open (§23.12), the newest quarter first; also by `status` |
 
 `state` is `open` (default) or `submitted`: what the caller submitted, and for
 `hr_entry` every submitted one they could have entered. Filters: `cycle_id`,
@@ -7174,3 +7196,288 @@ sends the dated ones at 08:00 company time, on the person's first working day.
 | `performance.entry_due_soon` | اقتربت مهلة التقييم | those with parts missing | two days before the deadline | the same |
 | `performance.entry_passed_up` | انتقل إليك إدخال تقييمات | the next manager up | the day after it | `view=to_enter` |
 | `performance.hr_entry_late` | تقييمات الموارد البشرية متأخرة | HR's manager | every working day while any is late | the cycle's progress, if they hold `performance.cycles.manage` |
+
+### 23.11 The route — review, verification, approval
+
+⚙️ **New 2026-12-17** (evaluation piece 3; plan
+`docs/superpowers/plans/2026-12-17-performance-route.md`). Once both parts are in,
+an evaluation moves on by itself, and **no step needs a permission**:
+
+| Status | Held by | Skipped when |
+|---|---|---|
+| `2` مراجعة المدير الأعلى | the first manager above whoever submitted the manager's part, never whoever submitted either part | that would be المدير العام, HR's manager or nobody |
+| `3` تحقق الموارد البشرية | HR's manager | the post is vacant, or the evaluation is their own |
+| `4` اعتماد المدير العام | المدير العام, by batch (§23.13) | — |
+
+Who holds a step is read from the tree every time: a post that changes hands
+takes what waits with it, and what a vacancy leaves with nobody moves on at 08:00.
+**HR's manager's own evaluation** goes from entry straight to `4`.
+
+| Method & path | Body | |
+|---|---|---|
+| `POST /api/performance/evaluations/{evaluation}/pass` | `reason?` | «تم اعتماد الخطوة.» |
+| `POST /api/performance/evaluations/{evaluation}/return` | `parts`, `reason` | «أُعيد التقييم.» |
+
+Both answer `{id, status, status_label}`: the status it **moved to**, which may be
+two steps on.
+
+- **Passing** is for `2` and `3`. At `4`: **422** «يُعتمد هذا التقييم مع دفعة
+  إدارته.». Verifying one with too few weights scored ends it as «لم يصدر تقييم»,
+  unless it was published before: then المدير العام closes it with the batch.
+- **An overdue review** (the rules' `review_days` have passed) may be moved on by
+  HR's manager too, with a `reason` (5–1000); without one, **422** on `reason`.
+  `can.pass_needs_reason` says when. Send `reason` **only** then: with the review
+  already made, **422** «تغيّرت حالة هذا التقييم منذ فتحته. افتحه من جديد.», so that
+  a second press verifies nothing.
+- **Returning** is open to whoever holds any of the three steps. `parts` is
+  `["manager"]`, `["hr"]` or both; `reason` 5–1000. The part opens again with its
+  scores as the draft, due the rules' `entry_days` from today (or the cycle's own
+  deadline, if later); **a part not named stays submitted**. Once corrected it
+  takes **every step again**. Whoever had submitted it may correct it, and whoever
+  may enter it now.
+- Anyone else: **403** «هذا التقييم لا ينتظر قرارك.».
+
+**`view=awaiting_me`** (§23.8) is everything waiting on the caller but the batches.
+A row is §23.7's heading (`id`, `cycle`, `due_on`, `late`, `employee`, `unit`,
+`job_title`, …) with `since`, `result`, `band` and `step`:
+
+| `step` | What to do |
+|---|---|
+| `review`, `verification` | pass or return |
+| `late_review` | HR's manager: another's overdue review, to pass on with a reason |
+| `review_request` | decide it (§23.15) |
+| `review_confirm` | confirm it, or send it back (§23.15) |
+
+### 23.12 One evaluation — and who sees what
+
+`GET /api/performance/evaluations/{evaluation}`, cut to the caller:
+
+| Who | Sees |
+|---|---|
+| المدير العام, HR's manager, `performance.evaluations.view` within its scope, whoever holds its step | `work` and `published` |
+| every manager over the person it is about | `published`, once there is one, or that none was issued. While it is worked on again, `parts` and `history` too are as they were before. Never whoever took the post of a unit's manager after them, nor anyone under them today |
+| the employee, **whatever they hold** | nothing here: **403**. Theirs is §23.15 |
+| while it is in entry, those of the above who may come to enter a part of it (any manager over the person, its scorers), **even with the permission** | `withheld: true`: which parts are in, and no score, evidence, note or history. What was published before is still shown |
+
+```json
+{
+  "id": 31, "cycle": { "id": 2, "label": "الربع الأول 2027" },
+  "employee": { "id": 14, "full_name": "ليلى أحمد", "employee_number": "700000004" },
+  "status": 3, "status_label": "تحقق الموارد البشرية", "not_issued_reason": null,
+  "parts": {
+    "manager": { "asked": true, "submitted": true, "submitted_at": "…", "submitted_by": { "id": 9, "…": "…" } },
+    "hr": { "asked": true, "submitted": true, "submitted_at": "…", "submitted_by": { "id": 21, "…": "…" } }
+  },
+  "withheld": false,
+  "work": {
+    "unit": { "id": 22, "name": "قسم الأداء" }, "division": { "id": 17, "name": "…" }, "job_title": null,
+    "employed_from": "2027-01-01", "employed_to": "2027-03-31",
+    "scheduled_days": 77, "leave_days": 3, "work_share": "96.10",
+    "evaluator": { "id": 9, "…": "…" },
+    "submitted": { "manager": { "by": { "id": 9, "…": "…" }, "at": "…" }, "hr": { "by": { "id": 21, "…": "…" }, "at": "…" } },
+    "training_need": "دورة في الحصر",
+    "weights_scored": 100, "result": "82.5", "band": 2, "band_label": "جيد جداً",
+    "rules": { "…": "§23.5" },
+    "criteria": [
+      { "criterion": 2, "code": "02", "label": "السلوك المهني", "weight": 10,
+        "manager": { "proposed": null, "figures": null, "score": 4, "not_available": false, "reason": null, "entered_by": { "id": 9, "…": "…" } },
+        "hr": { "proposed": null, "figures": null, "score": 5, "not_available": false, "reason": "…", "entered_by": { "id": 21, "…": "…" } } }
+    ]
+  },
+  "published": null,
+  "moved": [{ "criterion": 1, "proposed": 5, "figures": { "…": "§23.7" } }],
+  "evidence": { "3": [ { "…": "§23.7" } ] },
+  "notes": [],
+  "history": [{ "type": 6, "label": "إعادة التقييم", "by": { "id": 9, "…": "…" }, "at": "…", "reason": "راجع درجة الجودة" }],
+  "review_request": null,
+  "can": { "pass": true, "pass_needs_reason": false, "return": true, "reopen": false, "decide_review": false, "confirm_review": false }
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `can` | the only guide to the buttons |
+| `work` | what is on the route now; null to whoever sees only what is published, and once it is published. Only submitted parts are in it: a draft is its writer's |
+| `published` | the version that stands, `{number, origin, approved_at, detail}`; `detail` is `work`'s shape **as it was approved**. Null when there is none. Both are filled while a published one is reopened |
+| `moved` | at verification, to HR's manager: the proposals of `01` and `03` that would be different today. The stored ones stay unless the part is returned |
+| `band` | `1` ممتاز (90 and over) · `2` جيد جداً (75) · `3` جيد (60) · `4` مقبول (50) · `5` خطة تحسين |
+| `history` | what happened, who and why; never a score |
+
+**`view=unit`** (§23.8) lists what the caller may open so: §23.7's heading with
+`status`, `status_label`, `result` and `band`, those of the version that stands to
+whoever sees only that. Filter by `status` as well.
+
+### 23.13 المدير العام's batches — دفعات الإدارات
+
+A batch is the evaluations of one إدارة waiting for approval. It is **ready** when
+none of that إدارة's is before that step, leaving aside those المدير العام
+returned and those reopened: these are `supplementary` and are approved as they
+arrive. Everyone else: **403** «هذه الصفحة للمدير العام.».
+
+| Method & path | |
+|---|---|
+| `GET /api/performance/batches` | a bare list, the ready first; `cycle_id` optional |
+| `GET /api/performance/cycles/{cycle}/batches/{division}` | one, with its results |
+| `POST /api/performance/cycles/{cycle}/batches/{division}/approve` | `{ "stamp": "…" }` → `{published, not_issued}`, «تم اعتماد 12 تقييماً.» |
+
+```json
+{
+  "cycle": { "id": 2, "label": "الربع الأول 2027" }, "division": { "id": 17, "name": "…" },
+  "ready": true, "waiting": 12, "pending": 0, "supplementary": 0,
+  "stamp": "9f2c…",
+  "bands": { "1": 2, "2": 6, "3": 3, "4": 0, "5": 1 },
+  "previous_bands": { "1": 1, "2": 7, "3": 2, "4": 1, "5": 0 },
+  "evaluations": [
+    { "id": 31, "employee": { "…": "…" }, "unit": { "id": 22, "name": "…" }, "job_title": null,
+      "result": "82.5", "band": 2, "will_be_issued": true, "supplementary": false, "previous_result": "78.0" }
+  ]
+}
+```
+
+The list's rows stop at `supplementary`. To take one out, open it and return it
+(§23.11), then approve the rest.
+
+- **Send the `stamp` of the batch as it was shown.** If anything in it changed
+  meanwhile: **422** «تغيّرت الدفعة منذ فتحتها. راجعها ثم اعتمدها.» — show it again.
+- `will_be_issued: false` is one with too few weights scored: the approval closes
+  it as not issued.
+- All of it or none. Each published one keeps a version, its quarter's tasks are
+  locked, and a result under 50 opens an improvement plan.
+- **422** «لم تكتمل هذه الدفعة بعد. بقي N.» · «لا تقييمات بانتظار اعتمادك في هذه
+  الإدارة.» · on `stamp` «افتح الدفعة ثم اعتمدها.».
+
+When every evaluation of a cycle is published or not issued, the cycle is مكتملة.
+
+### 23.14 Improvement plans — خطط التحسين
+
+A published result under 50 opens one, until the end of the quarter after the one
+evaluated (or the one after that, if fewer than 30 days remain). It belongs to
+whoever manages the employee **today** (a manager stands in the unit they manage,
+wherever they are filed; the board's unit is no step), and its tasks are ordinary tasks (§22).
+
+| Method & path | |
+|---|---|
+| `GET /api/performance/plans` | paginated; `state` = `open`, `empty` (open with no task) or `ended`; `search` |
+| `GET /api/performance/plans/{plan}` | with `tasks` and `can_add_task` |
+| `POST /api/performance/plans/{plan}/tasks` | §22.3's body **without `assignee_id`**; 201 «تم إسناد المهمة.», the task as §22.4 |
+
+```json
+{ "id": 4, "employee": { "…": "…" }, "unit": { "id": 22, "name": "…" },
+  "cycle": { "id": 2, "label": "الربع الأول 2027" },
+  "opened_on": "2027-04-25", "ends_on": "2027-06-30",
+  "status": { "value": 1, "label": "مفتوحة" }, "tasks_count": 1,
+  "tasks": [{ "id": 90, "title": "أرشفة العقود", "due_date": "2027-05-20", "status": 2, "status_label": "قيد التنفيذ", "outcome": "upcoming" }],
+  "can_add_task": true }
+```
+
+`status.value`: `1` مفتوحة · `2` منتهية · `3` ملغاة (the result rose to 50 or more,
+or was withdrawn; its tasks stay ordinary tasks).
+
+- **Who reads:** the managers over the employee now, HR's manager, المدير العام,
+  and `performance.evaluations.view` within its scope. Never the employee: **403**
+  «لا يمكنك فتح هذه الخطة.».
+- **Who adds:** any manager who may give them a task. **422** on `due_date`
+  «الموعد يجب أن يكون ضمن مدة الخطة (حتى 2027-06-30).» · «هذه الخطة ليست مفتوحة.».
+
+### 23.15 The employee's own, and the review request
+
+| Method & path | |
+|---|---|
+| `GET /api/me/evaluations` | a bare list, newest quarter first |
+| `GET /api/me/evaluations/{evaluation}` | one; another's, or one not out yet, is **404** |
+| `POST /api/me/evaluations/{evaluation}/acknowledge` | «تم تسجيل اطلاعك.» — a date, and it waives nothing |
+| `POST /api/me/evaluations/{evaluation}/review-request` | `reason` (10–2000): «وصل طلبك.» |
+
+All answer with the row:
+
+```json
+{ "id": 31, "cycle": { "id": 2, "label": "الربع الأول 2027" },
+  "issued": true, "message": null,
+  "result": "82.5", "band": 2, "band_label": "جيد جداً",
+  "published_at": "2027-04-25T10:00:00+03:00", "acknowledged_at": null,
+  "review": { "can_request": true, "until": "2027-05-02", "state": null, "changed": null } }
+```
+
+**Nothing else is ever told to the employee**: no score, reason, name, or that it is
+being worked on again: a row not issued stays, and a review asked for meanwhile is
+taken as usual, and waits for the result that replaces this one. `issued: false` carries `message` «لم يصدر تقييم عن هذا
+الربع.», and `result`, `band`, `published_at` and `review` null. A new version is
+acknowledged anew.
+
+**Once an evaluation**, within the rules' `review_request_days` of its publication.
+`review.state` is null, `open` or `closed`; `changed` says, once closed, whether the
+result changed. **422** «طلبت مراجعة هذا التقييم من قبل.» · «انتهت مهلة طلب
+المراجعة.».
+
+**Deciding.** The manager above whoever submitted the manager's part, whoever that
+is, decides; then HR's manager confirms. One decision is enough when they are the
+same person, when the request is HR's manager's own, when that manager submitted the
+manager's part, or when the post is vacant.
+
+| Method & path | Body | |
+|---|---|---|
+| `POST …/evaluations/{evaluation}/review-request/decide` | `change`, `reason` (5–2000), `scores?` | «تم تسجيل القرار.» |
+| `POST …/evaluations/{evaluation}/review-request/confirm` | — | «تم إغلاق الطلب.» |
+| `POST …/evaluations/{evaluation}/review-request/send-back` | `note` (5–1000) | «أُعيد الطلب.» |
+
+```json
+{ "change": true, "reason": "الدليل مقنع",
+  "scores": { "manager": { "4": { "score": 5, "reason": "محضر التسليم" } }, "hr": { "2": { "score": 4, "reason": "…" } } } }
+```
+
+They answer `{state, changed, result, band}`: the result as decided. `state` is `1`
+بانتظار قرار المدير الأعلى, `2` بانتظار تأكيد مدير الموارد البشرية, `3` مغلق.
+`scores` may give a score to a criterion marked «غير متاح», and never the reverse.
+**The result never falls.** Nothing is published, or told, before it closes; then a
+change is a new version.
+
+**422:** «لم تتغيّر أي درجة.» · «طلب المراجعة لا يخفض النتيجة.» · on
+`scores.{part}.{criterion}` «هذا المعيار ليس في هذا الجزء.» or «لا درجة لهذا المعيار:
+المهام أقل من الحد.».
+
+In §23.12, `review_request` holds all of it: `state`, `state_label`, `changed`,
+`result`, `band`, `reason`, `requested_at`, `version`, `decision_reason`,
+`decided_scores` (`{part, criterion, was, score, reason}`), `decided_by`,
+`decided_at`, `sent_back_note`, `confirmed_by`, `closed_at`. It is null once the result
+it led to is withdrawn.
+
+### 23.16 Reopening — إعادة الفتح
+
+`POST /api/performance/evaluations/{evaluation}/reopen` with `reason` (5–1000):
+«أُعيد فتح التقييم.», `{id, status, status_label}`. The only other way to change what
+was approved. **HR's manager**; المدير العام for that manager's own, and for all
+while the post is vacant.
+
+It goes through the whole route again from entry, with its scores as the draft, and
+comes to المدير العام as `supplementary`. **Until it is approved everyone reads the
+version before**, the employee included. The cycle stays مكتملة. If it then ends with
+too few weights, المدير العام's approval **withdraws** the published result: nobody
+reads it any more, and the employee is told their evaluation changed; a review they
+had asked for meanwhile lapses, and their right to ask is whole again. If the person
+becomes المدير العام meanwhile, the reopening ends and the approved result stands.
+
+One **not issued** is read again as on the day entry starts: unit, evaluator, days.
+One published keeps its unit and evaluator, and takes the days as they are now.
+
+**422:** «هذا التقييم ما زال في مساره.» · «أغلق طلب المراجعة أولاً.» · «ما زال السبب
+قائماً: أيام العمل أقل من الحد الأدنى.» (or the other reasons of §23.3) · «لم يعد هذا
+الموظف ضمن هذه الدورة.».
+
+### 23.17 The route's notifications, and the daily run
+
+None carries a result. The reference is the evaluation (`performance_evaluation`)
+but where said.
+
+| `type` | `type_label` | To | When | Open |
+|---|---|---|---|---|
+| `performance.returned` | أُعيد إليك تقييم | whoever had submitted the part, once if both were theirs | returned, with the reason | the part (§23.7) |
+| `performance.awaiting_decision` | تقييمات تنتظر قرارك | whoever holds a step or a request, and المدير العام for ready batches | **one digest** on each of their working days while any waits: «العدد: N.». No reference | `view=awaiting_me`; المدير العام's batches |
+| `performance.published` | صدر تقييمك | the employee, unless they have left | first published, published again, or withdrawn | `GET /api/me/evaluations/{id}` |
+| `performance.review_requested` | طلب مراجعة تقييم | who decides it | asked, or sent back | §23.12 |
+| `performance.review_decided` | انتهت مراجعة التقييم | the employee, and whoever submitted the manager's part | closed | the employee: their own row; the other: §23.12 |
+| `performance.plan_opened` | خطة تحسين | the employee's manager | opened, then weekly while it has no task. Reference: the plan (`performance_improvement_plan`) | §23.14 |
+
+A result a review changes sends `review_decided` only. `performance:daily` (08:00
+company time), in order: moves on what a vacancy left with nobody, closes the review
+requests nobody is left to confirm, ends the plans past their day, then sends entry's
+reminders (§23.10), the digest and the empty plans'.

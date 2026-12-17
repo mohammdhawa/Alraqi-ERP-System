@@ -227,4 +227,27 @@ class NoteTest extends TestCase
             }
         }
     }
+
+    public function test_whoever_opens_the_evaluation_in_full_opens_its_notes_files(): void
+    {
+        $this->started();
+        $reader = $this->person($this->units['hr']);
+        $this->grant($this->accountOf($reader), 'performance.evaluations.view', $this->units['a']);
+        $note = $this->write('headA1', 'staff', more: ['attachments' => [UploadedFile::fake()->image('دليل.png')]])->assertCreated()->json('data');
+        $url = "/api/performance/notes/{$note['id']}/attachments/{$note['attachments'][0]['id']}";
+
+        Sanctum::actingAs($this->accountOf($reader));
+        $this->get($url)->assertOk();
+        $this->getJson("/api/performance/evaluations/{$this->evaluationOf('staff')->id}")->assertOk()->assertJsonPath('data.notes.0.id', $note['id']);
+
+        // Withheld from whoever may still enter, and from another unit's reader.
+        $this->scorer('clerk1');
+        $this->grant($this->accountOf($this->people['clerk1']), 'performance.evaluations.view');
+        Sanctum::actingAs($this->accountOf($this->people['clerk1']));
+        $this->getJson($url)->assertForbidden();
+        $other = $this->person($this->units['hr']);
+        $this->grant($this->accountOf($other), 'performance.evaluations.view', $this->units['b']);
+        Sanctum::actingAs($this->accountOf($other));
+        $this->getJson($url)->assertForbidden();
+    }
 }

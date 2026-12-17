@@ -14,6 +14,7 @@ use App\Modules\Me\Controllers\MyAttendanceDaysController;
 use App\Modules\Me\Controllers\MyPhotoController;
 use App\Modules\Me\Controllers\MyProfileController;
 use App\Modules\Me\Controllers\MySummaryController;
+use App\Modules\Performance\Controllers\MyEvaluationController;
 use App\Modules\Scheduling\Controllers\MyShiftSwapController;
 use Illuminate\Support\Facades\Route;
 
@@ -154,6 +155,16 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
     Route::post('/shift-swaps/{swap}/cancel', [MyShiftSwapController::class, 'cancel'])
         ->whereNumber('swap')
         ->name('me.shift-swaps.cancel');
+
+    // The caller's own evaluations (evaluation design §11.2): the approved
+    // result and its band, never the scores. Another's, or one not out yet,
+    // is a 404.
+    Route::prefix('/evaluations')->name('me.evaluations.')->group(function () {
+        Route::get('/', [MyEvaluationController::class, 'index'])->name('index');
+        Route::get('/{evaluation}', [MyEvaluationController::class, 'show'])->whereNumber('evaluation')->name('show');
+        Route::post('/{evaluation}/acknowledge', [MyEvaluationController::class, 'acknowledge'])->whereNumber('evaluation')->name('acknowledge');
+        Route::post('/{evaluation}/review-request', [MyEvaluationController::class, 'askReview'])->whereNumber('evaluation')->name('review-request');
+    });
 
     // Announcements the caller received (documents design §12): only a
     // recipient sees one, anyone else gets 404; a deleted one answers 410 to

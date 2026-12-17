@@ -40,8 +40,9 @@ final class TaskCreation
     /**
      * @param  array<string, mixed>  $input
      * @param  array<int, UploadedFile>  $files
+     * @param  ?int  $improvementPlanId  the plan it is in; only the evaluation's own page names one, never the request
      */
-    public function create(User $by, array $input, array $files = []): Task
+    public function create(User $by, array $input, array $files = [], ?int $improvementPlanId = null): Task
     {
         $assigner = $by->employee_id === null ? null : Employee::find($by->employee_id);
         $assignee = Employee::find($input['assignee_id']);
@@ -54,7 +55,7 @@ final class TaskCreation
         $stored = [];
 
         try {
-            $task = DB::transaction(function () use ($by, $input, $files, $assigner, $assignee, $collaborators, &$stored): Task {
+            $task = DB::transaction(function () use ($by, $input, $files, $improvementPlanId, $assigner, $assignee, $collaborators, &$stored): Task {
                 $task = Task::create([
                     'title'               => $input['title'],
                     'description'         => $input['description'] ?? null,
@@ -66,6 +67,7 @@ final class TaskCreation
                     'due_date'            => $input['due_date'],
                     'original_due_date'   => $input['due_date'],
                     'requires_attachment' => (bool) ($input['requires_attachment'] ?? false),
+                    'improvement_plan_id' => $improvementPlanId,
                 ]);
 
                 foreach ($collaborators as $id) {

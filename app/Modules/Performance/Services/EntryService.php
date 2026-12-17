@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Performance\Services;
 
 use App\Modules\Auth\Models\User;
-use App\Modules\Performance\Enums\Band;
 use App\Modules\Performance\Enums\Criterion;
 use App\Modules\Performance\Enums\EvaluationPart;
 use App\Modules\Performance\Enums\EvaluationStatus;
@@ -20,8 +19,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The only writer of scores (evaluation design §9.1): each act in one
- * transaction, under a lock on the evaluation's row.
+ * The only writer of scores (evaluation design §9.1) but `ReviewRequests`,
+ * which changes those of a published one: each act in one transaction, under a lock on the evaluation's row.
  */
 class EntryService
 {
@@ -31,6 +30,7 @@ class EntryService
     public function __construct(
         private readonly EntryPeople $people,
         private readonly ProposedScores $proposals,
+        private readonly EvaluationRoute $route,
     ) {}
 
     /**
@@ -71,7 +71,8 @@ class EntryService
 
     /**
      * Check the draft against what is proposed now, keep both with the
-     * figures behind them, and once every part is in, the result.
+     * figures behind them, and once every part is in, the result and the next
+     * step.
      */
     public function submit(PerformanceEvaluation $evaluation, EvaluationPart $part, User $user): PerformanceEvaluation
     {
@@ -88,7 +89,7 @@ class EntryService
                 $part->key().'_submitted_at' => now(),
             ]);
             if (PartCriteria::complete($evaluation)) {
-                $evaluation->fill($this->result($evaluation));
+                $evaluation->fill(EvaluationResult::columns($evaluation, $evaluation->scores()->get()));
             }
             $evaluation->save();
 
@@ -96,6 +97,7 @@ class EntryService
                 'part'   => $part->key(),
                 'scores' => array_map(static fn (int $criterion, array $row): array => ['criterion' => $criterion] + $row, array_keys($rows), $rows),
             ] + ($part === EvaluationPart::Manager ? ['training_need' => $evaluation->training_need] : []));
+            $this->route->settle($evaluation);
 
             return $evaluation;
         });
@@ -141,24 +143,6 @@ class EntryService
         }
 
         return $errors === [] ? $rows : throw ValidationException::withMessages($errors);
-    }
-
-    /**
-     * Under the least weight that must be scored there is no result, and
-     * verification will end it as not issued (evaluation design §9.2).
-     *
-     * @return array{weights_scored: int, result: ?float, band: ?Band}
-     */
-    private function result(PerformanceEvaluation $evaluation): array
-    {
-        $result = EvaluationResult::of($evaluation->templateVersion->weights(), $evaluation->scores()->get());
-        $issued = $result->result !== null && $result->weightsScored >= $evaluation->cycle->ruleVersion->rules()->minWeightShare;
-
-        return [
-            'weights_scored' => $result->weightsScored,
-            'result'         => $issued ? $result->result : null,
-            'band'           => $issued ? Band::of($result->result) : null,
-        ];
     }
 
     /** The evaluation under its lock, once this user may still write this part. */

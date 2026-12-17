@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One party's score for one criterion. Written by `EntryService` alone.
+ * One party's score for one criterion. Written by `EntryService`, and by
+ * `ReviewRequests` when a review changes it.
  *
  * NO HasAuditLog, deliberately: the audit log's readers may not see a score
  * or its reason (evaluation design §10).

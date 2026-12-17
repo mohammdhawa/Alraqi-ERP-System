@@ -39,6 +39,7 @@ class PerformanceNotes
         private readonly AttendanceCalendar $calendar,
         private readonly UnitManagers $managers,
         private readonly EntryPeople $entry,
+        private readonly EvaluationReaders $readers,
         private readonly AttachmentStore $files,
     ) {}
 
@@ -48,7 +49,7 @@ class PerformanceNotes
         $quarter = Quarter::of($notedOn);
         $author = $by->employee;
 
-        if ($author === null || $author->is($about) || ! $this->isOver($author, $this->unitsIn($about, $quarter))) {
+        if ($author === null || $author->is($about) || ! $this->isOver($author, $this->unitsIn($about, $quarter)) || $this->managesNow($about, $author)) {
             throw PerformanceException::forbidden(self::CANNOT_WRITE);
         }
 
@@ -92,7 +93,7 @@ class PerformanceNotes
             ->when(! $this->managesNow($reader, $about), static fn (Builder $query) => $query->where('author_id', $reader->id));
     }
 
-    /** Beside `readable()`: whoever may read the manager's part that the note is evidence for. */
+    /** Beside `readable()`: whoever may read the manager's part it is evidence for, or opens that evaluation in full. */
     public function mayRead(PerformanceNote $note, User $user): bool
     {
         $reader = $user->employee;
@@ -102,10 +103,17 @@ class PerformanceNotes
 
         return $reader->id === (int) $note->author_id
             || $this->managesNow($reader, $note->employee)
-            || $this->entry->readable($user, EvaluationPart::Manager)
-                ->where('employee_id', $note->employee_id)
-                ->whereHas('cycle', static fn (Builder $cycle) => $cycle->whereDate('starts_on', Quarter::of($note->noted_on->toDateString())->startsOn()))
-                ->exists();
+            || $this->isEvidenceIn($note, $this->entry->readable($user, EvaluationPart::Manager))
+            || $this->isEvidenceIn($note, $this->readers->inFull($user));
+    }
+
+    /** @param  Builder<PerformanceEvaluation>  $evaluations */
+    private function isEvidenceIn(PerformanceNote $note, Builder $evaluations): bool
+    {
+        return $evaluations
+            ->where('employee_id', $note->employee_id)
+            ->whereHas('cycle', static fn (Builder $cycle) => $cycle->whereDate('starts_on', Quarter::of($note->noted_on->toDateString())->startsOn()))
+            ->exists();
     }
 
     /** @return Builder<PerformanceNote> everyone's, for the evaluation's quarter: evidence for its manager's part */
