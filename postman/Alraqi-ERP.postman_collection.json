@@ -164,6 +164,16 @@
 			"type": "string"
 		},
 		{
+			"key": "evaluationId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "noteId",
+			"value": "1",
+			"type": "string"
+		},
+		{
 			"key": "evaluationTemplateId",
 			"value": "1",
 			"type": "string"
@@ -5576,6 +5586,485 @@
 								}
 							}
 						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - entry",
+			"description": "API_DOCUMENTATION.md §23.6–§23.8 (2026-12-17). Entering the two parts of an evaluation once its cycle's entry has started. The manager's part goes by position; HR's needs `performance.evaluations.score`. Set `evaluationId` from a list's row.",
+			"item": [
+				{
+					"name": "My people to evaluate",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations?view=to_enter&state=open&cycle_id=&division_id=&search=&page=1&per_page=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "to_enter"
+								},
+								{
+									"key": "state",
+									"value": "open"
+								},
+								{
+									"key": "cycle_id",
+									"value": ""
+								},
+								{
+									"key": "division_id",
+									"value": ""
+								},
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "25"
+								}
+							]
+						},
+						"description": "§23.8 — the manager's parts the caller may enter, those passed up to them after the deadline included. state: open · submitted."
+					},
+					"response": []
+				},
+				{
+					"name": "HR's grid",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations?view=hr_entry&state=open&cycle_id=&division_id=&search=&page=1&per_page=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "hr_entry"
+								},
+								{
+									"key": "state",
+									"value": "open"
+								},
+								{
+									"key": "cycle_id",
+									"value": ""
+								},
+								{
+									"key": "division_id",
+									"value": ""
+								},
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "25"
+								}
+							]
+						},
+						"description": "§23.8 — HR's parts, each row with its three criteria and the proposed attendance score. 50 a page at most."
+					},
+					"response": []
+				},
+				{
+					"name": "Open the manager's part",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/manager",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"manager"
+							]
+						},
+						"description": "§23.7 — criteria with their proposals, figures and evidence, the training need and the quarter's notes. 403 «لا يمكنك فتح هذا التقييم.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Save the manager's draft",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/manager",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"manager"
+							]
+						},
+						"description": "§23.7 — any of the part's criteria by number; one not sent stays. «تم حفظ المسودة.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"scores\": {\n    \"2\": {\n      \"score\": 3\n    },\n    \"3\": {\n      \"score\": 4\n    },\n    \"4\": {\n      \"score\": 5,\n      \"reason\": \"أنجز المخططات دون إعادة\"\n    },\n    \"5\": {\n      \"score\": 3\n    },\n    \"7\": {\n      \"score\": 4\n    },\n    \"8\": {\n      \"not_available\": true,\n      \"reason\": \"عمل مكتبي\"\n    }\n  },\n  \"training_need\": \"دورة في الحصر\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Submit the manager's part",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/manager/submit",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"manager",
+								"submit"
+							]
+						},
+						"description": "§23.7 — no body: the saved draft, checked against the figures as they are now. 422 names every fault under scores.{criterion}. Cannot be undone yet."
+					},
+					"response": []
+				},
+				{
+					"name": "Open HR's part",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/hr",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"hr"
+							]
+						},
+						"description": "§23.7 — attendance, half of conduct, and the HR evaluation."
+					},
+					"response": []
+				},
+				{
+					"name": "Save HR's draft",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/hr",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"hr"
+							]
+						},
+						"description": "§23.7 — criteria 1, 2 and 6. A score other than the proposed one needs a reason to be submitted.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"scores\": {\n    \"1\": {\n      \"score\": 4\n    },\n    \"2\": {\n      \"score\": 4\n    },\n    \"6\": {\n      \"score\": 3\n    }\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Submit HR's part",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/hr/submit",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"hr",
+								"submit"
+							]
+						},
+						"description": "§23.7 — no body: the saved draft."
+					},
+					"response": []
+				},
+				{
+					"name": "Submit HR's page",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/submit-hr",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"submit-hr"
+							]
+						},
+						"description": "§23.7 — up to 50, each on its own: 200 with `submitted` and `refused`.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"evaluation_ids\": [\n    {{evaluationId}}\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - notes",
+			"description": "API_DOCUMENTATION.md §23.9 (2026-12-17). A manager's dated notes about an employee: evidence for the manager's part, never shown to the employee, never edited or deleted. Set `employeeId`, and `noteId` and `attachmentId` from a note.",
+			"item": [
+				{
+					"name": "List an employee's notes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/notes?employee_id={{employeeId}}&year=2026&quarter=4&page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"notes"
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "{{employeeId}}"
+								},
+								{
+									"key": "year",
+									"value": "2026"
+								},
+								{
+									"key": "quarter",
+									"value": "4"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.9 — newest first. year and quarter together, or neither."
+					},
+					"response": []
+				},
+				{
+					"name": "Write a note",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/notes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"notes"
+							]
+						},
+						"description": "§23.9 — about this quarter or the one before, by a manager over a unit they were in. 201 «تم حفظ الملاحظة.».",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "employee_id",
+									"value": "{{employeeId}}",
+									"type": "text"
+								},
+								{
+									"key": "body",
+									"value": "أنجز تقرير الموقع قبل موعده.",
+									"type": "text"
+								},
+								{
+									"key": "noted_on",
+									"value": "2026-12-17",
+									"type": "text"
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Download a note's file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/notes/{{noteId}}/attachments/{{attachmentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"notes",
+								"{{noteId}}",
+								"attachments",
+								"{{attachmentId}}"
+							]
+						},
+						"description": "§23.9 — 404 for another note's file."
 					},
 					"response": []
 				}
