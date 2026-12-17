@@ -169,6 +169,21 @@
 			"type": "string"
 		},
 		{
+			"key": "divisionId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "batchStamp",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "planId",
+			"value": "1",
+			"type": "string"
+		},
+		{
 			"key": "noteId",
 			"value": "1",
 			"type": "string"
@@ -5931,6 +5946,751 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\n  \"evaluation_ids\": [\n    {{evaluationId}}\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - route",
+			"description": "API_DOCUMENTATION.md §23.11–§23.13, §23.16 (2026-12-17). Review, verification and المدير العام's approval follow position, no permission: sign in as whoever holds the step. Set `evaluationId` from `Waiting on me`, and `cycleId`, `divisionId` and `batchStamp` from the batches.",
+			"item": [
+				{
+					"name": "Waiting on me",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations?view=awaiting_me&cycle_id=&division_id=&search=&page=1&per_page=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "awaiting_me"
+								},
+								{
+									"key": "cycle_id",
+									"value": ""
+								},
+								{
+									"key": "division_id",
+									"value": ""
+								},
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "25"
+								}
+							]
+						},
+						"description": "§23.11 — `step` says what to do: review, late_review, verification, review_request or review_confirm."
+					},
+					"response": []
+				},
+				{
+					"name": "Evaluations I may open",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations?view=unit&status=&cycle_id=&division_id=&search=&page=1&per_page=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "unit"
+								},
+								{
+									"key": "status",
+									"value": ""
+								},
+								{
+									"key": "cycle_id",
+									"value": ""
+								},
+								{
+									"key": "division_id",
+									"value": ""
+								},
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "25"
+								}
+							]
+						},
+						"description": "§23.12 — also by `status`."
+					},
+					"response": []
+				},
+				{
+					"name": "Open an evaluation",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}"
+							]
+						},
+						"description": "§23.12 — cut to the caller; `can` is the guide to the buttons. 403 to the employee themself, whatever they hold."
+					},
+					"response": []
+				},
+				{
+					"name": "Pass a step",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/pass",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"pass"
+							]
+						},
+						"description": "§23.11 — review or verification. Only HR's manager moving on another's overdue review sends `{\"reason\": \"…\"}`; with one, a step that is already made is refused.",
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Return it for correction",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/return",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"return"
+							]
+						},
+						"description": "§23.11 — `parts`: manager, hr or both. A part not named stays submitted.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"parts\": [\n    \"manager\"\n  ],\n  \"reason\": \"راجع درجة جودة العمل\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reopen a settled one",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/reopen",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"reopen"
+							]
+						},
+						"description": "§23.16 — HR's manager; المدير العام for that manager's own. The last version stands until the new one is approved.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"صُحّحت بيانات الربع\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "List the batches",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/batches?cycle_id=",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"batches"
+							],
+							"query": [
+								{
+									"key": "cycle_id",
+									"value": ""
+								}
+							]
+						},
+						"description": "§23.13 — المدير العام only; the ready first."
+					},
+					"response": []
+				},
+				{
+					"name": "Show a batch",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}/batches/{{divisionId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}",
+								"batches",
+								"{{divisionId}}"
+							]
+						},
+						"description": "§23.13 — with its results, the bands beside last quarter's, and the `stamp` its approval must carry."
+					},
+					"response": []
+				},
+				{
+					"name": "Approve a batch",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}/batches/{{divisionId}}/approve",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}",
+								"batches",
+								"{{divisionId}}",
+								"approve"
+							]
+						},
+						"description": "§23.13 — all or none. 422 if it changed since it was shown.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"stamp\": \"{{batchStamp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - review requests and plans",
+			"description": "API_DOCUMENTATION.md §23.14, §23.15 (2026-12-17). A review request is decided by the manager above whoever submitted the manager's part, then confirmed by HR's manager. A result under 50 opens an improvement plan. Set `evaluationId` and `planId`.",
+			"item": [
+				{
+					"name": "Uphold the result",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/review-request/decide",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"review-request",
+								"decide"
+							]
+						},
+						"description": "§23.15.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"change\": false,\n  \"reason\": \"الدرجات مطابقة للأدلة\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Change scores",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/review-request/decide",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"review-request",
+								"decide"
+							]
+						},
+						"description": "§23.15 — of either part, by criterion, each with a reason. 422 if the result would fall.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"change\": true,\n  \"reason\": \"الدليل مقنع\",\n  \"scores\": {\n    \"manager\": {\n      \"4\": {\n        \"score\": 5,\n        \"reason\": \"محضر التسليم\"\n      }\n    }\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Confirm the decision",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/review-request/confirm",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"review-request",
+								"confirm"
+							]
+						},
+						"description": "§23.15 — HR's manager; final, and a change is published now."
+					},
+					"response": []
+				},
+				{
+					"name": "Send it back",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/review-request/send-back",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"review-request",
+								"send-back"
+							]
+						},
+						"description": "§23.15 — to be decided again.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"note\": \"أرفق المحضر\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "List improvement plans",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/plans?state=empty&search=&page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"plans"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "empty"
+								},
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.14 — `state`: open, empty or ended."
+					},
+					"response": []
+				},
+				{
+					"name": "Show a plan",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/plans/{{planId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"plans",
+								"{{planId}}"
+							]
+						},
+						"description": "§23.14 — with its tasks and their results so far."
+					},
+					"response": []
+				},
+				{
+					"name": "Give a plan a task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/plans/{{planId}}/tasks",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"plans",
+								"{{planId}}",
+								"tasks"
+							]
+						},
+						"description": "§23.14 — a task's own body (§22.3) without `assignee_id`, due before the plan ends.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"أرشفة العقود\",\n  \"description\": \"عقود الربع الماضي\",\n  \"due_date\": \"2027-05-20\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - my evaluations",
+			"description": "API_DOCUMENTATION.md §23.15 (2026-12-17). The employee's own: the approved result and its band, and nothing of how it was reached. Set `evaluationId` from the list.",
+			"item": [
+				{
+					"name": "My evaluations",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/evaluations",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"evaluations"
+							]
+						},
+						"description": "§23.15 — a bare list, newest quarter first."
+					},
+					"response": []
+				},
+				{
+					"name": "One of mine",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/evaluations/{{evaluationId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"evaluations",
+								"{{evaluationId}}"
+							]
+						},
+						"description": "§23.15 — 404 for another's, or one not out yet."
+					},
+					"response": []
+				},
+				{
+					"name": "I have seen it",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/evaluations/{{evaluationId}}/acknowledge",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"evaluations",
+								"{{evaluationId}}",
+								"acknowledge"
+							]
+						},
+						"description": "§23.15 — «اطّلعت»: a date, and nothing waived."
+					},
+					"response": []
+				},
+				{
+					"name": "Ask for a review",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/evaluations/{{evaluationId}}/review-request",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"evaluations",
+								"{{evaluationId}}",
+								"review-request"
+							]
+						},
+						"description": "§23.15 — once an evaluation, within the rules' days of its publication.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"لم يُحسب عملي في مشروع الأرشفة\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
