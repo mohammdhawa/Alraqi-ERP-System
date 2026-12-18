@@ -65,6 +65,7 @@ class EvaluationListTest extends TestCase
             'job_title'    => $response->json('data.0.job_title'),
             'has_draft'    => false,
             'submitted_at' => null,
+            'submitted_by' => null,
             'passed_up'    => false,
         ], $response->json('data.0'));
 
@@ -172,16 +173,72 @@ class EvaluationListTest extends TestCase
 
     public function test_the_grid_costs_a_fixed_number_of_queries(): void
     {
-        $count = function (int $perPage): int {
+        $count = function (int $perPage, string $state = 'open'): int {
             DB::flushQueryLog();
             DB::enableQueryLog();
-            $this->assertCount($perPage, $this->list('clerk1', 'hr_entry', "&per_page={$perPage}")->json('data'));
+            $this->assertCount($perPage, $this->list('clerk1', 'hr_entry', "&per_page={$perPage}&state={$state}")->json('data'));
 
             return count(DB::getQueryLog());
         };
         $count(3);
 
         $this->assertLessThanOrEqual($count(3) + 3, $count(7));
+
+        // Submitted, each row naming who did it.
+        PerformanceEvaluation::query()->where('cycle_id', $this->cycle->id)->whereKeyNot($this->evaluationOf('clerk1')->id)
+            ->update(['hr_submitted_by' => $this->people['clerk2']->id, 'hr_submitted_at' => now()]);
+        $count(3, 'submitted');
+        $this->assertLessThanOrEqual($count(3, 'submitted') + 3, $count(7, 'submitted'));
+    }
+
+    public function test_hrs_filters_hold_their_cycles_and_divisions(): void
+    {
+        $this->cycle([], 2027, 2);
+        Sanctum::actingAs($this->accountOf($this->people['clerk1']));
+
+        $filters = $this->getJson('/api/performance/evaluations/filters?view=hr_entry')->assertOk();
+        $this->assertSame([$this->cycle->id], array_column($filters->json('data.cycles'), 'id'));
+        $this->assertSame([2, 'إدخال التقييمات', 'الربع الأول 2027'], [
+            $filters->json('data.cycles.0.status'), $filters->json('data.cycles.0.status_label'), $filters->json('data.cycles.0.label'),
+        ]);
+        $this->assertEqualsCanonicalizing([$this->units['a']->id, $this->units['b']->id, $this->units['hr']->id], array_column($filters->json('data.divisions'), 'id'));
+        $this->assertContains('وحدة HR', array_column($filters->json('data.divisions'), 'name'));
+
+        $this->assertCount(3, $this->getJson("/api/performance/evaluations/filters?view=hr_entry&cycle_id={$this->cycle->id}")->json('data.divisions'));
+        $this->getJson('/api/performance/evaluations/filters?view=hr_entry&cycle_id=999')->assertOk()->assertJsonPath('data.divisions', []);
+        $this->getJson('/api/performance/evaluations/filters')->assertUnprocessable()->assertJsonValidationErrors('view');
+        $this->getJson('/api/performance/evaluations/filters?view=unit')->assertUnprocessable()->assertJsonValidationErrors('view');
+
+        // What they submitted keeps its cycle among the filters.
+        PerformanceEvaluation::query()->where('cycle_id', $this->cycle->id)->whereKeyNot($this->evaluationOf('clerk1')->id)
+            ->update(['hr_submitted_by' => $this->people['clerk1']->id, 'hr_submitted_at' => now()]);
+        $this->assertSame([$this->cycle->id], array_column($this->getJson('/api/performance/evaluations/filters?view=hr_entry')->json('data.cycles'), 'id'));
+    }
+
+    public function test_a_scoped_scorer_gets_only_their_units(): void
+    {
+        $this->grant($this->accountOf($this->people['clerk2']), 'performance.evaluations.score', $this->units['hr']);
+        Sanctum::actingAs($this->accountOf($this->people['clerk2']));
+
+        $filters = $this->getJson('/api/performance/evaluations/filters?view=hr_entry')->assertOk();
+        $this->assertSame([$this->units['hr']->id], array_column($filters->json('data.divisions'), 'id'));
+        $this->assertSame([$this->cycle->id], array_column($filters->json('data.cycles'), 'id'));
+
+        Sanctum::actingAs($this->accountOf($this->people['staff']));
+        $this->assertSame(['cycles' => [], 'divisions' => []], $this->getJson('/api/performance/evaluations/filters?view=hr_entry')->assertOk()->json('data'));
+    }
+
+    public function test_rows_say_who_submitted(): void
+    {
+        $this->evaluationOf('staff')->update(['hr_submitted_by' => $this->people['clerk2']->id, 'hr_submitted_at' => now()]);
+
+        $row = $this->list('clerk1', 'hr_entry', '&state=submitted')->json('data.0');
+        $this->assertSame($this->people['clerk2']->id, $row['submitted_by']['id']);
+        $this->assertSame($this->people['clerk2']->employee_number, $row['submitted_by']['employee_number']);
+        $this->assertNull($this->list('clerk1', 'hr_entry')->json('data.0.submitted_by'));
+
+        $this->evaluationOf('staff')->update(['manager_submitted_by' => $this->people['headA1']->id, 'manager_submitted_at' => now()]);
+        $this->assertSame($this->people['headA1']->id, $this->list('headA1', 'to_enter', '&state=submitted')->json('data.0.submitted_by.id'));
     }
 
     public function test_progress_counts_parts(): void

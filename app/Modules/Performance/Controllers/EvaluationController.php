@@ -6,6 +6,7 @@ namespace App\Modules\Performance\Controllers;
 
 use App\Modules\Auth\Models\User;
 use App\Modules\Performance\Models\PerformanceEvaluation;
+use App\Modules\Performance\Requests\EvaluationFiltersRequest;
 use App\Modules\Performance\Requests\EvaluationsIndexRequest;
 use App\Modules\Performance\Requests\SubmitHrPartsRequest;
 use App\Modules\Performance\Services\EvaluationLists;
@@ -38,6 +39,16 @@ class EvaluationController extends Controller
         };
 
         return $this->paginated(JsonResource::collection($page));
+    }
+
+    /** The filters HR's grid may offer this caller (§23.8). */
+    public function filters(EvaluationFiltersRequest $request, EvaluationLists $lists): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $cycleId = $request->validated('cycle_id');
+
+        return $this->success($lists->hrFilters($user, $cycleId === null ? null : (int) $cycleId));
     }
 
     public function show(Request $request, PerformanceEvaluation $evaluation, EvaluationPresenter $presenter): JsonResponse

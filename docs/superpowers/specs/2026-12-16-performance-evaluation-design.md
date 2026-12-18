@@ -683,7 +683,9 @@ Piece 1, 2026-12-16 (`docs/superpowers/plans/2026-12-16-performance-foundation.m
   dashboard's form has the list (piece 5), then the type is compulsory. With a
   type, the warning keeps the type's name as it was that day, and takes the new
   one's if HR corrects the type. Without one it is
-  unclassified and shows in the settle-first list.
+  unclassified and shows in the settle-first list. **Compulsory since dashboard
+  part 1 (2026-12-18):** a new warning must take a type; an old unclassified one
+  may still be edited without one.
 - **F2** — Deleting a warning type that was used retires it instead. A retired
   type is not for new warnings.
 - **F3** — A version's quarter is stored as that quarter's first day. The seeded
@@ -881,3 +883,22 @@ From the final review (2026-12-18):
   where they are filed.
 - The annual result in a report is over the quarters the reader reaches, beside
   how many: the whole year would give away a quarter out of their reach.
+
+Dashboard part 1, setup and HR's entry, 2026-12-18
+(`../erp-dashboard/docs/superpowers/specs/2026-12-18-performance-dashboard-setup-design.md`;
+piece 5 is split in three: setup and HR's entry; entry and the route; reports
+and the monthly board).
+
+- **D1** — HR's grid saves each row itself when it is left (the owner's choice);
+  a save sends only the criteria changed, and an edit typed while it saves is
+  saved after.
+- **D2** — A new warning must take a type (F1); an old unclassified one may be
+  edited without one, and shows «(غير مصنّف)» in the list with the words it was
+  issued with.
+- **D3** — The grid's cycle and إدارة filters come from
+  `/performance/evaluations/filters`, never from the cycles list: a scorer needs
+  no cycle permission and sees no unit they have nothing in.
+- **D4** — The grid's rows carry no evidence; «الأدلة» reads the part on a click.
+  «مرفوع» says who submitted (`submitted_by` on the list rows).
+- **D5** — Readiness shows only while the cycle is open. All six permissions are
+  grantable from the roles screen now, the two of parts 2–3 included.

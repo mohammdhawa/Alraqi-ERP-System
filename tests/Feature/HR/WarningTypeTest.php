@@ -13,8 +13,8 @@ use Tests\TestCase;
 
 /**
  * أنواع الإنذارات (evaluation design §11.7, P9): HR's list, each type tied to
- * one criterion. Free text is still accepted until the dashboard's form has
- * the list (plan F1).
+ * one criterion. Since the dashboard's form has the list, a new warning must
+ * take a type from it (plan F1); older free text stays until HR classifies it.
  */
 class WarningTypeTest extends TestCase
 {
@@ -83,18 +83,30 @@ class WarningTypeTest extends TestCase
             ->assertJsonPath('data.0.warning_type.criterion_label', 'السلوك');
     }
 
-    public function test_free_text_is_still_accepted_and_is_unclassified(): void
+    public function test_a_new_warning_must_take_a_type_from_the_list(): void
     {
         $this->actingAsAdmin();
         $employee = Employee::factory()->create();
-
-        $this->postJson("/api/hr/employees/{$employee->id}/warnings", ['type' => 'مخالفة', 'issued_on' => '2026-04-01'])
-            ->assertCreated()
-            ->assertJsonPath('data.warning_type_id', null)
-            ->assertJsonPath('data.warning_type', null);
+        $type = $this->type();
 
         $this->postJson("/api/hr/employees/{$employee->id}/warnings", ['issued_on' => '2026-04-01'])
             ->assertUnprocessable()->assertJsonValidationErrors(['warning_type_id' => 'نوع الإنذار مطلوب.']);
+        $this->postJson("/api/hr/employees/{$employee->id}/warnings", ['type' => 'تأخر', 'issued_on' => '2026-04-01'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['type' => 'يُختار نوع الإنذار من القائمة.']);
+        $this->postJson("/api/hr/employees/{$employee->id}/warnings", ['warning_type_id' => $type->id, 'type' => 'نص', 'issued_on' => '2026-04-01'])
+            ->assertUnprocessable()->assertJsonValidationErrors('type');
+        $this->assertSame(0, EmployeeWarning::query()->count());
+    }
+
+    public function test_an_old_unclassified_warning_is_still_edited_without_a_type(): void
+    {
+        $this->actingAsAdmin();
+        $old = EmployeeWarning::create(['employee_id' => Employee::factory()->create()->id, 'type' => 'نص قديم', 'issued_on' => '2026-04-01']);
+
+        $this->patchJson("/api/hr/warnings/{$old->id}", ['notes' => 'تصحيح'])->assertOk()
+            ->assertJsonPath('data.warning_type', null)
+            ->assertJsonPath('data.type', 'نص قديم')
+            ->assertJsonPath('data.notes', 'تصحيح');
     }
 
     public function test_an_old_warning_is_classified_and_keeps_its_text(): void

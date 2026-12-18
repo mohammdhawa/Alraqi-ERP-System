@@ -37,13 +37,16 @@ class EmployeeWarningRequest extends FormRequest
      */
     public function rules(): array
     {
-        $required = $this->isMethod('POST') ? 'required' : 'sometimes';
+        $issuing = $this->isMethod('POST');
+        $required = $issuing ? 'required' : 'sometimes';
 
         return [
-            // One of the two on issuing: HR's list, or free text until the
-            // dashboard's form has the list (evaluation plan F1).
-            'warning_type_id' => [...$this->oneOfTwo('type'), 'integer', Rule::exists('warning_types', 'id')->whereNull('deleted_at')],
-            'type'            => [...$this->oneOfTwo('warning_type_id'), 'string', 'max:255'],
+            // A new warning takes a type from HR's list, whose name fills
+            // `type` (evaluation plan F1, compulsory since the dashboard's form
+            // has the list, 2026-12-18). Text typed before then stays on its
+            // warning, which may be edited unclassified until HR picks a type.
+            'warning_type_id' => [$required, 'integer', Rule::exists('warning_types', 'id')->whereNull('deleted_at')],
+            'type'            => $issuing ? ['prohibited'] : ['sometimes', 'string', 'max:255'],
             'number'    => ['sometimes', 'nullable', 'string', 'max:50'],
             'issued_on' => [$required, 'date', 'before_or_equal:today'],
 
@@ -54,12 +57,6 @@ class EmployeeWarningRequest extends FormRequest
 
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ];
-    }
-
-    /** @return array<int, string> */
-    private function oneOfTwo(string $other): array
-    {
-        return $this->isMethod('POST') ? ["required_without:{$other}", 'nullable'] : ['sometimes'];
     }
 
     /**
@@ -91,8 +88,8 @@ class EmployeeWarningRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'type.required_without'            => 'نوع الإنذار مطلوب.',
-            'warning_type_id.required_without' => 'نوع الإنذار مطلوب.',
+            'type.prohibited'                  => 'يُختار نوع الإنذار من القائمة.',
+            'warning_type_id.required'         => 'نوع الإنذار مطلوب.',
             'warning_type_id.exists'           => 'نوع الإنذار المحدد غير موجود أو تم حذفه.',
             'issued_on.required' => 'تاريخ الإنذار مطلوب.',
             'issued_on.before_or_equal' => 'تاريخ الإنذار لا يمكن أن يكون في المستقبل.',

@@ -1567,6 +1567,17 @@ as work shifts did:
   `db:seed --class=PermissionSeeder`, and give `performance.reports.view` to
   whoever in HR reads reports beyond their own units. No migration. No screens
   yet: the evaluation's backend is complete; next, its dashboard screens.
+  ⚙️ **Its dashboard part 1, setup and HR's entry, is built** (2026-12-18;
+  design and plan in `../erp-dashboard/docs/superpowers/`; branches
+  `performance-dashboard-api` here, cut from `performance-reports`, and
+  `performance-dashboard-setup` there, cut from `tasks-dashboard`; **not
+  pushed**): warning types and a warning form that must take one, weights and
+  rules by quarter, cycles with readiness, start and extensions, and HR's grid
+  that saves each row itself. Server: a new warning needs `warning_type_id`; the
+  lists gain `submitted_by` and `/performance/evaluations/filters` (API doc §8.4,
+  §23.8). Deploy: no migration. **Next:** dashboard part 2 — the manager's entry,
+  «بانتظار قراري», an evaluation's page, المدير العام's batches, review requests,
+  plans, «تقييماتي»; then part 3, reports and the monthly board.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

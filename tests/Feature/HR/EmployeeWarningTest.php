@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\HR;
 
+use App\Modules\HR\Enums\WarningCriterion;
 use App\Modules\HR\Models\Employee;
+use App\Modules\HR\Models\WarningType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -26,6 +28,12 @@ class EmployeeWarningTest extends TestCase
         return Employee::factory()->named('نور الشامي')->create();
     }
 
+    /** A new warning takes a type from HR's list (evaluation plan F1). */
+    private function typeId(string $name = 'مخالفة'): int
+    {
+        return WarningType::query()->firstOrCreate(['name' => $name], ['criterion' => WarningCriterion::Conduct])->id;
+    }
+
     public function test_store_issues_a_warning(): void
     {
         $this->actingAsAdmin();
@@ -33,7 +41,7 @@ class EmployeeWarningTest extends TestCase
         $manager  = Employee::factory()->named('سامر الحلبي')->create();
 
         $this->postJson("/api/hr/employees/{$employee->id}/warnings", [
-            'type'      => 'تأخر متكرر',
+            'warning_type_id' => $this->typeId('تأخر متكرر'),
             'number'    => 'W-2026-14',
             'issued_on' => '2026-04-01',
             'issued_by' => $manager->id,
@@ -61,7 +69,7 @@ class EmployeeWarningTest extends TestCase
 
         foreach (['2026-01-10', '2026-03-05', '2026-06-20'] as $date) {
             $this->postJson("/api/hr/employees/{$employee->id}/warnings", [
-                'type'      => 'مخالفة',
+                'warning_type_id' => $this->typeId(),
                 'issued_on' => $date,
             ])->assertCreated();
         }
@@ -88,7 +96,7 @@ class EmployeeWarningTest extends TestCase
 
         foreach (['2026-01-10', '2026-03-05', '2026-06-20'] as $date) {
             $this->postJson("/api/hr/employees/{$employee->id}/warnings", [
-                'type' => 'مخالفة', 'issued_on' => $date,
+                'warning_type_id' => $this->typeId(), 'issued_on' => $date,
             ])->assertCreated();
         }
 
@@ -119,11 +127,11 @@ class EmployeeWarningTest extends TestCase
         $employee = $this->anEmployee();
 
         $this->postJson("/api/hr/employees/{$employee->id}/warnings", [
-            'type' => 'مخالفة', 'issued_on' => '2026-06-20',
+            'warning_type_id' => $this->typeId(), 'issued_on' => '2026-06-20',
         ])->assertCreated();
 
         $this->postJson("/api/hr/employees/{$employee->id}/warnings", [
-            'type' => 'مخالفة', 'issued_on' => '2026-01-10',
+            'warning_type_id' => $this->typeId(), 'issued_on' => '2026-01-10',
         ])
             ->assertCreated()
             ->assertJsonPath('data.sequence', 1);
@@ -140,7 +148,7 @@ class EmployeeWarningTest extends TestCase
         $employee = $this->anEmployee();
 
         $this->postJson("/api/hr/employees/{$employee->id}/warnings", [
-            'type'      => 'مخالفة',
+            'warning_type_id' => $this->typeId(),
             'issued_on' => now()->addWeek()->toDateString(),
         ])
             ->assertUnprocessable()
@@ -154,7 +162,7 @@ class EmployeeWarningTest extends TestCase
 
         $this->postJson("/api/hr/employees/{$employee->id}/warnings", [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['type', 'issued_on']);
+            ->assertJsonValidationErrors(['warning_type_id', 'issued_on']);
     }
 
     public function test_update_amends_a_warning(): void

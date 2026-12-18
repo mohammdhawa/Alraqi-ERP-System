@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Performance\Services;
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Departments\Models\Department;
+use App\Modules\HR\Models\Employee;
+use App\Modules\HR\Resources\EmployeeStub;
 use App\Modules\Performance\Enums\Criterion;
 use App\Modules\Performance\Enums\EvaluationPart;
 use App\Modules\Performance\Enums\EvaluationStatus;
+use App\Modules\Performance\Models\PerformanceCycle;
 use App\Modules\Performance\Models\PerformanceEvaluation;
 use App\Modules\Performance\Models\PerformanceEvaluationVersion;
 use App\Modules\Performance\Support\Proposal;
@@ -38,8 +42,10 @@ class EvaluationLists
         $query = $submitted
             ? PerformanceEvaluation::query()->whereNotNull('manager_submitted_at')->where('manager_submitted_by', $user->employee?->id ?? 0)
             : $this->people->enterable($user, EvaluationPart::Manager)->whereNull('manager_submitted_at');
+        $page = $this->page($query, EvaluationPart::Manager, $filters, $perPage);
+        $submitters = $this->submitters($page, EvaluationPart::Manager);
 
-        return $this->page($query, EvaluationPart::Manager, $filters, $perPage)->through(fn (PerformanceEvaluation $evaluation): array => $this->row($evaluation, EvaluationPart::Manager) + [
+        return $page->through(fn (PerformanceEvaluation $evaluation): array => $this->row($evaluation, EvaluationPart::Manager, $submitters) + [
             'passed_up' => (int) $evaluation->evaluator_id !== (int) $user->employee?->id,
         ]);
     }
@@ -53,15 +59,67 @@ class EvaluationLists
      */
     public function hrEntry(User $user, bool $submitted, array $filters, int $perPage): LengthAwarePaginator
     {
-        $query = $submitted
-            ? $this->people->readable($user, EvaluationPart::Hr)->whereNotNull('hr_submitted_at')
-            : $this->people->enterable($user, EvaluationPart::Hr)->whereNull('hr_submitted_at');
-        $page = $this->page($query, EvaluationPart::Hr, $filters, $perPage);
+        $page = $this->page($this->hrQuery($user, $submitted), EvaluationPart::Hr, $filters, $perPage);
         $attendance = $submitted ? [] : $this->proposals->attendance($page->getCollection());
+        $submitters = $this->submitters($page, EvaluationPart::Hr);
 
-        return $page->through(fn (PerformanceEvaluation $evaluation): array => $this->row($evaluation, EvaluationPart::Hr) + [
+        return $page->through(fn (PerformanceEvaluation $evaluation): array => $this->row($evaluation, EvaluationPart::Hr, $submitters) + [
             'scores' => $this->scores($evaluation, $attendance[$evaluation->id] ?? null),
         ]);
+    }
+
+    /**
+     * The grid's filters: the cycles in which this user has an HR part to
+     * enter or one submitted, newest first, and those cycles' إدارات — of
+     * `$cycleId` when given. Never a cycle or unit they have nothing in.
+     *
+     * @return array{cycles: list<array<string, mixed>>, divisions: list<array{id: int, name: string}>}
+     */
+    public function hrFilters(User $user, ?int $cycleId): array
+    {
+        $pairs = collect([false, true])
+            ->flatMap(fn (bool $submitted) => $this->hrQuery($user, $submitted)->toBase()->distinct()->get(['cycle_id', 'division_id']))
+            ->map(static fn (object $pair): array => ['cycle' => (int) $pair->cycle_id, 'division' => $pair->division_id === null ? null : (int) $pair->division_id]);
+
+        $cycles = PerformanceCycle::query()->whereKey($pairs->pluck('cycle')->unique()->all())
+            ->orderByDesc('year')->orderByDesc('quarter')->get()
+            ->map(static fn (PerformanceCycle $cycle): array => [
+                'id'           => $cycle->id,
+                'label'        => $cycle->period()->label(),
+                'status'       => $cycle->status->value,
+                'status_label' => $cycle->status->label(),
+            ])->values()->all();
+        $divisionIds = $pairs->when($cycleId !== null, static fn ($all) => $all->where('cycle', $cycleId))
+            ->pluck('division')->filter()->unique()->all();
+        $divisions = Department::withTrashed()->whereKey($divisionIds)->orderBy('name')->get(['id', 'name'])
+            ->map(static fn (Department $unit): array => ['id' => $unit->id, 'name' => $unit->name])->values()->all();
+
+        return ['cycles' => $cycles, 'divisions' => $divisions];
+    }
+
+    /**
+     * HR's parts: still to enter, or submitted among those this user may read.
+     *
+     * @return Builder<PerformanceEvaluation>
+     */
+    private function hrQuery(User $user, bool $submitted): Builder
+    {
+        return $submitted
+            ? $this->people->readable($user, EvaluationPart::Hr)->whereNotNull('hr_submitted_at')
+            : $this->people->enterable($user, EvaluationPart::Hr)->whereNull('hr_submitted_at');
+    }
+
+    /**
+     * Who submitted the page's parts, read once.
+     *
+     * @param  LengthAwarePaginator<int, PerformanceEvaluation>  $page
+     * @return array<int, Employee>
+     */
+    private function submitters(LengthAwarePaginator $page, EvaluationPart $part): array
+    {
+        $ids = $page->getCollection()->map(static fn (PerformanceEvaluation $evaluation): ?int => $evaluation->submittedBy($part))->filter()->unique()->all();
+
+        return $ids === [] ? [] : Employee::withTrashed()->findMany($ids)->keyBy('id')->all();
     }
 
     /**
@@ -110,12 +168,16 @@ class EvaluationLists
         return $seesWork ? $evaluation : $evaluation->standing();
     }
 
-    /** @return array<string, mixed> */
-    private function row(PerformanceEvaluation $evaluation, EvaluationPart $part): array
+    /**
+     * @param  array<int, Employee>  $submitters
+     * @return array<string, mixed>
+     */
+    private function row(PerformanceEvaluation $evaluation, EvaluationPart $part, array $submitters): array
     {
         return $this->presenter->heading($evaluation) + [
             'has_draft'    => ! $evaluation->isSubmitted($part) && $evaluation->scores->where('part', $part)->isNotEmpty(),
             'submitted_at' => $evaluation->submittedAt($part)?->toIso8601String(),
+            'submitted_by' => EmployeeStub::from($submitters[$evaluation->submittedBy($part) ?? 0] ?? null),
         ];
     }
 

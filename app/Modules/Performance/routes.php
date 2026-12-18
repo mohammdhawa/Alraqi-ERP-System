@@ -45,6 +45,7 @@ Route::middleware(['auth:sanctum', 'audit'])->name('performance.')->group(functi
     // entry permission within its scope.
     Route::prefix('evaluations')->name('evaluations.')->group(function () {
         Route::get('/', [EvaluationController::class, 'index'])->name('index');
+        Route::get('/filters', [EvaluationController::class, 'filters'])->name('filters');
         Route::post('/submit-hr', [PartController::class, 'submitHr'])->name('submit-hr');
 
         // Cut to what the caller may see: `EvaluationReaders`.

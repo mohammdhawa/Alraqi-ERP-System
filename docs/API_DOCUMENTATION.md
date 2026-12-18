@@ -1713,8 +1713,8 @@ Do not send it.
 
 | Field | Type | Rules |
 | --- | --- | --- |
-| `warning_type_id` | int | **on create, this or `type`** — an active type of HR's list, below |
-| `type` | string | **on create, this or `warning_type_id`**, max 255 |
+| `warning_type_id` | int | **required on create** — an active type of HR's list, below |
+| `type` | string | **refused on create** («يُختار نوع الإنذار من القائمة.»): the type's name fills it. On update, max 255 |
 | `issued_on` | date | **required on create**, **may not be in the future** |
 | `number` | string | optional, nullable, max 50 — رقم كتاب الإنذار |
 | `issued_by` | int | optional, nullable — an **employee** id (a manager may have no login) |
@@ -1739,12 +1739,11 @@ A row: `{ "id", "name", "criterion", "criterion_label", "is_active" }`.
 
 - **With `warning_type_id`**, the warning's `type` is filled with the type's name
   that day, and keeps it if HR renames the type later.
-- **With `type` alone** — what the dashboard's form sends today — the warning is
-  accepted but **unclassified** (`warning_type: null`), as every warning before
-  this list; a cycle's readiness (§23.2) lists them. Classify one by `PATCH`ing
-  `warning_type_id`; its text stays. Changing a type already chosen changes `type`
-  with it. ⚠️ **`warning_type_id` becomes compulsory**
-  when the dashboard's form has the list (evaluation piece 5).
+- ⚙️ **Compulsory since 2026-12-18** (the dashboard's form has the list). Before
+  then a warning could be issued with free text alone; those stay
+  **unclassified** (`warning_type: null`), may still be edited so, and a cycle's
+  readiness (§23.2) lists them. Classify one by `PATCH`ing `warning_type_id`; its
+  text stays. Changing a type already chosen changes `type` with it.
 - A retired type cannot be chosen anew: **422** «نوع الإنذار موقوف.»; a warning
   already carrying it may be edited.
 
@@ -7148,12 +7147,25 @@ whoever has nothing in it. Paginated, 25 a page, 50 at most.
 `division_id` (as `progress.divisions[].id`), `search` (name or number).
 
 A row is `{id, cycle, due_on, late, employee, unit, job_title, has_draft,
-submitted_at}` as in §23.7, and:
+submitted_at, submitted_by}` as in §23.7 (⚙️ `submitted_by` since 2026-12-18:
+who submitted the part, `{id, full_name, employee_number}` or null), and:
 
 - `to_enter`: `passed_up`, true when the caller is not its evaluator;
 - `hr_entry`: `scores`, HR's criteria as in the part's `criteria` but without
   `evidence` and without `figures.days`. The page can be filled as a grid: `PUT`
   each row's draft, then `submit-hr` the page.
+
+**The grid's filters** (⚙️ 2026-12-18). `GET /api/performance/evaluations/filters?view=hr_entry`,
+open to any account, gives what the grid can offer this caller and nothing else:
+the cycles in which they have an HR part to enter or one submitted (as
+`state=open` and `state=submitted` read them), newest first, and those cycles'
+إدارات — of `cycle_id` when given. Someone with nothing gets both empty, never a
+403. `view` is `hr_entry` only for now.
+
+```json
+{ "cycles": [{ "id": 2, "label": "الربع الثالث 2026", "status": 2, "status_label": "إدخال التقييمات" }],
+  "divisions": [{ "id": 17, "name": "إدارة الموارد البشرية" }] }
+```
 
 ### 23.9 Notes — الملاحظات المؤرخة
 
