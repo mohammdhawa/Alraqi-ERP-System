@@ -74,15 +74,58 @@ class QuarterDays
     }
 
     /**
+     * The monthly board's figures (plan R10): each person's attendance as
+     * criterion 01 counts it, over their own span only, and the days they
+     * owed and were on leave or excused.
+     *
+     * @param  Collection<int, Employee>  $employees
+     * @param  array<int, array{string, string}>  $spans  employee id → [from, to]
+     * @return array<int, array{figures: AttendanceFigures, scheduled: int, leave: int}> by employee id
+     */
+    public function between(Collection $employees, array $spans): array
+    {
+        if ($spans === []) {
+            return [];
+        }
+        $from = min(array_column($spans, 0));
+        $to = max(array_column($spans, 1));
+        $active = User::query()->whereIn('employee_id', array_keys($spans))->where('is_active', true)->pluck('employee_id')->flip();
+        $out = [];
+
+        foreach ($this->daysBetween($employees, $from, $to) as $employeeId => $days) {
+            [$own, $until] = $spans[$employeeId];
+            $scheduled = $leave = 0;
+            foreach ($days as $date => $day) {
+                if ($date >= $own && $date <= $until && $day->working()) {
+                    $scheduled++;
+                    $leave += in_array($day->state, [AttendanceDayState::OnLeave, AttendanceDayState::Excused], true) ? 1 : 0;
+                }
+            }
+            $out[$employeeId] = ['figures' => $this->attendance($days, $own, $until, $active->has($employeeId)), 'scheduled' => $scheduled, 'leave' => $leave];
+        }
+
+        return $out;
+    }
+
+    /**
      * @param  Collection<int, Employee>  $employees
      * @return Generator<int, array<string, DayFacts>> employee id → the quarter's days by date
      */
     private function days(Collection $employees, Quarter $quarter): Generator
     {
+        return $this->daysBetween($employees, $quarter->startsOn(), $quarter->endsOn());
+    }
+
+    /**
+     * @param  Collection<int, Employee>  $employees
+     * @return Generator<int, array<string, DayFacts>> employee id → the days by date
+     */
+    private function daysBetween(Collection $employees, string $from, string $to): Generator
+    {
         set_time_limit(self::TIME_LIMIT_SECONDS);
 
         foreach ($employees->chunk(self::CHUNK) as $chunk) {
-            $days = $this->attendance->for($chunk->values(), $quarter->startsOn(), $quarter->endsOn());
+            $days = $this->attendance->for($chunk->values(), $from, $to);
 
             foreach ($chunk as $employee) {
                 yield $employee->id => $days[$employee->id] ?? [];

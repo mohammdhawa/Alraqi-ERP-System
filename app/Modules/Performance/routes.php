@@ -5,14 +5,17 @@ declare(strict_types=1);
 use App\Modules\Performance\Controllers\BatchController;
 use App\Modules\Performance\Controllers\CycleController;
 use App\Modules\Performance\Controllers\EvaluationController;
+use App\Modules\Performance\Controllers\MonthlyBoardController;
 use App\Modules\Performance\Controllers\NoteController;
 use App\Modules\Performance\Controllers\PartController;
 use App\Modules\Performance\Controllers\PlanController;
+use App\Modules\Performance\Controllers\ReportController;
 use App\Modules\Performance\Controllers\ReviewRequestController;
 use App\Modules\Performance\Controllers\RuleController;
 use App\Modules\Performance\Controllers\StepController;
 use App\Modules\Performance\Controllers\TemplateController;
 use App\Modules\Performance\Controllers\TemplateVersionController;
+use App\Modules\Performance\Services\Reports\PerformanceReports;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -79,6 +82,10 @@ Route::middleware(['auth:sanctum', 'audit'])->name('performance.')->group(functi
         Route::get('/{plan}', [PlanController::class, 'show'])->whereNumber('plan')->name('show');
         Route::post('/{plan}/tasks', [PlanController::class, 'storeTask'])->whereNumber('plan')->name('tasks.store');
     });
+
+    // Reports by position, widened by `performance.reports.view`: `ReportReach`.
+    Route::get('/reports/{report}', [ReportController::class, 'show'])->whereIn('report', PerformanceReports::REPORTS)->name('reports.show');
+    Route::get('/monthly', MonthlyBoardController::class)->name('monthly');
 
     // By position too: `PerformanceNotes` says who writes and who reads.
     Route::prefix('notes')->name('notes.')->group(function () {

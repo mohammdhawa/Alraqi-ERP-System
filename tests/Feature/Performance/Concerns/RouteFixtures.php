@@ -35,6 +35,34 @@ trait RouteFixtures
         $this->cycle = $this->started();
     }
 
+    /** In the cycle worked on: the last one started. */
+    protected function evaluationOf(string $person, ?PerformanceCycle $cycle = null): PerformanceEvaluation
+    {
+        return PerformanceEvaluation::query()
+            ->where('employee_id', $this->people[$person]->id)
+            ->where('cycle_id', ($cycle ?? $this->cycle)->id)
+            ->sole();
+    }
+
+    /**
+     * The second quarter of 2027, started in July, with these people published
+     * at these scores; the first stays the cycle worked on.
+     *
+     * @param  array<string, int|float>  $scores  person → one score throughout, or a result in place of the scores'
+     */
+    protected function secondQuarter(array $scores): PerformanceCycle
+    {
+        $first = $this->cycle;
+        $this->today('2027-07-03');
+        $second = $this->cycle = $this->started($this->cycle([], 2027, 2));
+        foreach ($scores as $person => $score) {
+            is_float($score) ? $this->publish($person, result: $score) : $this->publish($person, $score);
+        }
+        $this->cycle = $first;
+
+        return $second;
+    }
+
     /** The account of one of the fixture's people. */
     protected function user(string $person): User
     {
@@ -119,6 +147,17 @@ trait RouteFixtures
         }
         app(EntryService::class)->draft($evaluation, $part, $by, ['scores' => $draft]);
         app(EntryService::class)->submit($evaluation, $part, $by);
+    }
+
+    /** headA leaves the post, headA1 is promoted to it, and staff takes theirs. */
+    protected function promote(bool $filed = true): void
+    {
+        $this->units['a1']->update(['manager_id' => null]);
+        $this->units['a']->update(['manager_id' => $this->people['headA1']->id]);
+        $this->units['a1']->update(['manager_id' => $this->people['staff']->id]);
+        if ($filed) {
+            Employee::findOrFail($this->people['headA1']->id)->update(['department_id' => $this->units['a']->id]);
+        }
     }
 
     protected function statusOf(string $person): EvaluationStatus

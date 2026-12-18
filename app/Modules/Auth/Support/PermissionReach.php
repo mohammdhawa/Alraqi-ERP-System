@@ -92,6 +92,9 @@ final class PermissionReach
         'performance.evaluations.score',
         // Reading evaluations (2026-12-20): `EvaluationReaders`, the same way.
         'performance.evaluations.view',
+        // Reports and the monthly board (2026-12-21): `ReportReach`, a quarter
+        // by the unit stored on each evaluation, the board by today's unit.
+        'performance.reports.view',
     ];
 
     /**

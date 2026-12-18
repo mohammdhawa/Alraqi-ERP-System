@@ -361,7 +361,7 @@ Permission string format: `{module}.{resource}.{action}`.
 | Auth – Audit      | `auth.audit.view` — **no create/update/delete**, see [§9](#9-audit-log--سجل-التدقيق); `auth.audit.viewValues` — **field-level**, see below |
 | Scheduling        | `scheduling.view`, `scheduling.manage` — ⚙️ 2026-11-09, **company-only**, HR's work shifts ([§19](#19-work-shifts--الورديات-والجداول)) |
 | Documents         | `documents.view`, `documents.templates.manage` — ⚙️ 2026-11-22, **company-only**, no seeded role ([§20](#20-documents--foundations-المستندات)). Uploading a unit's stamp and deleting a signature are **not permissions**: the system administrator's alone |
-| Performance       | `performance.cycles.manage`, `performance.templates.manage` — ⚙️ 2026-12-16, **company-only**, no seeded role; `performance.evaluations.score`, `performance.evaluations.view` — ⚙️ 2026-12-17, scopable, no seeded role ([§23](#23-performance--تقييم-الأداء)) |
+| Performance       | `performance.cycles.manage`, `performance.templates.manage` — ⚙️ 2026-12-16, **company-only**, no seeded role; `performance.evaluations.score`, `performance.evaluations.view` — ⚙️ 2026-12-17, scopable, no seeded role; `performance.reports.view` — ⚙️ 2026-12-18, scopable, no seeded role ([§23](#23-performance--تقييم-الأداء)) |
 
 > `hr.assignments` has no `update` or `delete` **by design**, not by omission:
 > سجل التعيين is append-only, because editing a historical posting changes what
@@ -2234,6 +2234,8 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzzz13| POST  | `/api/performance/evaluations/{evaluation}/review-request/decide`, `/confirm`, `/send-back` | bearer | whoever holds the request (§23.15) |
 | 18zzzzz14| GET/POST | `/api/performance/plans[/{plan}]`, `/api/performance/plans/{plan}/tasks` | bearer | by position / `performance.evaluations.view` (§23.14) |
 | 18zzzzz15| GET/POST | `/api/me/evaluations[/{evaluation}]`, `/acknowledge`, `/review-request` | bearer | — (self-scoped, §23.15) |
+| 18zzzzz16| GET    | `/api/performance/reports/{report}`          | bearer   | by position / `performance.reports.view` (§23.18) |
+| 18zzzzz17| GET    | `/api/performance/monthly?month=`            | bearer   | by position / `performance.reports.view` (§23.19) |
 | 19| GET         | `/api/auth/audit-logs`                       | bearer   | `auth.audit.view`      |
 | 20| GET         | `/api/auth/audit-logs/{auditLog}`            | bearer   | `auth.audit.view`      |
 | 21| GET         | `/api/departments`                           | bearer   | `departments.view`     |
@@ -6798,7 +6800,9 @@ the weights and the rules by quarter, opens a quarter's **cycle**, sees what to
 settle first, and **starts entry**, which creates one evaluation for each
 person. ⚙️ **Since 2026-12-17** managers and HR **enter the scores** (piece 2,
 §23.6–§23.10), and an evaluation goes through **review, verification and
-approval** to the employee (piece 3, §23.11–§23.17).
+approval** to the employee (piece 3, §23.11–§23.17). ⚙️ **Since 2026-12-18**
+managers read the **reports** and the **monthly board** for their units (piece 4,
+§23.18, §23.19).
 Warning types, which the evaluation reads, are in [§8.4](#84-warnings--الإنذارات).
 
 | Permission | Opens |
@@ -6807,6 +6811,7 @@ Warning types, which the evaluation reads, are in [§8.4](#84-warnings--الإن
 | `performance.templates.manage` «إدارة قوالب التقييم وقواعده» | §23.4, §23.5 |
 | `performance.evaluations.score` «إدخال تقييم الموارد البشرية» | HR's part, §23.6–§23.8 |
 | `performance.evaluations.view` «الاطلاع على تقييمات الأداء» | reading evaluations and plans, §23.12, §23.14 |
+| `performance.reports.view` «الاطلاع على تقارير الأداء» | the reports and the monthly board beyond one's own units, §23.18, §23.19 |
 
 The first two are **company-only**; the others take a scope. None is seeded into a
 role. The manager's part follows position, not a permission, as reviewing,
@@ -7481,3 +7486,125 @@ A result a review changes sends `review_decided` only. `performance:daily` (08:0
 company time), in order: moves on what a vacancy left with nobody, closes the review
 requests nobody is left to confirm, ends the plans past their day, then sends entry's
 reminders (§23.10), the digest and the empty plans'.
+
+### 23.18 Reports — التقارير
+
+⚙️ **New 2026-12-18.** `GET /api/performance/reports/{report}`, on screen only:
+nothing is exported. **Results come only from approved versions**: what is
+worked on again (§23.16) is read as it was approved until approved anew, and the
+attendance and task figures are those **kept with the result**, not attendance
+or tasks today. A quarter's report places each person by **their unit at the
+quarter's closing** (the unit stored on the evaluation), dissolved units by their
+name.
+
+**Who reads whom.** المدير العام and HR's manager: everyone. A manager: those
+they are over, by the rule that opens an evaluation (§23.12) — never whoever held
+their post before them, nor anyone over them today. `performance.reports.view`
+adds everyone evaluated in its scope. The administrator's bypass reads everything.
+**Nobody reads their own** evaluation in a report, in a row or in a total, whatever
+they hold: two readers may see different totals for one unit. Whoever reaches
+nobody: **403** «لا يمكنك الاطلاع على تقارير الأداء.».
+
+**A row is one of three.** `issued` (a result stands), `not_issued` (closed as not
+issued, or reopened with nothing standing; with its reason) and `pending` (on the
+route, nothing approved yet): pending ones are **counted, never shown**.
+
+| `report` | Query | Answers |
+|---|---|---|
+| `individual` | `year`, `employee_id` (required), `quarter` | the employee's quarters, criterion by criterion, with attendance and tasks; the annual result for a whole year |
+| `periods` | `from_year`, `to_year` (at most five years), and **one** of `employee_id`, `department_id` | each quarter's average, and each year's average of the annual results |
+| `units` | `year`, `quarter`, `department_id`, `employee_id` | each unit, its own people and its subtree side by side |
+| `company` | the same | everyone reached, totalled; the not-issued reasons; each إدارة at closing |
+| `top` | the same | band ممتاز: for a quarter by its result, for a year by the annual result; best first |
+| `attendance` | the same | the attendance each result was read from: per person (a year summed), per unit, in total |
+| `tasks` | the same | the tasks each result was read from, with `on_time_rate` (%) |
+| `training` | the same | the training needs entered, by unit |
+
+`year` is 2026–2100 and `quarter` 1–4; with no `quarter` the whole year is read.
+`department_id` takes the unit and its subtree (today's tree); a filter only
+narrows what the caller reaches. `individual` and `periods` for an employee the
+caller reaches in no quarter, or for themselves: **403** «لا يمكنك الاطلاع على
+تقارير هذا الموظف.». An unknown report: **404**.
+
+Every answer starts `{ "report": "units", "period": { "year": 2027, "quarter": 1, "label": "الربع الأول 2027" } }`
+(`periods`: `{ "from_year": 2027, "to_year": 2028 }`).
+
+**The annual result** is the average of the year's published quarters, one
+decimal, half up, with the same bands, always beside how many quarters it is of
+(`quarters`). It is over the quarters **the reader reaches**: someone who moved
+mid-year has, for a reader of their old unit only, the annual result of the
+quarters spent there, which `quarters` shows. The employee never reads it.
+
+```json
+// individual
+{ "employee": { "id": 12, "full_name": "…", "employee_number": "…" },
+  "quarters": [{ "year": 2027, "quarter": 1, "label": "الربع الأول 2027", "state": "issued",
+    "result": "80.0", "band": 2, "band_label": "جيد جداً", "not_issued_reason": null,
+    "unit": { "id": 4, "name": "…" },
+    "criteria": [{ "criterion": 1, "label": "الالتزام بالدوام", "score": 4 }, { "criterion": 2, "label": "السلوك المهني", "score": 3.5 }],
+    "attendance": { "scheduled_days": 77, "leave_days": 0, "absences": 2, "late": 0, "early": 0, "missing_checkouts": 0 },
+    "tasks": { "counted": 4, "on_time": 4, "late": 0, "not_done": 0, "on_time_rate": 100 },
+    "training_need": null }],
+  "annual": { "result": "70.0", "band": 3, "band_label": "جيد", "quarters": 2 } }
+```
+
+A criterion's `score` is its final score as the result reads it: two parties'
+average, «غير متاح» left out, `null` if nobody scored it. Reasons for scores are
+not in reports: they stay in the evaluation itself (§23.12). `not_issued_reason`
+is `{ "value": 3, "label": "أيام العمل أقل من الحد الأدنى" }` or `null`.
+
+**A summary** — each unit's `own` and `subtree`, the company's `totals` and each
+division — is:
+
+```json
+{ "evaluated": 9, "issued": 2, "pending": 6,
+  "not_issued": { "1": 0, "2": 0, "3": 1, "4": 0 },
+  "average": "90.0",
+  "bands": { "1": 1, "2": 1, "3": 0, "4": 0, "5": 0 },
+  "criteria": { "1": "4.00", "2": "3.50", "3": null, "4": "4.00", "5": "4.00", "6": "4.00", "7": "4.00", "8": "4.00" } }
+```
+
+`not_issued` is by reason value, `bands` by band value, `criteria` by criterion
+number (averages, two decimals). For a whole year `evaluated`, `issued` and
+`pending` count person-quarters, while `average` and `bands` are of each person's
+annual result.
+
+| Report | Body |
+|---|---|
+| `periods` | `employee` or `unit`; `quarters: [{year, quarter, label, issued, not_issued, average}]`, only quarters with something closed; `years: [{year, people, average}]` |
+| `units` | `units: [{unit: {id, name, parent_id, dissolved}, own, subtree}]`, by depth then name. The tree starts where the reached people's units meet, or at the unit the reader manages if that is above |
+| `company` | `totals`; `reasons: [{value, label, count}]`; `divisions: [{division: {id, name}, …summary}]` |
+| `top` | `people: [{employee, unit, result, band, band_label}]`, and for a year `quarters` too |
+| `attendance` | results scored on attendance only. `people: [{employee, unit, quarters, attendance}]`; `units: [{unit, people, attendance}]`; `totals: {people, …attendance}` |
+| `tasks` | the same with `tasks: {counted, on_time, late, not_done, on_time_rate}` |
+| `training` | `count`; `units: [{unit, people: [{employee, quarter, label, training_need}]}]` |
+
+### 23.19 The monthly board — لوحة الشهر
+
+⚙️ **New 2026-12-18.** `GET /api/performance/monthly?month=2027-03`, with
+`department_id` and `employee_id` to narrow it. Per employee for one month:
+**attendance as criterion 01 counts it, and tasks as criterion 03 counts them,
+read live, with no score** and nothing proposed: it is not an evaluation.
+
+Readers as §23.18, but by the unit each is in **today** (a manager by the unit they
+manage), and never oneself. Everyone employed any day of the month is on it,
+leavers included, each over **their own days**: from their hire, to their last
+day. Attendance runs to today (`counted_to`); tasks over the whole month, so
+those still to come show as `upcoming`. A month not yet begun: **422**
+`errors.month` «لا تُعرض لوحة شهر لم يبدأ.».
+
+```json
+{ "month": "2027-03", "counted_to": "2027-03-31",
+  "people": [{ "employee": { "id": 12, "full_name": "…", "employee_number": "…" },
+    "unit": { "id": 4, "name": "…" }, "from": "2027-03-01", "to": "2027-03-31",
+    "attendance": { "scheduled_days": 27, "leave_days": 0, "absences": 1, "late": 1, "early": 0, "missing_checkouts": 0 },
+    "tasks": { "counted": 1, "on_time": 1, "late": 0, "not_done": 0, "upcoming": 0 } }],
+  "totals": { "people": 2, "scheduled_days": 54, "leave_days": 0, "absences": 28, "late": 1, "early": 0, "missing_checkouts": 0,
+    "tasks_counted": 1, "tasks_on_time": 1, "tasks_late": 0, "tasks_not_done": 0, "tasks_upcoming": 0 } }
+```
+
+`scheduled_days` are the working days owed in their span, `leave_days` those on
+leave or excused. Someone deleted, or ended with no last day, is not on it: a
+deletion proves no departure. As criterion 01 counts them, an unexcused absence of a guard's
+duty counts three, and `missing_checkouts` counts an uncorrected missing check-out
+once a duty.

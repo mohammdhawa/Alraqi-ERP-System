@@ -1558,7 +1558,15 @@ as work shifts did:
   HR reads evaluations. HR's manager and المدير العام need active accounts: they
   verify and approve by position. A cycle already in entry needs nothing:
   evaluations with both parts in move on at the next 08:00 run. No screens yet.
-  Next: piece 4, the reports and the monthly board.
+  ⚙️ **Its piece 4, the reports and the monthly board, is built** (2026-12-18,
+  branch `performance-reports` cut from `performance-route`, plan
+  `docs/superpowers/plans/2026-12-18-performance-reports.md`, **not pushed**):
+  eight reports from approved results only, the annual result, and the monthly
+  board of attendance and task counts with no score (API doc §23.18, §23.19).
+  Managers read them for those they are over; nobody reads their own. Deploy:
+  `db:seed --class=PermissionSeeder`, and give `performance.reports.view` to
+  whoever in HR reads reports beyond their own units. No migration. No screens
+  yet: the evaluation's backend is complete; next, its dashboard screens.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

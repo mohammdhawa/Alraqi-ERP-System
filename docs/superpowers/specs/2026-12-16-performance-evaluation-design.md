@@ -841,3 +841,43 @@ From the final review (2026-12-17):
 - What a withdrawn result was is not read from its review request either.
 - A reason is sent only to move on an overdue review; with the review made
   meanwhile it is refused, never taken as the next step.
+
+Piece 4, 2026-12-18 (`docs/superpowers/plans/2026-12-18-performance-reports.md`).
+
+- **R1** — **Who reads reports:** المدير العام and HR's manager, everyone; a
+  manager, those they are over by the rule that opens an evaluation;
+  `performance.reports.view`, its scope by the unit on the evaluation (on the
+  board, the unit today). Whoever reaches nobody: 403.
+- **R2** — **The reader is in no row and no total**, whatever they hold: a unit's
+  average beside rows one reads would give one's own result away. Two readers
+  may see different totals for one unit.
+- **R3** — A row is issued (a version stands, read from its snapshot), not issued
+  (with the last closing's reason when reopened), or pending: counted, never
+  shown.
+- **R4** — A period is a year, or one of its quarters. For a year, `average` and
+  the bands are of each person's annual result; the counts are of
+  person-quarters.
+- **R5** — A criterion's figure is its final score as the result reads it; an
+  average of scores has two decimals, of results one.
+- **R6** — Reports show scores, not their reasons: those stay in the evaluation.
+- **R7** — The attendance and tasks reports read the figures kept with the
+  result, not attendance or tasks today.
+- **R8** — Top performers: band ممتاز, by the quarter's result or the annual one.
+- **R9** — Unit indicators list each unit from where the reached people's units
+  meet (or the unit the reader manages, if above) down to theirs: its own people
+  and its subtree side by side; a dissolved unit by its name.
+- **R10** — The monthly board: everyone employed any day of the month, over
+  their own days, placed by today's unit (a manager by the unit they manage);
+  attendance to today, tasks over the month (so `upcoming`); no score.
+- **R11** — `department_id` takes the unit and its subtree; a filter only
+  narrows the reach.
+- **R12** — Not paginated, not exported.
+
+From the final review (2026-12-18):
+
+- The board reads employment as a cycle does: someone deleted, or ended with no
+  last day, is not on it.
+- A scope reaches a manager where they are placed (the unit they manage), not
+  where they are filed.
+- The annual result in a report is over the quarters the reader reaches, beside
+  how many: the whole year would give away a quarter out of their reach.

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Performance;
 
 use App\Modules\Auth\Models\Notification;
-use App\Modules\HR\Models\Employee;
 use App\Modules\Performance\Enums\EvaluationPart;
 use App\Modules\Performance\Enums\EvaluationStatus;
 use App\Modules\Performance\Models\ImprovementPlan;
@@ -33,17 +32,6 @@ class SuccessionTest extends TestCase
     {
         $this->tearDownPerformance();
         parent::tearDown();
-    }
-
-    /** headA leaves the post, headA1 is promoted to it, and staff takes theirs. */
-    private function promote(bool $filed = true): void
-    {
-        $this->units['a1']->update(['manager_id' => null]);
-        $this->units['a']->update(['manager_id' => $this->people['headA1']->id]);
-        $this->units['a1']->update(['manager_id' => $this->people['staff']->id]);
-        if ($filed) {
-            Employee::findOrFail($this->people['headA1']->id)->update(['department_id' => $this->units['a']->id]);
-        }
     }
 
     /** headA1 leaves the post to staff, and manages nothing. */
