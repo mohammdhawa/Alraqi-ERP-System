@@ -7200,6 +7200,331 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "Performance - reports",
+			"description": "API_DOCUMENTATION.md §23.18, §23.19 (2026-12-18). By position — managers for those they are over — widened by `performance.reports.view`; never the reader's own. Results from approved versions only.",
+			"item": [
+				{
+					"name": "Individual report",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/individual?year=2027&employee_id={{employeeId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"individual"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "employee_id",
+									"value": "{{employeeId}}"
+								}
+							]
+						},
+						"description": "§23.18 — one employee's quarters criterion by criterion, with attendance and tasks; with no `quarter`, the annual result. Never oneself: 403."
+					},
+					"response": []
+				},
+				{
+					"name": "Between periods",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/periods?from_year=2026&to_year=2027&department_id={{departmentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"periods"
+							],
+							"query": [
+								{
+									"key": "from_year",
+									"value": "2026"
+								},
+								{
+									"key": "to_year",
+									"value": "2027"
+								},
+								{
+									"key": "department_id",
+									"value": "{{departmentId}}"
+								}
+							]
+						},
+						"description": "§23.18 — each quarter's average and each year's average of the annual results; one of `employee_id`, `department_id`; at most five years."
+					},
+					"response": []
+				},
+				{
+					"name": "Unit indicators",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/units?year=2027&quarter=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"units"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "quarter",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.18 — each unit, its own people and its subtree: average, bands, criteria."
+					},
+					"response": []
+				},
+				{
+					"name": "Company",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/company?year=2027&quarter=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"company"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "quarter",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.18 — totals, the not-issued reasons, each إدارة at closing."
+					},
+					"response": []
+				},
+				{
+					"name": "Top performers",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/top?year=2027",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"top"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								}
+							]
+						},
+						"description": "§23.18 — band ممتاز, best first; for a year by the annual result."
+					},
+					"response": []
+				},
+				{
+					"name": "Attendance",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/attendance?year=2027&quarter=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"attendance"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "quarter",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.18 — the attendance each result was read from: per person, per unit, in total."
+					},
+					"response": []
+				},
+				{
+					"name": "Tasks planned and done",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/tasks?year=2027&quarter=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"tasks"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "quarter",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.18 — the tasks each result was read from, with on_time_rate."
+					},
+					"response": []
+				},
+				{
+					"name": "Training needs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/training?year=2027&quarter=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"training"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "quarter",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.18 — the training needs entered, by unit."
+					},
+					"response": []
+				},
+				{
+					"name": "Monthly board",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/monthly?month=2027-03",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"monthly"
+							],
+							"query": [
+								{
+									"key": "month",
+									"value": "2027-03"
+								}
+							]
+						},
+						"description": "§23.19 — attendance and task counts per employee for a month, live; no score. A month not begun: 422."
+					},
+					"response": []
+				}
+			]
 		}
 	]
 }
