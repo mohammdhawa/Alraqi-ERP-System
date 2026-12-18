@@ -5721,6 +5721,43 @@
 					"response": []
 				},
 				{
+					"name": "HR's grid filters",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/filters?view=hr_entry",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"filters"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "hr_entry"
+								},
+								{
+									"key": "cycle_id",
+									"value": "{{cycleId}}",
+									"disabled": true
+								}
+							]
+						},
+						"description": "The cycles and إدارات the caller has HR parts in (open or submitted), for the grid's filters. `cycle_id` narrows the divisions. Empty for someone with nothing; never 403. §23.8."
+					},
+					"response": []
+				},
+				{
 					"name": "Open the manager's part",
 					"request": {
 						"method": "GET",
