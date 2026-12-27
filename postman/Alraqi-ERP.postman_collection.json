@@ -5758,6 +5758,43 @@
 					"response": []
 				},
 				{
+					"name": "Manager's list filters",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/filters?view=to_enter",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"filters"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "to_enter"
+								},
+								{
+									"key": "cycle_id",
+									"value": "{{cycleId}}",
+									"disabled": true
+								}
+							]
+						},
+						"description": "The cycles and إدارات the caller has manager's parts in (to enter or submitted), for «عليّ إدخالها». `cycle_id` narrows the divisions. Empty for someone with nothing; never 403. §23.8."
+					},
+					"response": []
+				},
+				{
 					"name": "Open the manager's part",
 					"request": {
 						"method": "GET",
@@ -6834,6 +6871,39 @@
 								}
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "Whom I may note",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/notes/people?search=",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"notes",
+								"people"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "",
+									"disabled": true
+								}
+							]
+						},
+						"description": "The people under the caller today, with or without an account, for the notes' person picker. §23.9."
 					},
 					"response": []
 				},
