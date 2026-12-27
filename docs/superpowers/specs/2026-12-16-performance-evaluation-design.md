@@ -925,3 +925,23 @@ Dashboard part 2a, entry, 2026-12-18
   in that quarter, its last day by default: entry starts after the quarter ends.
 - **E5** — A returned HR part opens HR's grid on its cycle and person.
 - **E6** — The filters answer serves «عليّ إدخالها» (`view=to_enter`) too.
+
+Dashboard part 2b, the route, 2026-12-27 (the same design; plan
+`../erp-dashboard/docs/superpowers/plans/2026-12-27-performance-dashboard-route.md`).
+
+- **R1** — A reviewer who passes or returns an evaluation may no longer open it.
+  When the page's re-read is refused after an act that worked, it goes back to
+  where it was opened from, never to an error.
+- **R2** — The daily digest opens «الدفعات» for المدير العام and «بانتظار
+  قراري» for everyone else; each page links المدير العام to the other. The
+  abilities answer says who that is (`is_general_manager`, §20.18), for the menu
+  only: the server still decides.
+- **R3** — `performance.review_decided` is the same for the employee and their
+  evaluator. It opens the evaluation; one's own leads to «تقييماتي».
+- **R4** — A plan's tasks say `can_open`: HR's manager reads a plan and may not
+  open its tasks.
+- **R5** — 03 marked «غير متاح» takes no score in a review decision: the tasks
+  are too few for one, and the server refuses it.
+- **R6** — «بانتظار قراري» and «تقييمات وحدتي» keep their filters in the
+  address, and offer only cycles and units that hold a row of that list.
+- **R7** — A request sent back opens with the earlier decision filled in.

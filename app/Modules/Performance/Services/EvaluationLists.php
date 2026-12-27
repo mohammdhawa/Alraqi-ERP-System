@@ -68,15 +68,20 @@ class EvaluationLists
 
     /**
      * A list's filters: the cycles in which this user has something in that
-     * list, open or submitted, newest first, and those cycles' إدارات — of
+     * list (an entry list's both halves), newest first, and those cycles' إدارات — of
      * `$cycleId` when given. Never a cycle or unit they have nothing in.
      *
      * @return array{cycles: list<array<string, mixed>>, divisions: list<array{id: int, name: string}>}
      */
     public function filters(User $user, string $view, ?int $cycleId): array
     {
-        $pairs = collect([false, true])
-            ->flatMap(fn (bool $submitted) => $this->reach($user, $view, $submitted)->toBase()->distinct()->get(['cycle_id', 'division_id']))
+        $lists = match ($view) {
+            EvaluationsIndexRequest::AWAITING_ME => [$this->waitingOn($this->steps->awaiting($user))],
+            EvaluationsIndexRequest::UNIT        => [$this->readers->openable($user)],
+            default                              => [$this->reach($user, $view, submitted: false), $this->reach($user, $view, submitted: true)],
+        };
+        $pairs = collect($lists)
+            ->flatMap(static fn (Builder $list) => $list->toBase()->distinct()->get(['cycle_id', 'division_id']))
             ->map(static fn (object $pair): array => ['cycle' => (int) $pair->cycle_id, 'division' => $pair->division_id === null ? null : (int) $pair->division_id]);
 
         $cycles = PerformanceCycle::query()->whereKey($pairs->pluck('cycle')->unique()->all())
@@ -138,7 +143,7 @@ class EvaluationLists
     {
         $steps = $this->steps->awaiting($user);
 
-        return $this->filtered(PerformanceEvaluation::query()->whereKey(array_keys($steps)), $filters)->with('reviewRequest')
+        return $this->filtered($this->waitingOn($steps), $filters)->with('reviewRequest')
             ->orderBy('status_since')->orderBy('id')->paginate($perPage)
             ->through(fn (PerformanceEvaluation $evaluation): array => $this->presenter->heading($evaluation) + [
                 'step'   => $steps[$evaluation->id],
@@ -146,6 +151,15 @@ class EvaluationLists
                 'result' => $evaluation->result,
                 'band'   => $evaluation->band?->value,
             ]);
+    }
+
+    /**
+     * @param  array<int, string>  $steps  evaluation id → the step, of `EvaluationSteps::awaiting()`
+     * @return Builder<PerformanceEvaluation>
+     */
+    private function waitingOn(array $steps): Builder
+    {
+        return PerformanceEvaluation::query()->whereKey(array_keys($steps));
     }
 
     /**

@@ -216,6 +216,28 @@ class EvaluationReadTest extends TestCase
         $this->open('hrHead', 'staff2')->assertJsonPath('data.can.pass', true)->assertJsonPath('data.can.pass_needs_reason', true)->assertJsonPath('data.can.return', false);
     }
 
+    public function test_the_routes_filters_hold_what_each_list_holds(): void
+    {
+        $filters = function (string $as, string $view): array {
+            Sanctum::actingAs($this->user($as));
+            $data = $this->getJson("/api/performance/evaluations/filters?view={$view}")->assertOk()->json('data');
+
+            return [array_column($data['cycles'], 'id'), array_column($data['divisions'], 'id')];
+        };
+        $theirs = [[$this->cycle->id], [$this->units['a']->id]];
+
+        $this->complete('staff');
+        $this->assertSame($theirs, $filters('headA', 'awaiting_me'));
+        $this->assertSame($theirs, $filters('headA', 'unit'));
+        $this->assertSame([[], []], $filters('headA1', 'awaiting_me'));
+        $this->assertSame([[], []], $filters('headA1', 'unit'));
+
+        $this->publish('staff');
+        $this->assertSame([[], []], $filters('headA', 'awaiting_me'));
+        $this->assertSame($theirs, $filters('headA1', 'unit'));
+        $this->assertSame([[], []], $filters('staff', 'unit'));
+    }
+
     public function test_the_unit_list_filters_and_counts_agree(): void
     {
         $this->complete('staff');

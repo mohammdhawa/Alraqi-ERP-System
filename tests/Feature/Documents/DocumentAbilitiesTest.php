@@ -141,6 +141,12 @@ class DocumentAbilitiesTest extends TestCase
         $this->assertTrue($this->abilities($this->managerOf($this->root))['signs_when_sending']);
     }
 
+    public function test_only_the_roots_manager_is_the_general_manager(): void
+    {
+        $this->assertTrue($this->abilities($this->managerOf($this->root))['is_general_manager']);
+        $this->assertFalse($this->abilities($this->managerOf($this->finance))['is_general_manager']);
+    }
+
     public function test_a_plain_employee_has_no_ability(): void
     {
         $data = $this->abilities($this->accountOf(Employee::factory()->create()));
@@ -154,6 +160,7 @@ class DocumentAbilitiesTest extends TestCase
             'sends_to_employees'  => false,
             'sends_announcements' => false,
             'is_system_admin'     => false,
+            'is_general_manager'  => false,
         ], $data);
     }
 }

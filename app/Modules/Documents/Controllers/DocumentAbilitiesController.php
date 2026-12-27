@@ -44,6 +44,8 @@ class DocumentAbilitiesController extends Controller
             'sends_to_employees'  => $employee !== null && $senders->isSender($employee),
             'sends_announcements' => Gate::forUser($user)->allows('announcements.send'),
             'is_system_admin'     => $user->isSuperAdmin(),
+            // Who the evaluation's batches wait for (evaluation design §9.6).
+            'is_general_manager'  => $employee !== null && $employee->is($managers->generalManager()),
         ]);
     }
 }

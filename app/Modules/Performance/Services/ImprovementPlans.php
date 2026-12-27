@@ -130,6 +130,8 @@ class ImprovementPlans
         $plan->loadMissing(['employee.department', 'evaluation.cycle'])->loadCount('tasks');
         $today = $this->calendar->today();
         $tasks = $this->tasks->decorate($plan->tasks()->get());
+        // HR's manager reads the plan, and not the tasks of a unit they are not over.
+        $openable = array_fill_keys($this->taskPeople->visibleTo($user)->whereKey($tasks->modelKeys())->pluck('id')->all(), true);
 
         return $this->row($plan) + [
             'tasks' => $tasks->map(static fn (Task $task): array => [
@@ -139,6 +141,7 @@ class ImprovementPlans
                 'status'       => $task->status->value,
                 'status_label' => $task->status->label(),
                 'outcome'      => TaskOutcome::of($task, $task->effectiveDue->date, $today)->value,
+                'can_open'     => isset($openable[$task->id]),
             ])->values()->all(),
             'can_add_task' => $plan->status === PlanStatus::Open && $user->employee !== null && $this->taskPeople->canAssign($user->employee, $plan->employee),
         ];

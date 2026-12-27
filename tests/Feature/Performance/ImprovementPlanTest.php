@@ -110,10 +110,11 @@ class ImprovementPlanTest extends TestCase
         $this->assertSame(2, app(TaskPerformance::class)->summarise([$this->people['staff']->id], '2027-04-01', '2027-06-30')[$this->people['staff']->id]['upcoming']);
 
         $this->open($plan, 'headA1')->assertOk()->assertJsonPath('data.tasks_count', 2)->assertJsonPath('data.can_add_task', true)
-            ->assertJsonPath('data.tasks.0', ['id' => $task->id, 'title' => 'تقرير أسبوعي', 'due_date' => '2027-05-10', 'status' => 1, 'status_label' => 'جديدة', 'outcome' => 'upcoming']);
+            ->assertJsonPath('data.tasks.0', ['id' => $task->id, 'title' => 'تقرير أسبوعي', 'due_date' => '2027-05-10', 'status' => 1, 'status_label' => 'جديدة', 'outcome' => 'upcoming', 'can_open' => true]);
         $this->add($plan, 'headB')->assertForbidden();
         $this->add($plan, 'hrHead')->assertForbidden();
-        $this->open($plan, 'hrHead')->assertOk()->assertJsonPath('data.can_add_task', false);
+        $this->open($plan, 'hrHead')->assertOk()->assertJsonPath('data.can_add_task', false)
+            ->assertJsonPath('data.tasks.0.can_open', false);
         $this->assertSame(2, Task::query()->count());
     }
 

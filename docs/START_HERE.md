@@ -1586,6 +1586,15 @@ as work shifts did:
   filters answer takes `view=to_enter`; `GET /performance/notes/people` gives
   the notes' picker the manager's people, account or not. No migration. **Next:** part 2b, the
   route — «بانتظار قراري», the evaluation page, batches, review requests, plans.
+  ⚙️ **Dashboard part 2b, the route, is built** (2026-12-27; plan
+  `../erp-dashboard/docs/superpowers/plans/2026-12-27-performance-dashboard-route.md`;
+  branches `performance-dashboard-route-api` here and `performance-dashboard-route`
+  there; **not pushed**): «بانتظار قراري», an evaluation's page with every act on
+  it, المدير العام's «الدفعات», «تقييمات وحدتي», «خطط التحسين» and their tasks,
+  and the rest of the evaluation's notifications. Server: `is_general_manager` on
+  the abilities (API doc §20.18), two more filter views (§23.8), `can_open` on a
+  plan's tasks (§23.14). No migration. **Next:** dashboard part 3, reports and
+  the monthly board; then the employee app.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

@@ -5974,7 +5974,8 @@ Self-scoped, any signed-in account, always **200**:
     "reads_register": false,
     "sends_to_employees": false,
     "sends_announcements": false,
-    "is_system_admin": false } }
+    "is_system_admin": false,
+    "is_general_manager": false } }
 ```
 
 | Field | Means |
@@ -5987,9 +5988,10 @@ Self-scoped, any signed-in account, always **200**:
 | `sends_to_employees` | the manager of HR or a unit under it (§20.17) |
 | `sends_announcements` | the system administrator or the HR unit's own manager (§21) |
 | `is_system_admin` | the system administrator: stamps (§20.3), deleting a signature (§20.2), the attention list, closing and reassigning a document's step (§20.14) |
+| `is_general_manager` | ⚙️ 2026-12-27 — المدير العام: the evaluation's batches wait for them (§23.13) |
 
 An account with no employee has `unit` and `register` `null` and the three
-employee abilities `false`.
+employee abilities `false`, `is_general_manager` too.
 
 #### The approvers list
 
@@ -7155,11 +7157,10 @@ who submitted the part, `{id, full_name, employee_number}` or null), and:
   `evidence` and without `figures.days`. The page can be filled as a grid: `PUT`
   each row's draft, then `submit-hr` the page.
 
-**The lists' filters** (⚙️ 2026-12-18). `GET /api/performance/evaluations/filters?view=`
-(`hr_entry` or `to_enter`), open to any account, gives what that list can offer
-this caller and nothing else: the cycles in which they have something in it, to
-enter or submitted (as `state=open` and `state=submitted` read them), newest
-first, and those cycles' إدارات — of `cycle_id` when given. Someone with nothing
+**The lists' filters** (⚙️ 2026-12-18; `awaiting_me` and `unit` since 2026-12-27).
+`GET /api/performance/evaluations/filters?view=`, any `view` above, open to any account, gives what that list can offer
+this caller and nothing else: the cycles in which they have something in it (for
+an entry list, as `state=open` and `state=submitted` read them), newest first, and those cycles' إدارات — of `cycle_id` when given. Someone with nothing
 gets both empty, never a 403.
 
 ```json
@@ -7384,7 +7385,7 @@ wherever they are filed; the board's unit is no step), and its tasks are ordinar
   "cycle": { "id": 2, "label": "الربع الأول 2027" },
   "opened_on": "2027-04-25", "ends_on": "2027-06-30",
   "status": { "value": 1, "label": "مفتوحة" }, "tasks_count": 1,
-  "tasks": [{ "id": 90, "title": "أرشفة العقود", "due_date": "2027-05-20", "status": 2, "status_label": "قيد التنفيذ", "outcome": "upcoming" }],
+  "tasks": [{ "id": 90, "title": "أرشفة العقود", "due_date": "2027-05-20", "status": 2, "status_label": "قيد التنفيذ", "outcome": "upcoming", "can_open": true }],
   "can_add_task": true }
 ```
 
@@ -7394,6 +7395,8 @@ or was withdrawn; its tasks stay ordinary tasks).
 - **Who reads:** the managers over the employee now, HR's manager, المدير العام,
   and `performance.evaluations.view` within its scope. Never the employee: **403**
   «لا يمكنك فتح هذه الخطة.».
+- `tasks[].can_open` (⚙️ 2026-12-27): whether the caller may open the task (§22.4).
+  HR's manager reads the plan, but not the tasks of a unit they are not over.
 - **Who adds:** any manager who may give them a task. **422** on `due_date`
   «الموعد يجب أن يكون ضمن مدة الخطة (حتى 2027-06-30).» · «هذه الخطة ليست مفتوحة.».
 

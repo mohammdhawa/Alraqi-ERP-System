@@ -207,7 +207,7 @@ class EvaluationListTest extends TestCase
         $this->assertCount(3, $this->getJson("/api/performance/evaluations/filters?view=hr_entry&cycle_id={$this->cycle->id}")->json('data.divisions'));
         $this->getJson('/api/performance/evaluations/filters?view=hr_entry&cycle_id=999')->assertOk()->assertJsonPath('data.divisions', []);
         $this->getJson('/api/performance/evaluations/filters')->assertUnprocessable()->assertJsonValidationErrors('view');
-        $this->getJson('/api/performance/evaluations/filters?view=unit')->assertUnprocessable()->assertJsonValidationErrors('view');
+        $this->getJson('/api/performance/evaluations/filters?view=other')->assertUnprocessable()->assertJsonValidationErrors('view');
 
         // What they submitted keeps its cycle among the filters.
         PerformanceEvaluation::query()->where('cycle_id', $this->cycle->id)->whereKeyNot($this->evaluationOf('clerk1')->id)
@@ -242,7 +242,7 @@ class EvaluationListTest extends TestCase
 
         Sanctum::actingAs($this->accountOf($this->people['staff']));
         $this->assertSame(['cycles' => [], 'divisions' => []], $this->getJson('/api/performance/evaluations/filters?view=to_enter')->json('data'));
-        $this->getJson('/api/performance/evaluations/filters?view=unit')->assertUnprocessable()->assertJsonValidationErrors('view');
+        $this->getJson('/api/performance/evaluations/filters?view=other')->assertUnprocessable()->assertJsonValidationErrors('view');
     }
 
     public function test_rows_say_who_submitted(): void
