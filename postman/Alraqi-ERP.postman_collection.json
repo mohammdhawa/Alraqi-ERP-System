@@ -6087,6 +6087,43 @@
 					"response": []
 				},
 				{
+					"name": "Waiting on me filters",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/filters?view=awaiting_me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"filters"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "awaiting_me"
+								},
+								{
+									"key": "cycle_id",
+									"value": "{{cycleId}}",
+									"disabled": true
+								}
+							]
+						},
+						"description": "The cycles and إدارات of what waits on the caller. `cycle_id` narrows the divisions. §23.8."
+					},
+					"response": []
+				},
+				{
 					"name": "Evaluations I may open",
 					"request": {
 						"method": "GET",
@@ -6138,6 +6175,43 @@
 							]
 						},
 						"description": "§23.12 — also by `status`."
+					},
+					"response": []
+				},
+				{
+					"name": "Evaluations I may open filters",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/filters?view=unit",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"filters"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "unit"
+								},
+								{
+									"key": "cycle_id",
+									"value": "{{cycleId}}",
+									"disabled": true
+								}
+							]
+						},
+						"description": "The cycles and إدارات of the evaluations the caller may open. `cycle_id` narrows the divisions. §23.8."
 					},
 					"response": []
 				},
