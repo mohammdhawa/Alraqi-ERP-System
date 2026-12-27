@@ -41,14 +41,14 @@ class EvaluationController extends Controller
         return $this->paginated(JsonResource::collection($page));
     }
 
-    /** The filters HR's grid may offer this caller (§23.8). */
+    /** The filters an entry list may offer this caller (§23.8). */
     public function filters(EvaluationFiltersRequest $request, EvaluationLists $lists): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
         $cycleId = $request->validated('cycle_id');
 
-        return $this->success($lists->hrFilters($user, $cycleId === null ? null : (int) $cycleId));
+        return $this->success($lists->filters($user, (string) $request->validated('view'), $cycleId === null ? null : (int) $cycleId));
     }
 
     public function show(Request $request, PerformanceEvaluation $evaluation, EvaluationPresenter $presenter): JsonResponse

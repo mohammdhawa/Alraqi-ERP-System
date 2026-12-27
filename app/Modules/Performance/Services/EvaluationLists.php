@@ -14,6 +14,7 @@ use App\Modules\Performance\Enums\EvaluationStatus;
 use App\Modules\Performance\Models\PerformanceCycle;
 use App\Modules\Performance\Models\PerformanceEvaluation;
 use App\Modules\Performance\Models\PerformanceEvaluationVersion;
+use App\Modules\Performance\Requests\EvaluationsIndexRequest;
 use App\Modules\Performance\Support\Proposal;
 use App\Shared\Support\SearchTerm;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -39,10 +40,7 @@ class EvaluationLists
      */
     public function toEnter(User $user, bool $submitted, array $filters, int $perPage): LengthAwarePaginator
     {
-        $query = $submitted
-            ? PerformanceEvaluation::query()->whereNotNull('manager_submitted_at')->where('manager_submitted_by', $user->employee?->id ?? 0)
-            : $this->people->enterable($user, EvaluationPart::Manager)->whereNull('manager_submitted_at');
-        $page = $this->page($query, EvaluationPart::Manager, $filters, $perPage);
+        $page = $this->page($this->reach($user, EvaluationsIndexRequest::TO_ENTER, $submitted), EvaluationPart::Manager, $filters, $perPage);
         $submitters = $this->submitters($page, EvaluationPart::Manager);
 
         return $page->through(fn (PerformanceEvaluation $evaluation): array => $this->row($evaluation, EvaluationPart::Manager, $submitters) + [
@@ -59,7 +57,7 @@ class EvaluationLists
      */
     public function hrEntry(User $user, bool $submitted, array $filters, int $perPage): LengthAwarePaginator
     {
-        $page = $this->page($this->hrQuery($user, $submitted), EvaluationPart::Hr, $filters, $perPage);
+        $page = $this->page($this->reach($user, EvaluationsIndexRequest::HR_ENTRY, $submitted), EvaluationPart::Hr, $filters, $perPage);
         $attendance = $submitted ? [] : $this->proposals->attendance($page->getCollection());
         $submitters = $this->submitters($page, EvaluationPart::Hr);
 
@@ -69,16 +67,16 @@ class EvaluationLists
     }
 
     /**
-     * The grid's filters: the cycles in which this user has an HR part to
-     * enter or one submitted, newest first, and those cycles' إدارات — of
+     * A list's filters: the cycles in which this user has something in that
+     * list, open or submitted, newest first, and those cycles' إدارات — of
      * `$cycleId` when given. Never a cycle or unit they have nothing in.
      *
      * @return array{cycles: list<array<string, mixed>>, divisions: list<array{id: int, name: string}>}
      */
-    public function hrFilters(User $user, ?int $cycleId): array
+    public function filters(User $user, string $view, ?int $cycleId): array
     {
         $pairs = collect([false, true])
-            ->flatMap(fn (bool $submitted) => $this->hrQuery($user, $submitted)->toBase()->distinct()->get(['cycle_id', 'division_id']))
+            ->flatMap(fn (bool $submitted) => $this->reach($user, $view, $submitted)->toBase()->distinct()->get(['cycle_id', 'division_id']))
             ->map(static fn (object $pair): array => ['cycle' => (int) $pair->cycle_id, 'division' => $pair->division_id === null ? null : (int) $pair->division_id]);
 
         $cycles = PerformanceCycle::query()->whereKey($pairs->pluck('cycle')->unique()->all())
@@ -98,15 +96,23 @@ class EvaluationLists
     }
 
     /**
-     * HR's parts: still to enter, or submitted among those this user may read.
+     * What an entry list holds for this user. The manager's parts: still to
+     * enter, those passed up included, or those this user submitted. HR's:
+     * still to enter, or submitted among those this user may read.
      *
      * @return Builder<PerformanceEvaluation>
      */
-    private function hrQuery(User $user, bool $submitted): Builder
+    private function reach(User $user, string $view, bool $submitted): Builder
     {
+        if ($view === EvaluationsIndexRequest::HR_ENTRY) {
+            return $submitted
+                ? $this->people->readable($user, EvaluationPart::Hr)->whereNotNull('hr_submitted_at')
+                : $this->people->enterable($user, EvaluationPart::Hr)->whereNull('hr_submitted_at');
+        }
+
         return $submitted
-            ? $this->people->readable($user, EvaluationPart::Hr)->whereNotNull('hr_submitted_at')
-            : $this->people->enterable($user, EvaluationPart::Hr)->whereNull('hr_submitted_at');
+            ? PerformanceEvaluation::query()->whereNotNull('manager_submitted_at')->where('manager_submitted_by', $user->employee?->id ?? 0)
+            : $this->people->enterable($user, EvaluationPart::Manager)->whereNull('manager_submitted_at');
     }
 
     /**

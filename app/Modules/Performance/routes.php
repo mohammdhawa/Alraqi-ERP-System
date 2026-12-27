@@ -91,6 +91,7 @@ Route::middleware(['auth:sanctum', 'audit'])->name('performance.')->group(functi
     // By position too: `PerformanceNotes` says who writes and who reads.
     Route::prefix('notes')->name('notes.')->group(function () {
         Route::get('/', [NoteController::class, 'index'])->name('index');
+        Route::get('/people', [NoteController::class, 'people'])->name('people');
         Route::post('/', [NoteController::class, 'store'])->name('store');
         Route::get('/{note}/attachments/{attachment}', [NoteController::class, 'attachment'])->whereNumber(['note', 'attachment'])->name('attachment');
     });

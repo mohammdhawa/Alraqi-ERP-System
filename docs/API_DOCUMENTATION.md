@@ -7155,12 +7155,12 @@ who submitted the part, `{id, full_name, employee_number}` or null), and:
   `evidence` and without `figures.days`. The page can be filled as a grid: `PUT`
   each row's draft, then `submit-hr` the page.
 
-**The grid's filters** (⚙️ 2026-12-18). `GET /api/performance/evaluations/filters?view=hr_entry`,
-open to any account, gives what the grid can offer this caller and nothing else:
-the cycles in which they have an HR part to enter or one submitted (as
-`state=open` and `state=submitted` read them), newest first, and those cycles'
-إدارات — of `cycle_id` when given. Someone with nothing gets both empty, never a
-403. `view` is `hr_entry` only for now.
+**The lists' filters** (⚙️ 2026-12-18). `GET /api/performance/evaluations/filters?view=`
+(`hr_entry` or `to_enter`), open to any account, gives what that list can offer
+this caller and nothing else: the cycles in which they have something in it, to
+enter or submitted (as `state=open` and `state=submitted` read them), newest
+first, and those cycles' إدارات — of `cycle_id` when given. Someone with nothing
+gets both empty, never a 403.
 
 ```json
 { "cycles": [{ "id": 2, "label": "الربع الثالث 2026", "status": 2, "status_label": "إدخال التقييمات" }],
@@ -7177,6 +7177,7 @@ deleted, and **never shown to the employee**.
 | `POST /api/performance/notes` | 201 «تم حفظ الملاحظة.» |
 | `GET /api/performance/notes?employee_id=` | newest first, paginated; `year` and `quarter` together, optional |
 | `GET /api/performance/notes/{note}/attachments/{attachment}` | the file itself |
+| `GET /api/performance/notes/people` | ⚙️ 2026-12-18: whom the caller may write of today — the people under them, **with or without an account**; a bare list of `{id, full_name, employee_number, department}`, whole, by name; `search` by name or number |
 
 **Create** (`multipart/form-data` with files): `employee_id`, `body` (max 2000),
 `noted_on` (`Y-m-d`), `attachments[]` (as a task's comment: 10 files, 20 MB each).

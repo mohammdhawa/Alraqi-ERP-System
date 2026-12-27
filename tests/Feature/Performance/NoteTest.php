@@ -62,6 +62,34 @@ class NoteTest extends TestCase
         $this->today('2027-04-03');
     }
 
+    public function test_a_manager_finds_their_people_with_or_without_an_account(): void
+    {
+        $names = function (string $as, string $more = ''): array {
+            Sanctum::actingAs($this->accountOf($this->people[$as]));
+            $ids = array_flip(array_map(static fn ($person): int => $person->id, $this->people));
+
+            return array_map(static fn (array $row): string => $ids[$row['id']], $this->getJson("/api/performance/notes/people{$more}")->assertOk()->json('data'));
+        };
+
+        // staff and staff2 have no account: notes are about employees, not users.
+        $this->assertEqualsCanonicalizing(['staff', 'staff2'], $names('headA1'));
+        $this->assertEqualsCanonicalizing(['headA1', 'staff', 'staff2'], $names('headA'));
+        $this->assertSame([], $names('staff'));
+        $this->assertSame(['staff2'], $names('headA1', '?search='.$this->people['staff2']->employee_number));
+        $this->assertSame($this->units['a1']->id, $this->getJson('/api/performance/notes/people')->json('data.0.department.id'));
+    }
+
+    public function test_a_large_team_is_listed_whole(): void
+    {
+        foreach (range(1, 55) as $i) {
+            $this->person($this->units['a1']);
+        }
+        Sanctum::actingAs($this->accountOf($this->people['headA1']));
+
+        // The picker filters in the browser: a cut list would hide people without saying so.
+        $this->assertCount(57, $this->getJson('/api/performance/notes/people')->assertOk()->json('data'));
+    }
+
     public function test_any_manager_above_writes(): void
     {
         $this->write('headA1', 'staff')->assertCreated()->assertJsonPath('message', 'تم حفظ الملاحظة.')

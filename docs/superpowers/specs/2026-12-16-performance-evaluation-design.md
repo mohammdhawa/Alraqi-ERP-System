@@ -902,3 +902,26 @@ and the monthly board).
   «مرفوع» says who submitted (`submitted_by` on the list rows).
 - **D5** — Readiness shows only while the cycle is open. All six permissions are
   grantable from the roles screen now, the two of parts 2–3 included.
+
+Dashboard part 2a, entry, 2026-12-18
+(`../erp-dashboard/docs/superpowers/specs/2026-12-18-performance-dashboard-route-design.md`).
+
+- **E1** — The manager's entry page saves on «حفظ المسودة» (the owner's choice);
+  leaving with changes asks first; «رفع التقييم» saves first and asks to confirm.
+  What is typed and not saved is kept in that browser tab, for that account, and
+  offered back on return: Back and the header's notifications leave without
+  asking. Nothing is sent until «حفظ المسودة».
+- **E2** — A refused submit re-reads the part, since its proposals may have
+  moved; a part that moved on (submitted or returned meanwhile) is redrawn as it
+  is now. A criterion refused because its proposal moved is saved again even
+  unchanged; only a new save clears that refusal.
+- **E3** — «انتقل إليّ» shows when the page is opened from the list; the part
+  does not say who its evaluator is.
+- **E4** — Notes pick their person from the manager's people today,
+  **with or without an account** (`GET /performance/notes/people`; the tasks
+  screens' list needs one, and a guard may have none); someone managed earlier
+  in the quarter is reached from their entry page.
+  A note written from the entry page is dated within the evaluated person's days
+  in that quarter, its last day by default: entry starts after the quarter ends.
+- **E5** — A returned HR part opens HR's grid on its cycle and person.
+- **E6** — The filters answer serves «عليّ إدخالها» (`view=to_enter`) too.

@@ -1578,6 +1578,14 @@ as work shifts did:
   §23.8). Deploy: no migration. **Next:** dashboard part 2 — the manager's entry,
   «بانتظار قراري», an evaluation's page, المدير العام's batches, review requests,
   plans, «تقييماتي»; then part 3, reports and the monthly board.
+  ⚙️ **Dashboard part 2a, entry, is built** (2026-12-18; plan
+  `../erp-dashboard/docs/superpowers/plans/2026-12-18-performance-dashboard-entry.md`;
+  branches `performance-dashboard-entry-api` here and `performance-dashboard-entry`
+  there; **not pushed**): «عليّ إدخالها», the manager's entry page with «حفظ
+  المسودة», dated notes, «تقييماتي», and the entry notifications. Server: the
+  filters answer takes `view=to_enter`; `GET /performance/notes/people` gives
+  the notes' picker the manager's people, account or not. No migration. **Next:** part 2b, the
+  route — «بانتظار قراري», the evaluation page, batches, review requests, plans.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

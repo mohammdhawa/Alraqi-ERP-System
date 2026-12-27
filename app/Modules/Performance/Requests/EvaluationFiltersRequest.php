@@ -7,7 +7,7 @@ namespace App\Modules\Performance\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** The filters a list may offer its caller: only what they have in it. HR's grid for now. */
+/** The filters a list may offer its caller: only what they have in it. The entry lists for now. */
 class EvaluationFiltersRequest extends FormRequest
 {
     public function authorize(): bool
@@ -19,7 +19,7 @@ class EvaluationFiltersRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'view'     => ['required', Rule::in([EvaluationsIndexRequest::HR_ENTRY])],
+            'view'     => ['required', Rule::in([EvaluationsIndexRequest::HR_ENTRY, EvaluationsIndexRequest::TO_ENTER])],
             'cycle_id' => ['sometimes', 'nullable', 'integer'],
         ];
     }
