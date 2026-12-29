@@ -12,6 +12,8 @@
 > built and merged in all three repositories, and the Flutter app has slices
 > 0–7 of 0–8 merged. The real import and
 > the pilot have not happened.
+> **§2 and §10 item 0 were brought up to 2026-12-29**, when the tasks module and
+> the performance evaluation stood built on branches not yet merged.
 > When you change the system, update the sections marked ⚙️ — they state facts
 > about the code and go stale if ignored.
 
@@ -72,31 +74,34 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 
 | | |
 |---|---|
-| **Branch** | ⚙️ (2026-11-15) `main` at `b3988c2`, the merge of pull request 9 (`work-shifts-app-api`): **all four pieces of work shifts and per-shift rules are merged** — piece 3 `06f2f0e`, per-shift rules `0873ba6`, piece 4's backend part `dfeaee4`; pieces 1 and 2 came with pull request 8 (`6493015`). `../erp-dashboard`'s `main` is `a0d1185` (its pull request 4) and `../alraqi-erp-app`'s is `708311d` (its pull request 6) |
-| **Test suite** | **1563 passing**, Pint clean (`php artisan test`, 2026-11-21) — the latest work is at the end of `EMPLOYEE_APP_V1_WORK_ORDER.md` §8 |
-| **API** | 124 routes under `/api`, 48 permissions |
-| **Working tree** | Everything built so far is on `main` in all three repositories, with no feature branch ahead of it; check `git status` for anything since |
+| **Branch** | ⚙️ (2026-12-29) `main` at `b5148a4` (pull request 28) holds work shifts, document approvals with their templates, and announcements; `../erp-dashboard`'s is `a099118` (its pull request 12), `../alraqi-erp-app`'s `318c239` (its pull request 10). **The tasks module and the performance evaluation are built on top, not merged and not pushed**, each branch cut from the one before. The last holds them all: `performance-dashboard-reports-api` here, `performance-dashboard-reports` in the dashboard, `performance-app-managers` in the app |
+| **Test suite** | ⚙️ On those branches, 2026-12-28: **2632 passing, 1 skipped**, Pint clean; the dashboard 717; the app 2468, 14 skipped |
+| **API** | ⚙️ 261 routes under `/api`, 58 permissions (2026-12-29, on `performance-dashboard-reports-api`) |
+| **Working tree** | ⚙️ Everything is committed. **Merging needs care**: this repository's `main` is 10 commits ahead of where `holiday-calendar`, the first branch, was cut, and a trial merge of the last branch conflicts in `AttendanceDays.php` and `ScheduleResolver.php`. The dashboard's and the app's branches are ahead of their `main` only |
 | **Open gaps** | none — `API_BUILD_STANDARD.md` §12 (the last, GAP-20, closed 2026-10-16) |
 | **Production data** | none — the real import has not run. The work order records "no real employee on a production server" as an assumption (§8, 2026-10-24) |
-| **Flutter app** | `../alraqi-erp-app`: slices 0–7 of the 0–8 plan and ⚙️ work shifts piece 4 are merged to its `main` (`708311d`, 2026-11-15); piece 4 has not yet run on a device; slice 8, pilot hardening, is next (§10 item 1) — ⚙️ piece 4 ran on an emulator 2026-11-19 (work order §8), and since 2026-11-21 slice 8 and the pilot wait for §10 item 0 |
+| **Flutter app** | ⚙️ `../alraqi-erp-app`: slices 0–7 of the 0–8 plan, work shifts piece 4 and the documents' screens are on its `main` (`318c239`); the tasks' and the evaluation's screens are on `performance-app-managers`. Their phone checks are not recorded as run (`docs/manual-test-scenarios/` there). Slice 8, pilot hardening, waits for §10 item 0 |
 
 **Done:** Phase 1 (the whole foundation), Batches 1–3 of Phase 1.5 (departments,
 the employees rebuild, the import tooling), and the backend of the Employee App
 v1 — sessions, devices and push, attendance, the approvals engine, leave, the
 `/api/me` surface, the import by upload, and Kobo employee numbers. ⚙️ And the
 work shifts backend core (2026-11-09) and one-off changes and duty exchanges
-(2026-11-10) — §10 item 0.
+(2026-11-10). ⚙️ Since then, across the backend, the dashboard and the app:
+document approvals, the tasks module and the performance evaluation — §10 item 0.
 
-**Not done:** work shifts piece 4's device run (the four pieces are built and merged); Batch 4, the real import; the app's slice 8; the pilot; documents
-on the approvals engine; the Stage 3 parallel month; payroll.
+**Not done:** ⚙️ merging the tasks and the evaluation; the runs on a real
+phone, work shifts' included; the HR module's full list; Batch 4, the real import; the app's slice 8; the
+pilot; the legacy documents moved across; the Stage 3 parallel month; payroll.
 
 **Next:** §10. The pilot's 2026-11-01 date has passed and stopped being binding on
 2026-10-16 ([`EMPLOYEE_APP_V1_WORK_ORDER.md`](EMPLOYEE_APP_V1_WORK_ORDER.md) §5):
 work goes in dependency order. ⚙️ **Since 2026-11-21 there is no pilot until
 three more things are built** (owner's ruling): **the HR module with all its
 functionalities, document approvals, and employee performance evaluation**
-(§10 item 0). Work shifts, which the release waited for from 2026-11-09, are
-built and merged.
+(§10 item 0). ⚙️ The last two are built, the evaluation not yet merged; the HR
+module is what is left to scope. Work shifts, which the release waited for from
+2026-11-09, are built and merged.
 
 ---
 
@@ -1344,7 +1349,9 @@ owner withdrew the calendar on 2026-10-16.
 ⚙️ **0. Before any release: HR, document approvals, performance evaluation**
 (owner's ruling, 2026-11-21; work order §8). The pilot (item 3) is not released
 until all three are built. Each needs its scope decided with the owner first,
-as work shifts did:
+as work shifts did. ⚙️ **Where they stand, 2026-12-29:** document approvals are
+built and merged; the evaluation is built, with the tasks module it reads, and
+neither is merged; the HR module's list is still to be written with the owner:
 
 - **The HR module with all its functionalities.** Payroll, السلف and العهد stay
   out of HR (owner, 2026-11-21; Stage 4 and §5.2, §5.10 stand). What the app's
@@ -1401,12 +1408,12 @@ as work shifts did:
   stamps and cards, the boxes, comments, deleting, and the visibility rule that
   keeps documents off the general approvals screens.
   **Piece 3 (templates and numbers) is built too** (2026-11-26, branch
-  `documents-templates`, not committed): templates and categories with a cleaned
+  `documents-templates`, merged by PR #13): templates and categories with a cleaned
   page and typed fields, creating a document from a template, the صادر number
   per إدارة and its register, and the reference. Deploy: `composer install`
   (adds `symfony/html-sanitizer`), `migrate`; see work order §8, 2026-11-26.
   **Piece 4 (documents to employees) is built too** (2026-11-26, branch
-  `documents-employees`, not committed): HR's managers (the HR unit and every
+  `documents-employees`, merged by PR #14): HR's managers (the HR unit and every
   unit under it) send an upload or a `for_employees` template to one employee
   with no approval; the employee signs «قرأت ووافقت» (no drawn signature gives
   428, then draw and resend) or refuses with a reason; each answer is filed on
@@ -1417,7 +1424,7 @@ as work shifts did:
   `API_DOCUMENTATION.md` §20.17 and §8.6. Next: piece 5,
   announcements.
   **Piece 5 (announcements) is built too** (2026-11-28, branch
-  `announcements`, not committed): the system administrator or the HR unit's own
+  `announcements`, merged by PR #15): the system administrator or the HR unit's own
   manager sends a title, a plain text and up to ten files to every account, the
   managers, or a unit and every unit under it; the recipients are fixed at
   sending, the sender left out, and each is told by an `announcement.sent`
@@ -1427,8 +1434,8 @@ as work shifts did:
   `API_DOCUMENTATION.md` §21. Next: piece 6, the dashboard's screens.
   **Piece 6 (the dashboard's screens) is built too** (2026-11-30, branches
   `documents-dashboard-api` here and `documents-dashboard` in `erp-dashboard`,
-  not committed): every documents and announcements screen of the design's
-  §15.2, the page editor included (TipTap). The backend gained four reads and
+  merged by PR #16 here and #5 there): every documents and announcements screen
+  of the design's §15.2, the page editor included (TipTap). The backend gained four reads and
   the «جميع المستندات» filters, all additive: `GET /api/me/documents-abilities`,
   `GET /api/documents/approvers`, `GET /api/documents/statistics`, and
   `approval_id` on a document (§20.7, §20.8, §20.18). Deploy: backend nothing
@@ -1436,8 +1443,10 @@ as work shifts did:
   merged after the browser walk and two reviews; deploy runs `PermissionSeeder`.
   **The app's `POST /api/me/signature` must send `confirmed_by`** (and the
   password before a 428 is now checked first): work order §8, 2026-12-01, and
-  `API_DOCUMENTATION.md` §20.1. Deferred findings: `TECHNICAL_DEBT.md`. Next:
-  piece 7, the app's screens.
+  `API_DOCUMENTATION.md` §20.1. Deferred findings: `TECHNICAL_DEBT.md`.
+  ⚙️ **Piece 7 (the app's screens) is built too** (2026-12-03, branch
+  `documents-app` in `alraqi-erp-app`, merged there by PR #8; work order §8,
+  2026-12-03). Still open: moving the legacy documents across.
 - **Employee performance evaluation** (تقييم الأداء). In neither system. It was
   thought to set `employees.distinction_grade` for payroll
   (`EMPLOYEE_APP_REQUIREMENTS.md` §5.1); ⚙️ **2026-12-12, owner: it is not
@@ -1478,8 +1487,8 @@ as work shifts did:
   and **attendance and leave read the calendar in piece 1**, which changes
   those two built modules. ⚙️ **Piece 1 is built** (2026-12-14, branch
   `holiday-calendar` in the backend and the dashboard, plan
-  `docs/superpowers/plans/2026-12-13-holiday-calendar.md`, **nothing
-  committed**): `/api/scheduling/holidays` (API doc §19.9), the permission
+  `docs/superpowers/plans/2026-12-13-holiday-calendar.md`, committed
+  `d883aee`): `/api/scheduling/holidays` (API doc §19.9), the permission
   `holidays.manage` (seeded into no role — give it to HR's role after the
   deploy), `work_schedules.observes_holidays`, and the holiday applied in the
   schedule resolver, so attendance, leave, the shift clock and `/api/me` follow
@@ -1487,7 +1496,7 @@ as work shifts did:
   Deploy: `migrate`, then `db:seed --class=PermissionSeeder`. ⚙️ **Piece 2,
   the tasks core, is built** (2026-12-15, branch `tasks-core` cut from
   `holiday-calendar`, plan `docs/superpowers/plans/2026-12-15-tasks-core.md`,
-  **nothing committed**): the module `app/Modules/Tasks` and its six tables,
+  committed `ffdcf40`): the module `app/Modules/Tasks` and its six tables,
   `/api/tasks` (API doc §22) — create, open, edit, cancel, collaborators,
   start, submit, accept or return, extensions, comments and files — the
   effective due date (leave, holidays and days off move it, worked out when
@@ -1600,7 +1609,23 @@ as work shifts did:
   there; **not pushed**): «تقارير الأداء» with its six tabs, a unit's page, a
   person's page, and «لوحة الشهر». Server: what each reader may narrow them to,
   `GET /performance/reports/filters` and `GET /performance/monthly/filters`
-  (§23.18, §23.19). No migration. **Next:** the employee app.
+  (§23.18, §23.19). No migration.
+  ⚙️ **Its app half is built, in two parts** (2026-12-28; design
+  `docs/superpowers/specs/2026-12-28-performance-app-design.md` in
+  `alraqi-erp-app`; **not pushed**). **6a, the employee's** (branch
+  `performance-app-employee` there, cut from `tasks-app`; `7ef7929`): «التقييم»,
+  each quarter's result, «اطّلعت», asking for a review, the home card. **6b, the
+  managers'** (branch `performance-app-managers`; `b7c0831`): entering an
+  evaluation, with what is typed and not saved kept on the phone; deciding on
+  one, review requests included; dated notes; improvement plans and their tasks;
+  and what each notification opens. HR's part, batches, reopening and the reports
+  stay on the dashboard. Server: `manager_to_enter` on the home card (§17.3;
+  `803eda0`), without which the app shows no «عليّ إدخالها» count. No migration.
+  **The evaluation is complete in all three repositories.** Before it is released:
+  the phone checks in `docs/manual-test-scenarios/performance-app.md` and
+  `tasks-app.md` there; merging the branches (§2); then the deploy steps of each
+  piece above, the backend first, the dashboard and the app after it.
+  **Next:** the HR module's list, with the owner.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.
