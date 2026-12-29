@@ -13,7 +13,7 @@
 > 0–7 of 0–8 merged. The real import and
 > the pilot have not happened.
 > **§2 and §10 item 0 were brought up to 2026-12-29**, when the tasks module and
-> the performance evaluation stood built on branches not yet merged.
+> the performance evaluation were merged in all three repositories, not deployed.
 > When you change the system, update the sections marked ⚙️ — they state facts
 > about the code and go stale if ignored.
 
@@ -74,13 +74,13 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 
 | | |
 |---|---|
-| **Branch** | ⚙️ (2026-12-29) `main` at `b5148a4` (pull request 28) holds work shifts, document approvals with their templates, and announcements; `../erp-dashboard`'s is `a099118` (its pull request 12), `../alraqi-erp-app`'s `318c239` (its pull request 10). **The tasks module and the performance evaluation are built on top, not merged and not pushed**, each branch cut from the one before. The last holds them all: `performance-dashboard-reports-api` here, `performance-dashboard-reports` in the dashboard, `performance-app-managers` in the app |
-| **Test suite** | ⚙️ On those branches, 2026-12-29, with `main` merged in: **2649 passing, 1 skipped**, Pint clean; the tasks and evaluation suites pass on MySQL 8.0 and MariaDB 10.4 too; the dashboard 717; the app 2468, 14 skipped |
-| **API** | ⚙️ 261 routes under `/api`, 58 permissions (2026-12-29, on `performance-dashboard-reports-api`) |
-| **Working tree** | ⚙️ Everything is committed. This repository's `main` (`b5148a4`) was merged into `performance-dashboard-reports-api` on 2026-12-29, so **that branch alone goes to `main`** and brings the ones below it, which were not updated. The dashboard's and the app's last branches hold their `main` too |
+| **Branch** | ⚙️ (2026-12-29) Everything built is on `main` in all three repositories, the tasks module and the performance evaluation included: `12630f6` here (pull request 29), `3b868cc` in `../erp-dashboard` (its pull request 13), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks and the evaluation are not deployed.** The branches §10 names are history: cut new work from `main` |
+| **Test suite** | ⚙️ On those commits, 2026-12-29: **2649 passing, 1 skipped**, Pint clean; the tasks and evaluation suites pass on MySQL 8.0 and MariaDB 10.4 too; the dashboard 717; the app 2468, 14 skipped. No repository runs its tests on GitHub |
+| **API** | ⚙️ 261 routes under `/api`, 58 permissions (2026-12-29) |
+| **Working tree** | ⚙️ Everything is committed and pushed. The development database has every migration and permission (2026-12-29); seven of the permissions were new to it that day, and no role had them yet |
 | **Open gaps** | none — `API_BUILD_STANDARD.md` §12 (the last, GAP-20, closed 2026-10-16) |
 | **Production data** | none — the real import has not run. The work order records "no real employee on a production server" as an assumption (§8, 2026-10-24) |
-| **Flutter app** | ⚙️ `../alraqi-erp-app`: slices 0–7 of the 0–8 plan, work shifts piece 4 and the documents' screens are on its `main` (`318c239`); the tasks' and the evaluation's screens are on `performance-app-managers`. Their phone checks are not recorded as run (`docs/manual-test-scenarios/` there). Slice 8, pilot hardening, waits for §10 item 0 |
+| **Flutter app** | ⚙️ `../alraqi-erp-app`: slices 0–7 of the 0–8 plan, work shifts piece 4, the documents', the tasks' and the evaluation's screens are on its `main` (`df9b855`). The tasks' and the evaluation's phone checks are not recorded as run (`docs/manual-test-scenarios/` there). Slice 8, pilot hardening, waits for §10 item 0 |
 
 **Done:** Phase 1 (the whole foundation), Batches 1–3 of Phase 1.5 (departments,
 the employees rebuild, the import tooling), and the backend of the Employee App
@@ -90,7 +90,7 @@ work shifts backend core (2026-11-09) and one-off changes and duty exchanges
 (2026-11-10). ⚙️ Since then, across the backend, the dashboard and the app:
 document approvals, the tasks module and the performance evaluation — §10 item 0.
 
-**Not done:** ⚙️ merging the tasks and the evaluation; the runs on a real
+**Not done:** ⚙️ deploying the tasks and the evaluation; the runs on a real
 phone, work shifts' included; the HR module's full list; Batch 4, the real import; the app's slice 8; the
 pilot; the legacy documents moved across; the Stage 3 parallel month; payroll.
 
@@ -99,7 +99,7 @@ pilot; the legacy documents moved across; the Stage 3 parallel month; payroll.
 work goes in dependency order. ⚙️ **Since 2026-11-21 there is no pilot until
 three more things are built** (owner's ruling): **the HR module with all its
 functionalities, document approvals, and employee performance evaluation**
-(§10 item 0). ⚙️ The last two are built, the evaluation not yet merged; the HR
+(§10 item 0). ⚙️ The last two are built and merged; the HR
 module is what is left to scope. Work shifts, which the release waited for from
 2026-11-09, are built and merged.
 
@@ -1523,8 +1523,7 @@ neither is merged; the HR module's list is still to be written with the owner:
   ⚙️ **Piece 5's dashboard half is built** (2026-12-15, plan
   `docs/superpowers/plans/2026-12-15-tasks-dashboard.md` in `erp-dashboard`;
   branches `tasks-dashboard-api` here, cut from `task-performance`, and
-  `tasks-dashboard` there, cut from `holiday-calendar`; committed, nothing
-  pushed): the five lists with a read-only column view, a task's page and
+  `tasks-dashboard` there, cut from `holiday-calendar`): the five lists with a read-only column view, a task's page and
   every act on it, giving a task, recurring tasks, HR's statistics, and what
   each task notification opens. The API gained `state` and `search` on the
   lists and `GET /api/tasks/collaborators/search` (API doc §22.2). Nothing new
@@ -1540,15 +1539,14 @@ neither is merged; the HR module's list is still to be written with the owner:
   `docs/superpowers/specs/2026-12-16-performance-evaluation-design.md`), in six
   pieces. ⚙️ **Its piece 1, the foundation, is built** (2026-12-16, branch
   `performance-foundation` cut from `tasks-dashboard-api`, plan
-  `docs/superpowers/plans/2026-12-16-performance-foundation.md`, **not
-  pushed**): the module `app/Modules/Performance`, `/api/performance` (API
+  `docs/superpowers/plans/2026-12-16-performance-foundation.md`): the module `app/Modules/Performance`, `/api/performance` (API
   doc §23) — templates and rules by quarter, cycles, what to settle before
   starting, starting entry, extensions — and HR's warning types (§8.4). Deploy:
   `migrate`, then `db:seed --class=PermissionSeeder`, and give HR's role
   `performance.cycles.manage`, `performance.templates.manage` and
   `hr.warning_types.manage`. ⚙️ **Its piece 2, entry, is built** (2026-12-17,
   branch `performance-entry` cut from `performance-foundation`, plan
-  `docs/superpowers/plans/2026-12-16-performance-entry.md`, **not pushed**):
+  `docs/superpowers/plans/2026-12-16-performance-entry.md`):
   attendance and task scores proposed by the system, the manager's part and
   HR's, a late part passed up, the stored result, managers' dated notes, and
   four notifications (API doc §23.6–§23.10). Deploy: `migrate`, then `db:seed
@@ -1558,8 +1556,7 @@ neither is merged; the HR module's list is still to be written with the owner:
   manage (readiness lists who is left out). The
   scheduler must be running (`performance:daily`, 08:00). No screens yet. ⚙️ **Its
   piece 3, the route, is built** (2026-12-17, branch `performance-route` cut from
-  `performance-entry`, plan `docs/superpowers/plans/2026-12-17-performance-route.md`,
-  **not pushed**): review, verification, المدير العام's approval by إدارة, returning,
+  `performance-entry`, plan `docs/superpowers/plans/2026-12-17-performance-route.md`): review, verification, المدير العام's approval by إدارة, returning,
   publication with kept versions, «اطّلعت», the review request, reopening,
   improvement plans with their tasks, the home page's card, and six notifications
   (API doc §23.11–§23.17). Deploy: `migrate` (four migrations), then `db:seed
@@ -1569,7 +1566,7 @@ neither is merged; the HR module's list is still to be written with the owner:
   evaluations with both parts in move on at the next 08:00 run. No screens yet.
   ⚙️ **Its piece 4, the reports and the monthly board, is built** (2026-12-18,
   branch `performance-reports` cut from `performance-route`, plan
-  `docs/superpowers/plans/2026-12-18-performance-reports.md`, **not pushed**):
+  `docs/superpowers/plans/2026-12-18-performance-reports.md`):
   eight reports from approved results only, the annual result, and the monthly
   board of attendance and task counts with no score (API doc §23.18, §23.19).
   Managers read them for those they are over; nobody reads their own. Deploy:
@@ -1579,8 +1576,7 @@ neither is merged; the HR module's list is still to be written with the owner:
   ⚙️ **Its dashboard part 1, setup and HR's entry, is built** (2026-12-18;
   design and plan in `../erp-dashboard/docs/superpowers/`; branches
   `performance-dashboard-api` here, cut from `performance-reports`, and
-  `performance-dashboard-setup` there, cut from `tasks-dashboard`; **not
-  pushed**): warning types and a warning form that must take one, weights and
+  `performance-dashboard-setup` there, cut from `tasks-dashboard`): warning types and a warning form that must take one, weights and
   rules by quarter, cycles with readiness, start and extensions, and HR's grid
   that saves each row itself. Server: a new warning needs `warning_type_id`; the
   lists gain `submitted_by` and `/performance/evaluations/filters` (API doc §8.4,
@@ -1590,7 +1586,7 @@ neither is merged; the HR module's list is still to be written with the owner:
   ⚙️ **Dashboard part 2a, entry, is built** (2026-12-18; plan
   `../erp-dashboard/docs/superpowers/plans/2026-12-18-performance-dashboard-entry.md`;
   branches `performance-dashboard-entry-api` here and `performance-dashboard-entry`
-  there; **not pushed**): «عليّ إدخالها», the manager's entry page with «حفظ
+  there): «عليّ إدخالها», the manager's entry page with «حفظ
   المسودة», dated notes, «تقييماتي», and the entry notifications. Server: the
   filters answer takes `view=to_enter`; `GET /performance/notes/people` gives
   the notes' picker the manager's people, account or not. No migration. **Next:** part 2b, the
@@ -1598,7 +1594,7 @@ neither is merged; the HR module's list is still to be written with the owner:
   ⚙️ **Dashboard part 2b, the route, is built** (2026-12-27; plan
   `../erp-dashboard/docs/superpowers/plans/2026-12-27-performance-dashboard-route.md`;
   branches `performance-dashboard-route-api` here and `performance-dashboard-route`
-  there; **not pushed**): «بانتظار قراري», an evaluation's page with every act on
+  there): «بانتظار قراري», an evaluation's page with every act on
   it, المدير العام's «الدفعات», «تقييمات وحدتي», «خطط التحسين» and their tasks,
   and the rest of the evaluation's notifications. Server: `is_general_manager` on
   the abilities (API doc §20.18), two more filter views (§23.8), `can_open` on a
@@ -1606,13 +1602,13 @@ neither is merged; the HR module's list is still to be written with the owner:
   ⚙️ **Dashboard part 3, the reports and the monthly board, is built** (2026-12-28;
   plan `../erp-dashboard/docs/superpowers/plans/2026-12-28-performance-dashboard-reports.md`;
   branches `performance-dashboard-reports-api` here and `performance-dashboard-reports`
-  there; **not pushed**): «تقارير الأداء» with its six tabs, a unit's page, a
+  there): «تقارير الأداء» with its six tabs, a unit's page, a
   person's page, and «لوحة الشهر». Server: what each reader may narrow them to,
   `GET /performance/reports/filters` and `GET /performance/monthly/filters`
   (§23.18, §23.19). No migration.
   ⚙️ **Its app half is built, in two parts** (2026-12-28; design
   `docs/superpowers/specs/2026-12-28-performance-app-design.md` in
-  `alraqi-erp-app`; **not pushed**). **6a, the employee's** (branch
+  `alraqi-erp-app`). **6a, the employee's** (branch
   `performance-app-employee` there, cut from `tasks-app`; `7ef7929`): «التقييم»,
   each quarter's result, «اطّلعت», asking for a review, the home card. **6b, the
   managers'** (branch `performance-app-managers`; `b7c0831`): entering an
@@ -1623,8 +1619,14 @@ neither is merged; the HR module's list is still to be written with the owner:
   `803eda0`), without which the app shows no «عليّ إدخالها» count. No migration.
   **The evaluation is complete in all three repositories.** Before it is released:
   the phone checks in `docs/manual-test-scenarios/performance-app.md` and
-  `tasks-app.md` there; merging the last branch of each repository (§2); then the deploy steps of each
-  piece above, the backend first, the dashboard and the app after it.
+  `tasks-app.md` there; then the deploy, the backend first, the dashboard and the app after it.
+  All of it was merged on 2026-12-29 (§2). **Deploy, for every piece above at once:**
+  back up the database; `migrate`; `db:seed --class=PermissionSeeder`; give the
+  permissions each piece names; the scheduler running (three new jobs at 08:00).
+  On a copy of `main`'s tables holding 111,000 made-up rows, on MySQL 8.0 and
+  MariaDB 10.4, the migrations left every row as it was. That run found MariaDB
+  rewriting a submission's `submitted_at` when it was decided: a table's first NOT NULL
+  `timestamp` with no default gets ON UPDATE there, so give one `useCurrent()`.
   **Next:** the HR module's list, with the owner.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
