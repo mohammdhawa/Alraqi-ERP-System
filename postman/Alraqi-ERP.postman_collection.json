@@ -7387,6 +7387,32 @@
 			"description": "API_DOCUMENTATION.md §23.18, §23.19 (2026-12-18). By position — managers for those they are over — widened by `performance.reports.view`; never the reader's own. Results from approved versions only.",
 			"item": [
 				{
+					"name": "Report choices",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/filters",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"filters"
+							]
+						},
+						"description": "§23.18 — what the reports may be narrowed to: the quarters, units and people the caller reaches. Empty lists for a manager who reaches nobody yet."
+					},
+					"response": []
+				},
+				{
 					"name": "Individual report",
 					"request": {
 						"method": "GET",
@@ -7671,6 +7697,32 @@
 							]
 						},
 						"description": "§23.18 — the training needs entered, by unit."
+					},
+					"response": []
+				},
+				{
+					"name": "Board choices",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/monthly/filters",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"monthly",
+								"filters"
+							]
+						},
+						"description": "§23.19 — the units the caller reaches someone in today."
 					},
 					"response": []
 				},
