@@ -134,10 +134,11 @@ class MyEvaluationTest extends TestCase
 
     public function test_the_home_card(): void
     {
-        $none = ['to_enter' => 0, 'awaiting_me' => 0, 'batches' => 0, 'empty_plans' => 0, 'unacknowledged' => 0];
-        $this->assertSame(['to_enter' => 2] + $none, $this->card('headA1'));
+        $none = ['to_enter' => 0, 'manager_to_enter' => 0, 'awaiting_me' => 0, 'batches' => 0, 'empty_plans' => 0, 'unacknowledged' => 0];
+        $this->assertSame(['to_enter' => 2, 'manager_to_enter' => 2] + $none, $this->card('headA1'));
         // Neither their own, nor HR's manager's, which المدير العام enters whole.
-        $this->assertSame(['to_enter' => 7] + $none, $this->card('clerk1'));
+        // HR's parts are entered on the dashboard: the app counts the managers' alone.
+        $this->assertSame(['to_enter' => 7, 'manager_to_enter' => 0] + $none, $this->card('clerk1'));
         $this->assertSame($none, $this->card('staff'));
 
         $this->complete('staff');

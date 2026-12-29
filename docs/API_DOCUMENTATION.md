@@ -3708,7 +3708,7 @@ One object of **cards, each `null` until its module can answer** (requirements
   "approvals": { "pending_count": 1 },
   "leave_requests": { "pending_count": 1 },
   "tasks": { "due_today": 1, "overdue": 0, "awaiting_my_review": 2 },
-  "performance": { "to_enter": 3, "awaiting_me": 1, "batches": 0, "empty_plans": 0, "unacknowledged": 1 },
+  "performance": { "to_enter": 3, "manager_to_enter": 3, "awaiting_me": 1, "batches": 0, "empty_plans": 0, "unacknowledged": 1 },
   "salary": null
 }
 ```
@@ -3761,7 +3761,8 @@ One object of **cards, each `null` until its module can answer** (requirements
   (`overdue`), and the tasks waiting on my review (`awaiting_my_review`, as
   `view=to_review`). Never `null`; zeros when there is none.
 - ⚙️ `performance` — **new 2026-12-17** (§23): the parts I have to enter
-  (`to_enter`: `view=to_enter` and `view=hr_entry` together), what waits on my
+  (`to_enter`: `view=to_enter` and `view=hr_entry` together; `manager_to_enter`,
+  **new 2026-12-28**: `view=to_enter` alone, which the app shows), what waits on my
   decision (`awaiting_me`, as `view=awaiting_me`), the batches ready for
   المدير العام (`batches`, 0 for everyone else), the improvement plans with no
   task yet among those I may read (`empty_plans`, as `plans?state=empty`), and
@@ -7596,7 +7597,6 @@ annual result.
 | `tasks` | the same with `tasks: {counted, on_time, late, not_done, on_time_rate}` |
 | `training` | `count`; `units: [{unit, people: [{employee, quarter, label, training_need}]}]` |
 
-### 23.19 The monthly board — لوحة الشهر
 **What the pickers offer** (⚙️ 2026-12-28). `GET /api/performance/reports/filters`
 answers what this reader may narrow the reports to, by the same reach:
 
@@ -7612,6 +7612,7 @@ list with no filter over every quarter, by depth then name. `people` are by name
 departed ones too, and never the caller. Refused as the reports are; a manager
 who reaches nobody yet gets **empty lists, not a 403**.
 
+### 23.19 The monthly board — لوحة الشهر
 
 ⚙️ **New 2026-12-18.** `GET /api/performance/monthly?month=2027-03`, with
 `department_id` and `employee_id` to narrow it. Per employee for one month:
