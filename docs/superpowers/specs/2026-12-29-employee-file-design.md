@@ -1,8 +1,8 @@
 # The employee file (الملف الوظيفي) — design
 
-> **Status: approved by the owner (2026-12-29).** The backend is built, on the
-> branch `employee-file`, and the dashboard, on `employee-file-dashboard` there; the
-> app is not. §14 and §15 are what building them settled.
+> **Status: approved by the owner (2026-12-29).** The backend and the
+> dashboard are built and merged (2026-12-29); the app's part is built on its
+> branch `my-papers-app`, not merged. §14 and §15 are what building them settled.
 > Piece 1 of the HR module's ten. Source of the decisions:
 > [`DECISION_ROUND_HR.md`](../../DECISION_ROUND_HR.md) (cited as H5…H8 and "the
 > round §ل"), and the owner's choice of 2026-12-29 that an uploaded paper waits
@@ -321,8 +321,19 @@ needs attention, such as «ورقتان ناقصتان».
   الهوية — الوجه        تنتهي 2031-04-02          عرض ›
 ```
 
-Sending needs a connection. A photo the phone took while Android closed the app
-is recovered, as the profile photo is. Each notification opens «أوراقي».
+Sending needs a connection. Each notification opens «أوراقي».
+
+⚙️ Settled when the app's plan was approved (2026-12-29):
+
+- A photo the phone took while Android closed the app comes back **into the
+  form**, with what was typed, and the employee sends it. The profile photo
+  uploads by itself; an identity paper does not.
+- A paper opens inside the app and is not shared from it, and the copies the
+  phone makes on the way are deleted when the form closes.
+- The row's line counts the required papers that are missing or expired, not
+  the rejected ones, which stay listed for 30 days.
+- A required paper the employee cannot send says who adds it: HR, or the
+  photo on «حسابي» for the personal photo.
 
 ---
 
