@@ -13,7 +13,8 @@
 > 0–7 of 0–8 merged. The real import and
 > the pilot have not happened.
 > **§2 and §10 item 0 were brought up to 2026-12-29**, when the tasks module and
-> the performance evaluation were merged in all three repositories, not deployed.
+> the performance evaluation were merged in all three repositories, not deployed,
+> and the employee file (HR piece 1) in the backend and the dashboard.
 > When you change the system, update the sections marked ⚙️ — they state facts
 > about the code and go stale if ignored.
 
@@ -74,10 +75,10 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 
 | | |
 |---|---|
-| **Branch** | ⚙️ (2026-12-29) Everything built is on `main` in all three repositories, the tasks module and the performance evaluation included: `12630f6` here (pull request 29), `3b868cc` in `../erp-dashboard` (its pull request 13), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks and the evaluation are not deployed.** The branches §10 names are history: cut new work from `main` |
-| **Test suite** | ⚙️ On those commits, 2026-12-29: **2649 passing, 1 skipped**, Pint clean; the tasks and evaluation suites pass on MySQL 8.0 and MariaDB 10.4 too; the dashboard 717; the app 2468, 14 skipped. No repository runs its tests on GitHub |
-| **API** | ⚙️ 261 routes under `/api`, 58 permissions (2026-12-29) |
-| **Working tree** | ⚙️ Everything is committed and pushed. The development database has every migration and permission (2026-12-29); seven of the permissions were new to it that day, and no role had them yet |
+| **Branch** | ⚙️ (2026-12-29) Everything built is on `main` in all three repositories, the tasks module, the performance evaluation and the employee file's backend and dashboard included: `73ab027` here (pull request 31), `5349d58` in `../erp-dashboard` (its pull request 14), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks, the evaluation and the employee file are not deployed.** The branches §10 names are history: cut new work from `main` |
+| **Test suite** | ⚙️ On those commits, 2026-12-29: **2725 passing, 1 skipped**, Pint clean; the dashboard 745; the app 2468, 14 skipped. On real databases, 1,181 HR, Documents, Auth and Me tests were run too: 8 older ones fail on MySQL 8.0 and 5 on MariaDB 10.4, because they compare SQLite's own quoting or JSON format, not because of what they test. No repository runs its tests on GitHub |
+| **API** | ⚙️ 277 routes under `/api`, 59 permissions (2026-12-29) |
+| **Working tree** | ⚙️ Everything is committed and pushed. The development database has every migration and permission (2026-12-29); the employee file's three migrations and `hr.papers.manage` among them. No role holds `hr.papers.manage` or `hr.employees.viewIdentity` yet |
 | **Open gaps** | none — `API_BUILD_STANDARD.md` §12 (the last, GAP-20, closed 2026-10-16) |
 | **Production data** | none — the real import has not run. The work order records "no real employee on a production server" as an assumption (§8, 2026-10-24) |
 | **Flutter app** | ⚙️ `../alraqi-erp-app`: slices 0–7 of the 0–8 plan, work shifts piece 4, the documents', the tasks' and the evaluation's screens are on its `main` (`df9b855`). The tasks' and the evaluation's phone checks are not recorded as run (`docs/manual-test-scenarios/` there). Slice 8, pilot hardening, waits for §10 item 0 |
@@ -90,7 +91,7 @@ work shifts backend core (2026-11-09) and one-off changes and duty exchanges
 (2026-11-10). ⚙️ Since then, across the backend, the dashboard and the app:
 document approvals, the tasks module and the performance evaluation — §10 item 0.
 
-**Not done:** ⚙️ deploying the tasks and the evaluation; the runs on a real
+**Not done:** ⚙️ deploying the tasks, the evaluation and the employee file; the runs on a real
 phone, work shifts' included; the HR module's ten pieces (payroll among them); Batch 4, the real import; the app's slice 8; the
 pilot; the legacy documents moved across; the Stage 3 parallel month.
 
@@ -100,7 +101,7 @@ work goes in dependency order. ⚙️ **Since 2026-11-21 there is no pilot until
 three more things are built** (owner's ruling): **the HR module with all its
 functionalities, document approvals, and employee performance evaluation**
 (§10 item 0). ⚙️ The last two are built and merged; the HR
-module is decided (2026-12-29, ten pieces) and is what is left to build; the first piece is built, but for the app's part. Work shifts, which the release waited for from
+module is decided (2026-12-29, ten pieces) and is what is left to build; the first piece is built and merged, but for the app's part, which is planned. Work shifts, which the release waited for from
 2026-11-09, are built and merged.
 
 ---
@@ -1351,7 +1352,7 @@ owner withdrew the calendar on 2026-10-16.
 until all three are built. Each needs its scope decided with the owner first,
 as work shifts did. ⚙️ **Where they stand, 2026-12-29:** document approvals are
 built and merged; the evaluation is built, with the tasks module it reads, and
-both are merged (2026-12-29); the HR module's list is decided, and its first piece is built here and in the dashboard:
+both are merged (2026-12-29); the HR module's list is decided, and its first piece is built and merged here and in the dashboard:
 
 - **The HR module with all its functionalities.** ⚙️ **Ten pieces, and the pilot
   waits for all of them** (owner, 2026-12-29): the employee file, contracts,
@@ -1631,19 +1632,24 @@ both are merged (2026-12-29); the HR module's list is decided, and its first pie
   MariaDB 10.4, the migrations left every row as it was. That run found MariaDB
   rewriting a submission's `submitted_at` when it was decided: a table's first NOT NULL
   `timestamp` with no default gets ON UPDATE there, so give one `useCurrent()`.
-  ⚙️ **The employee file's backend is built** (2026-12-29, branch
-  `employee-file`; design `docs/superpowers/specs/2026-12-29-employee-file-design.md`,
+  ⚙️ **The employee file's backend is built and merged** (2026-12-29, pull
+  request 31; design `docs/superpowers/specs/2026-12-29-employee-file-design.md`,
   API §8.6–§8.8 and §17.5): HR adds, corrects and removes papers; employees send
   theirs and HR accepts or rejects; required papers and who is missing what;
   expiry reminders at 08:00 (`hr:papers-daily`). Three migrations and one new
   permission, `hr.papers.manage`, which at least two people need, since nobody
   handles their own papers. **The ID images now need `hr.employees.viewIdentity`.**
-  ⚙️ **Its dashboard is built too** (2026-12-29, branch `employee-file-dashboard`
+  ⚙️ **Its dashboard is built and merged too** (2026-12-29, pull request 14
   in `erp-dashboard`, plan `docs/superpowers/plans/2026-12-29-employee-file-dashboard.md`
   there): the record's «وثائق الموظف», and «أوراق الموظفين» with the review, who
   is missing what, and the required list; its §18.8 says what was walked.
-  Not yet run on `raqi_erp`. HR still owes the list of required papers (H5).
-  **Next:** the employee file's app part («أوراقي», API §17.5).
+  The migrations and the permission are on the development database. HR still
+  owes the list of required papers (H5), and who holds the two permissions.
+  **The app's part, «أوراقي» (API §17.5), is built** on the app's branch
+  `my-papers-app` (2026-12-29; its suite there 2586, 17 skipped), not merged:
+  plan `alraqi-erp-app/docs/superpowers/plans/2026-12-29-my-papers-app.md`. Its
+  run sheet, `docs/manual-test-scenarios/my-papers-app.md` there, has not been
+  run on a device. **Next:** that, then piece 2, contracts.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.
