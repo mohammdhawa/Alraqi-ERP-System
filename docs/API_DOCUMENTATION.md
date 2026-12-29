@@ -356,6 +356,7 @@ Permission string format: `{module}.{resource}.{action}`.
 | HR – Job titles   | `hr.job_titles.view`, `hr.job_titles.create`, `hr.job_titles.update`, `hr.job_titles.delete` |
 | HR – Assignments  | `hr.assignments.view`, `hr.assignments.create` — **no update or delete**, see [§8.3](#83-posting-history--سجل-التعيين) |
 | HR – Warnings     | `hr.warnings.view`, `hr.warnings.create`, `hr.warnings.update`, `hr.warnings.delete`; `hr.warning_types.manage` — ⚙️ 2026-12-16, **company-only**, HR's list of types ([§8.4](#84-warnings--الإنذارات)) |
+| HR – Papers       | `hr.papers.manage` — ⚙️ 2026-12-29, **row-scoped**, no seeded role: add, correct and remove an employee's papers, review what employees send, the required papers and who is missing what ([§8.6–§8.8](#86-filed-documents--وثائق-الموظف)) |
 | Auth – Users      | `auth.users.view`, `auth.users.create`, `auth.users.update`, `auth.users.delete`             |
 | Auth – Roles      | `auth.roles.view`, `auth.roles.create`, `auth.roles.update`, `auth.roles.delete`, `auth.roles.assign` — **`update` edits a role's definition; `assign` grants roles to users** (split 2026-09-26) |
 | Auth – Audit      | `auth.audit.view` — **no create/update/delete**, see [§9](#9-audit-log--سجل-التدقيق); `auth.audit.viewValues` — **field-level**, see below |
@@ -380,7 +381,7 @@ them; they decide whether certain keys appear in a response:
 | Permission | Unlocks |
 | --- | --- |
 | `hr.employees.viewSalary` | `salary_mode(_label)`, `agreed_salary`, `sham_cash_account`, `payroll_location`, and **every classification axis** — `activity_type(_label)`, `organizational_grade`, `experience_level`, `engineering_rank(_label)`, `industrial_experience_years`, `has_hazard_pay`, `has_scarcity_pay`, `has_dual_role_pay`, `distinction_grade` |
-| `hr.employees.viewIdentity` | `national_id` |
+| `hr.employees.viewIdentity` | `national_id`; ⚙️ 2026-12-29 the identity papers too — the two ID images and the passport (§8.6) |
 | `auth.audit.viewValues` | `old_values` and `new_values` on `GET /api/auth/audit-logs/{id}` — see [§9](#9-audit-log--سجل-التدقيق) |
 
 **Without the permission the key is ABSENT, not `null`.** Do not read
@@ -472,6 +473,7 @@ POST /api/auth/login
     "user": {
       "id": 1,
       "name": "Test User",
+      "employee_id": 12,
       "email": "admin@example.com",
       "is_active": true,
       "must_change_password": false,
@@ -590,6 +592,7 @@ GET /api/auth/me
   "data": {
     "id": 1,
     "name": "Test User",
+    "employee_id": 12,
     "email": "admin@example.com",
     "is_active": true,
     "must_change_password": false,
@@ -603,6 +606,7 @@ GET /api/auth/me
 ```
 
 - `name` is the **linked employee's** name (`null` when the account has no employee link).
+- `employee_id` (new 2026-12-29) is that employee, or `null`: it tells a client which record is its reader's own.
 - `email` **may be `null`** since 2026-09-23. It is a contact field, not the identity — see §3.1.
 - `permissions` is the **union** of every permission across the user's roles, de‑duplicated. A user with no roles gets `[]`. A **super admin** gets the **entire catalogue**.
 - `roles` is an array of role names.
@@ -968,7 +972,7 @@ absent from `/auth/me`, and a route requiring it answers the ordinary **403**.
 
 | From any grant (scope applied where it means something) | Only from a company-wide grant |
 | --- | --- |
-| `hr.employees.*` (incl. `viewSalary` / `viewIdentity`), `hr.assignments.*`, `hr.warnings.*` — **row-scoped** (§8.1) | `departments.create` / `update` / `delete` |
+| `hr.employees.*` (incl. `viewSalary` / `viewIdentity`), `hr.assignments.*`, `hr.warnings.*`, `hr.papers.manage` — **row-scoped** (§8.1) | `departments.create` / `update` / `delete` |
 | `auth.roles.assign` — **bounded by the assigner's reach and by what they hold** (above) | `hr.job_titles.create` / `update` / `delete` |
 | `departments.view`, `hr.job_titles.view`, `auth.roles.view` — **company catalogues**, readable from any grant so a scoped user's pickers work | `auth.users.*`, `auth.roles.create` / `update` / `delete`, `auth.audit.view` / `viewValues` |
 
@@ -1054,6 +1058,10 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `announcement.sent` (2026-11-28) | every recipient of an announcement (§21) | the announcement (`announcement`) | ⚙️ 2026-11-30 the announcement, under «إعلاناتي» (`GET /api/me/announcements/{id}`) | the announcement (`GET /api/me/announcements/{id}`) |
 | `task.*` (2026-12-15; `task.series_stopped` 2026-12-16) | the parties of a task (§22.9, who is told what); a series' assigner for `task.series_stopped` | the task (`task`); **none** for `task.overdue_digest` | the task | the task (`GET /api/tasks/{id}`); the digest opens «مهامي» (`view=mine`) |
 | `performance.*` (2026-12-17) | entry's: evaluators, HR's scorers and HR's manager (§23.10); the route's (§23.17): submitters, whoever decides, the employee, and their manager | the cycle (`performance_cycle`) for entry's; **none** for `performance.awaiting_decision`; the plan (`performance_improvement_plan`) for `performance.plan_opened`; the evaluation (`performance_evaluation`) for the rest | what §23.10 and §23.17 name | the same; the employee's two open `GET /api/me/evaluations/{id}`, and المدير العام's batches are dashboard work |
+| `paper.accepted`, `paper.rejected` (2026-12-29) | the employee who sent the paper (§8.7) | what they sent (`employee_paper_upload`) | the full text | «أوراقي» (`GET /api/me/papers`, §17.5); a rejected one is there with its reason |
+| `paper.expiring`, `paper.expired` (2026-12-29) | the employee whose paper it is, each once (§8.8) | the paper (`employee_document`) | the full text | «أوراقي» |
+| `papers.expiring` (2026-12-29) | holders of `hr.papers.manage`, on a morning something they read was reminded | — | who is missing what (`GET /api/hr/paper-status`, §8.8) | the full text |
+| `papers.waiting` (2026-12-29) | holders of `hr.papers.manage`, every morning papers wait for them | — | the review list (`GET /api/hr/paper-uploads`, §8.7) | the full text |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
@@ -1080,6 +1088,8 @@ otherwise (`ATTENDANCE_BUILD.md` §4). A client should still handle them.
 > | `user` | a login account |
 > | `role` | an RBAC role |
 > | `permission` | a permission |
+> | `employee_document` | a paper on an employee's record (2026-12-29) |
+> | `employee_paper_upload` | a paper an employee sent (2026-12-29) |
 >
 > **If you were switching on the class name, switch on the alias instead.** The
 > aliases are deliberately decoupled from PHP namespaces, so a model moving
@@ -1779,48 +1789,67 @@ row holding it reads as unknown.
 
 ### 8.6 Filed documents — وثائق الموظف
 
-⚙️ **New 2026-11-26** (documents piece 4). The files on an employee's record:
-what the intake form and the import put there, **and** every document sent to
-the employee once they answer (§20.17) — a signed one files its **printed
-copy**, a refused one the **copy as sent**. Read-only.
+⚙️ **New 2026-11-26** (documents piece 4); **2026-12-29** (the employee file)
+HR adds, corrects and removes papers here, and identity papers have their own
+gate. The files on an employee's record: what the intake form and the import
+put there, every document sent to the employee once they answer (§20.17) — a
+signed one files its **printed copy**, a refused one the **copy as sent** —
+what HR adds, and what the employee sends once HR accepts it (§8.7).
 
 ```
-GET /api/hr/employees/{employee}/filed-documents?page=&per_page=
-GET /api/hr/employees/{employee}/filed-documents/{document}/file
+GET    /api/hr/employees/{employee}/filed-documents?page=&per_page=&previous=
+GET    /api/hr/employees/{employee}/filed-documents/{document}/file
+POST   /api/hr/employees/{employee}/filed-documents               multipart/form-data
+PATCH  /api/hr/employees/{employee}/filed-documents/{document}
+DELETE /api/hr/employees/{employee}/filed-documents/{document}
 ```
 
-Both need `hr.employees.view` and the caller's row scope over the employee
-(`can:view,employee`): outside it **403** «هذا الموظف خارج نطاق صلاحياتك.» The
-list is **newest first** (`issued_at`, then id), paginated like every list,
-and shows **every row of the record**, imported intake files included.
+**Reading** needs `hr.employees.view` and the caller's row scope over the
+employee (`can:view,employee`): outside it **403** «هذا الموظف خارج نطاق
+صلاحياتك.» The list is **newest first** (`issued_at`, then id), paginated like
+every list, and shows the **current** papers. `?previous=1` shows instead the
+ones they replaced; that, and the file of a previous copy, needs
+`hr.papers.manage` over the employee, else **403**.
 
 ```json
 {
   "id": 88,
-  "type": { "value": 12, "label": "إنذار" },
-  "title": "إنذار أول", "issued_at": "2026-11-25",
-  "original_name": "إنذار أول.pdf", "mime_type": "application/pdf", "size_bytes": 48211,
-  "document": {
-    "id": 14, "status": { "value": 6, "label": "مرفوض من الموظف" },
-    "refused": true, "refusal_reason": "بيانات غير صحيحة"
-  },
-  "refused_label": "مرفوض"
+  "type": { "value": 13, "label": "جواز السفر" },
+  "title": "جواز السفر", "issuer": "الهجرة والجوازات",
+  "issued_at": "2026-11-25", "expires_at": "2027-01-10",
+  "expiry": "expiring", "previous": false, "manageable": true,
+  "original_name": "passport.pdf", "mime_type": "application/pdf", "size_bytes": 48211,
+  "document": null, "refused_label": null
 }
 ```
 
-`document` is `null` for a row that did not come from a sent document (an
-imported ID image, say); `refused_label` is «مرفوض» on a refused row, else
-`null`. `refusal_reason` is shown only on a refused row. The path on disk is
-never shown. **200** message «تم جلب وثائق الموظف.»
+| Key | |
+|---|---|
+| `issuer`, `issued_at`, `expires_at` | may be `null` |
+| `expiry` | `expired` from the day **after** `expires_at` (a paper is valid through it) · `expiring` for the 30 days up to and including it · else `null`. Always `null` on a previous copy. Company date |
+| `previous` | whether another paper replaced it |
+| `manageable` | whether `PATCH` and `DELETE` apply: `false` for what the documents module filed and for the personal photo. It says nothing of the caller's permission |
+| `document` | the sent document it files, `{ id, status, refused, refusal_reason }`, or `null`. `refusal_reason` only on a refused one |
+| `refused_label` | «مرفوض» on a refused row, else `null` |
 
-**The salary rule.** Four types read only for a caller whose
-`hr.employees.viewSalary` grant **reaches that employee's unit** (the rule that
-shows the pay block, §8.1): `4` صورة حساب الشام كاش, `7` عقد العمل, `9` قرار
-تعيين, `10` قرار ترقية. For anyone else **the list leaves those rows out**
-(before paging, so totals do not leak them) and their file answers **403**
-«لا تملك صلاحية الاطلاع على هذه الوثيقة.», whatever id is guessed. The system
-administrator reads all. Another employee's row, or a deleted one, is **404**.
-The other types (`1`–`3`, `5`, `6`, `8`, `11`, `12`) need no salary reach.
+The path on disk is never shown. **200** message «تم جلب وثائق الموظف.»
+
+**Who reads which type.** Seven types read only for a caller whose grant
+**reaches that employee's unit**:
+
+| Needs | Types |
+|---|---|
+| `hr.employees.viewSalary` | `4` صورة حساب الشام كاش, `7` عقد العمل, `9` قرار تعيين, `10` قرار ترقية |
+| `hr.employees.viewIdentity` | `1`, `2` صورة الهوية, `13` جواز السفر |
+
+> ⚠️ **Changed 2026-12-29.** The two ID images used to read for anyone who read
+> the record. They now need `viewIdentity`, as `national_id` does. A user
+> without it sees a shorter list; that is not an error.
+
+For anyone else **the list leaves those rows out** (before paging, so totals do
+not leak them) and their file answers **403** «لا تملك صلاحية الاطلاع على هذه
+الوثيقة.», whatever id is guessed. The system administrator reads all. Another
+employee's row, or a removed one, is **404**.
 
 `GET …/file` streams the file **inline**, `Content-Type` from the row,
 `Cache-Control: private, no-store`; **404** when the file is gone.
@@ -1828,8 +1857,173 @@ The other types (`1`–`3`, `5`, `6`, `8`, `11`, `12`) need no salary reach.
 **Types** (`type.value`): `1` صورة الهوية - الوجه · `2` صورة الهوية - الظهر ·
 `3` الشهادة العلمية · `4` صورة حساب الشام كاش · `5` الصورة الشخصية · `6`
 السيرة الذاتية · `7` عقد العمل · `8` أخرى · `9` قرار تعيين · `10` قرار ترقية ·
-`11` شهادة عمل · `12` إنذار (`9`–`12` new). A document is filed, when sent, as
-`7`, `8` or `9`–`12` only (§20.17).
+`11` شهادة عمل · `12` إنذار · `13` جواز السفر · `14` شهادة خبرة · `15` شهادة
+دورة (`13`–`15` new 2026-12-29). `GET /api/hr/paper-requirements` (§8.8) serves
+them with what each asks; read them there rather than listing them in the client.
+
+**Writing** needs `hr.papers.manage` over the employee, and the same reach as
+reading for the paper's type.
+
+| Field | Rule |
+|---|---|
+| `file` | `POST` only, required: PDF, JPG or PNG, at most 10 MB |
+| `type` | required; any but `5`, the personal photo |
+| `title` | at most 255; **required** for `3`, `8`, `14`, `15`, otherwise the type's name is used |
+| `issuer` | optional, at most 255 |
+| `issued_at` | optional, `YYYY-MM-DD`, not in the future |
+| `expires_at` | optional, `YYYY-MM-DD`, not before `issued_at`; a past one is accepted |
+| `replaces_id` | `POST` only, optional: a current paper of the same type and employee that this one renews. Ignored for the types below |
+
+- **One current copy** for `1`, `2`, `4`, `6`, `13`: a new paper replaces the
+  current one by itself. The replaced one becomes a previous copy.
+- **`PATCH`** changes only the keys sent; `null` clears one. The file is never
+  changed: add the right one and remove the wrong one. When `type` changes, a
+  title that is only the old type's name counts as not given. A new `expires_at`
+  starts its reminders again (§8.8).
+- **`DELETE`** takes `reason` (5–1000 characters). The paper leaves the record,
+  its file is kept, and the paper it had replaced is current again.
+
+**201** «تمت إضافة الورقة.» · **200** «تم حفظ التعديل.» — both with the row — ·
+**200** «أُزيلت الورقة من الملف.»
+
+| Refusal | |
+|---|---|
+| **403** «أوراقك ترسلها من تطبيق الموظف، ويراجعها شخص آخر.» | the caller's own record, **the administrator's own included** |
+| **403** «لا تملك صلاحية على هذا النوع من الأوراق.» | a type the caller does not read, the current or the new one |
+| **422** «لا تُعدَّل هذه الورقة من هنا.» | not `manageable` |
+| **422** on `type` | «لا تُضاف ورقة من هذا النوع هنا.» · «لا يُغيَّر نوع ورقة لها نسخ سابقة أو أحدث.» · «في الملف ورقة حالية من هذا النوع. أزلها أولاً.» |
+| **422** on `title`, `replaces_id` | «اكتب عنواناً يبيّن ما هي الورقة.» · «الورقة المستبدلة يجب أن تكون ورقة حالية من النوع نفسه في ملف الموظف.» |
+| **409** «أُزيلت هذه الورقة من الملف.» | someone removed it meanwhile |
+| **500** «تعذّر حفظ الملف. حاول مرة أخرى.» | the server could not write the file; nothing changed. §17.5's send too |
+
+### 8.7 Papers employees send — الأوراق المرسلة
+
+⚙️ **New 2026-12-29.** What an employee sends (§17.5) waits here and is **not
+on the record** until HR accepts it. All need `hr.papers.manage`.
+
+```
+GET  /api/hr/paper-uploads?department_id=&type=&employee_id=&page=&per_page=
+GET  /api/hr/paper-uploads/{upload}/file
+POST /api/hr/paper-uploads/{upload}/accept
+POST /api/hr/paper-uploads/{upload}/reject
+```
+
+The list is what **waits**, oldest first: in the caller's scope by the
+employee's unit **today**, of the types they read (§8.6), and never their own.
+`department_id` includes the units under it.
+
+```json
+{
+  "id": 31,
+  "type": { "value": 14, "label": "شهادة خبرة" },
+  "title": "مهندس", "issuer": "شركة", "issued_at": "2020-01-01", "expires_at": null,
+  "status": { "value": 1, "label": "بانتظار المراجعة" }, "rejection_reason": null,
+  "original_name": "خبرة.pdf", "mime_type": "application/pdf", "size_bytes": 48211,
+  "has_file": true, "sent_at": "2026-12-29T09:00:00+03:00",
+  "employee": { "id": 5, "employee_number": "1042", "full_name": "…", "department": { "id": 3, "name": "إدارة أ" } }
+}
+```
+
+**`status`:** `1` بانتظار المراجعة · `2` مقبولة · `3` مرفوضة · `4` مسحوبة.
+
+**Accept** takes §8.6's `type`, `title`, `issuer`, `issued_at`, `expires_at` and
+`replaces_id`, **all optional**: what is not sent is as the employee wrote it.
+The paper goes on the record over the same file; a one-copy type replaces the
+current paper. **200** «قُبلت الورقة وأُضيفت إلى الملف.» with §8.6's row.
+**Reject** takes `reason` (5–1000 characters), which the employee reads. **200**
+«رُفضت الورقة.» Its file is deleted after 30 days; the row and the reason stay.
+Either tells the employee at once.
+
+| Refusal | |
+|---|---|
+| **409** «سبق البت في هذه الورقة.» | accepted, rejected or withdrawn meanwhile: the first act stands. Read the list again |
+| **403** «أوراقك ترسلها من تطبيق الموظف، ويراجعها شخص آخر.» | the caller's own, the administrator's included |
+| **403** «لا تملك صلاحية على هذا النوع من الأوراق.» | a type the caller does not read, or a correction to one |
+| **403** «هذا الموظف خارج نطاق صلاحياتك.» | the employee is out of scope today |
+| **404** | no such upload, its file is gone, or its employee was deleted |
+
+The **file** is served only while the upload waits, **409** after: an accepted
+paper is read from the record (§8.6), under the type HR gave it.
+
+### 8.8 Required papers, and who is missing what — الأوراق المطلوبة
+
+⚙️ **New 2026-12-29.** HR says which papers everyone, or some job titles, must
+have. Nothing is required until they do.
+
+```
+GET /api/hr/paper-requirements
+PUT /api/hr/paper-requirements
+GET /api/hr/employees/{employee}/required-papers
+GET /api/hr/paper-status?department_id=&type=&state=&page=&per_page=
+```
+
+All need `hr.papers.manage`. **`PUT` needs it over the whole company**, since
+the list is everyone's: **403** «تعديل الأوراق المطلوبة يحتاج صلاحية على الشركة
+كلها.» `editable` in the `GET` says whether the caller may.
+
+```json
+{
+  "requirements": [
+    { "type": { "value": 8, "label": "أخرى" }, "for_everyone": false, "job_titles": [{ "id": 4, "name": "سائق" }] },
+    { "type": { "value": 13, "label": "جواز السفر" }, "for_everyone": true, "job_titles": [] }
+  ],
+  "types": [{ "value": 1, "label": "صورة الهوية - الوجه", "needs_title": false, "one_copy": true, "hr_adds": true, "needs": "hr.employees.viewIdentity" }],
+  "editable": true
+}
+```
+
+`types` is every type there is. `needs_title` and `one_copy` are §8.6's rules;
+`hr_adds` is false for one HR never adds or accepts (the personal photo);
+`needs` is the permission that reads the type besides this one, or `null`. It is
+for the form: which rows and types a caller reaches is still decided per row.
+
+**`PUT` replaces the whole list**: a type left out is no longer required, and an
+empty list clears it. The body is
+`{"requirements": [{"type": 8, "for_everyone": false, "job_title_ids": [4]}]}`,
+each type once; `job_title_ids` is required unless `for_everyone`, and ignored
+with it. **200** «تم حفظ الأوراق المطلوبة.» with the same object as the `GET`.
+**422** «كل نوع يرد مرة واحدة في القائمة.» · «اختر مسمى وظيفياً واحداً على
+الأقل، أو اجعلها للجميع.» · «المسمى الوظيفي المحدد غير موجود أو تم حذفه.»
+
+**One employee's** (`can:managePapers,employee`) is a list of what is required
+of them by today's title and rules, by type, without the types the caller does
+not read. It is empty for someone who has left:
+
+```json
+[{ "type": { "value": 13, "label": "جواز السفر" }, "state": { "value": "missing", "label": "ناقصة" } }]
+```
+
+| `state` | |
+|---|---|
+| `present` موجودة | a current paper of the type, not expired and not refused by the employee |
+| `waiting` قيد المراجعة | none valid, and one waits for review — a renewal of an expired one included |
+| `expired` منتهية | what there is has expired |
+| `missing` ناقصة | nothing |
+
+**`paper-status`** is one row an employee, by name, in the caller's scope, and
+**only those with something in one of the four lists**. `missing` and `waiting`
+come from the required list; `expired` and `expiring` from every current paper,
+required or not. `state` is one of the four and `type` a paper type; both leave
+out the employees with nothing left to show, and `state` does not empty the
+other three lists.
+
+```json
+{
+  "employee": { "id": 5, "employee_number": "1042", "full_name": "…", "department": { "id": 3, "name": "إدارة أ" } },
+  "missing": [{ "value": 6, "label": "السيرة الذاتية" }],
+  "waiting": [],
+  "expired": [{ "id": 88, "type": { "value": 13, "label": "جواز السفر" }, "title": "جواز السفر", "expires_at": "2026-12-01" }],
+  "expiring": []
+}
+```
+
+**The morning** (`hr:papers-daily`, 08:00 company time). The employee is told
+once when 30 days or less are left (`paper.expiring`) and once when the date
+comes (`paper.expired`); a missed morning is made up the next. HR is told on the
+mornings one of those concerned a paper they read, with the count of **all**
+that stands as `paper-status` shows it (`papers.expiring`), and every morning
+papers wait for them (`papers.waiting`). Nobody is reminded of a previous copy, a
+removed paper, or someone who has left. No message names a number or a file.
 
 ---
 
@@ -1864,7 +2058,7 @@ exist.
 | `actor_type` | `user` \| `system` | `system` selects rows with no authenticated actor — a seeder, console command or queued job. Composes with `user_id` rather than replacing it |
 | `event` | CSV of event keys | `created,updated,deleted`. An unknown key is a **422**, and so is an empty list |
 | `event_group` | CSV of `model` \| `auth` \| `request` | `request` is the `api_request` firehose. Same empty-list rule as `event` |
-| `auditable_type` | short key | `employee` · `employee_assignment` · `employee_document` · `employee_warning` · `job_title` · `department` · `user` · `role` · `permission`. **Never a PHP class name** |
+| `auditable_type` | short key | `employee` · `employee_assignment` · `employee_document` · `employee_paper_upload` · `employee_paper_requirement` · `employee_warning` · `job_title` · `department` · `user` · `role` · `permission`. **Never a PHP class name** |
 | `auditable_id` | int | Requires `auditable_type` — **422** without it |
 | `request_id` | string (≤64) | The correlation drill-down; the column is indexed, so this is cheap |
 | `ip_address` | string (≤45) | |
@@ -1936,6 +2130,11 @@ on purpose: redaction on an append-only table is permanent, and it would erase
 *who changed this person's grade, and to what*. `changed_fields` still arrives
 either way, so "someone changed this employee's grade at 14:03" stays answerable
 without reading the grade.
+
+⚙️ **An `employee_document` or `employee_paper_upload` row needs both field-level
+permissions since 2026-12-29:** `hr.employees.viewSalary` **and**
+`hr.employees.viewIdentity`. Its values name the paper's type, dates and file,
+and any of them may be of an identity or a pay paper (§8.6).
 
 ⚙️ **Since 2026-09-24 (GAP-3), the module permissions must be held
 COMPANY-WIDE.** A role grant now carries a scope (§5.4), and the trail is not
@@ -2188,8 +2387,24 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzt| POST     | `/api/documents/to-employee`                 | bearer   | the manager of HR or a unit under it (§20.17) |
 | 18zzzu| POST     | `/api/documents/{document}/sign`             | bearer   | the recipient alone (§20.17) |
 | 18zzzv| POST     | `/api/documents/{document}/refuse`           | bearer   | the recipient alone (§20.17) |
-| 18zzzw| GET      | `/api/hr/employees/{employee}/filed-documents` | bearer | `hr.employees.view` + row scope; salary types need `hr.employees.viewSalary` (§8.6) |
+| 18zzzw| GET      | `/api/hr/employees/{employee}/filed-documents` | bearer | `hr.employees.view` + row scope; salary types need `hr.employees.viewSalary`, identity types `hr.employees.viewIdentity` (§8.6) |
 | 18zzzx| GET      | `/api/hr/employees/{employee}/filed-documents/{document}/file` | bearer | the same (§8.6) |
+| 18zzzxa| POST     | `/api/hr/employees/{employee}/filed-documents` | bearer | `hr.papers.manage` + row scope (§8.6) |
+| 18zzzxb| PATCH    | `/api/hr/employees/{employee}/filed-documents/{document}` | bearer | the same (§8.6) |
+| 18zzzxc| DELETE   | `/api/hr/employees/{employee}/filed-documents/{document}` | bearer | the same; a reason (§8.6) |
+| 18zzzxd| GET      | `/api/hr/paper-uploads` | bearer | `hr.papers.manage`; own scope, never one's own (§8.7) |
+| 18zzzxe| GET      | `/api/hr/paper-uploads/{upload}/file` | bearer | the same (§8.7) |
+| 18zzzxf| POST     | `/api/hr/paper-uploads/{upload}/accept` | bearer | the same (§8.7) |
+| 18zzzxg| POST     | `/api/hr/paper-uploads/{upload}/reject` | bearer | the same; a reason (§8.7) |
+| 18zzzxh| GET      | `/api/hr/paper-requirements` | bearer | `hr.papers.manage` (§8.8) |
+| 18zzzxi| PUT      | `/api/hr/paper-requirements` | bearer | `hr.papers.manage` over the whole company (§8.8) |
+| 18zzzxj| GET      | `/api/hr/employees/{employee}/required-papers` | bearer | `hr.papers.manage` + row scope (§8.8) |
+| 18zzzxk| GET      | `/api/hr/paper-status` | bearer | `hr.papers.manage`; own scope (§8.8) |
+| 18zzzxl| GET      | `/api/me/papers` | bearer | — (self-scoped, §17.5) |
+| 18zzzxm| GET      | `/api/me/papers/{document}/file` | bearer | — (self-scoped, §17.5) |
+| 18zzzxn| POST     | `/api/me/papers/uploads` | bearer | — (self-scoped, §17.5) |
+| 18zzzxo| GET      | `/api/me/papers/uploads/{upload}/file` | bearer | — (self-scoped, §17.5) |
+| 18zzzxp| POST     | `/api/me/papers/uploads/{upload}/withdraw` | bearer | — (self-scoped, §17.5) |
 | 18zzzy| POST     | `/api/announcements`                         | bearer   | the system administrator or the HR manager (§21.1) |
 | 18zzzz| GET      | `/api/announcements`                         | bearer   | the same; own, or all for the administrator (§21.2) |
 | 18zzzza| GET     | `/api/announcements/{announcement}`          | bearer   | its sender or the administrator (§21.2) |
@@ -2276,13 +2491,6 @@ rows with two methods are two routes each).
 **40 endpoints.** Batch 2 added eleven — the job-title catalogue (5), posting
 history (2, read and append only), and warnings (4). سجل التدقيق added the two
 above, both reads: there is no third, because the table is append-only.
-
-> There are **no employee-document endpoints yet**, on purpose. The
-> `employee_documents` table exists so the data import can attach the intake
-> form's four images per hire, but upload, storage and signed downloads belong to
-> the Documents module being ported from the legacy system. Building a second
-> file pipeline here and unifying it later is the duplication the merge plan's
-> stage ordering exists to prevent.
 
 ---
 
@@ -3636,7 +3844,7 @@ permission. Plus:
 |---|---|
 | `photo` | `{ "uploaded_at": "…" }`, or `null` when there is none — never omitted. The image is §17.2's `GET`, never a URL |
 
-No documents list in v1 (documents move onto the engine in November).
+The papers are not here: §17.5.
 
 ### 17.2 My photo
 
@@ -3977,6 +4185,59 @@ has no hours and no minutes. The 23rd is a Friday, off under the default.
   display strings. A whole number arrives without a fraction (`8`, and
   `attendance_rate` `40` above), so read `work_hours`, `total_work_hours` and
   `attendance_rate` as numbers, not strictly as doubles.
+
+### 17.5 My papers — أوراقي
+
+⚙️ **New 2026-12-29** (the employee file). The caller's own papers: everything
+current on their record, HR's additions, contracts and warnings included, and
+what they sent. No permission is asked. What they send waits for HR (§8.7) and
+is on the record only once accepted.
+
+```
+GET  /api/me/papers
+GET  /api/me/papers/{document}/file
+POST /api/me/papers/uploads                       multipart/form-data
+GET  /api/me/papers/uploads/{upload}/file
+POST /api/me/papers/uploads/{upload}/withdraw
+```
+
+```json
+{
+  "papers":   [{ "id": 88, "type": { "value": 7, "label": "عقد العمل" }, "title": "عقد العمل", "issuer": null,
+                 "issued_at": "2026-01-01", "expires_at": null, "expiry": null,
+                 "original_name": "عقد.pdf", "mime_type": "application/pdf", "size_bytes": 48211,
+                 "document": null, "refused_label": null }],
+  "uploads":  [{ "id": 31, "type": { "value": 13, "label": "جواز السفر" }, "title": "جواز السفر", "issuer": null,
+                 "issued_at": null, "expires_at": "2031-04-02",
+                 "status": { "value": 3, "label": "مرفوضة" }, "rejection_reason": "الصورة غير واضحة",
+                 "original_name": "passport.pdf", "mime_type": "application/pdf", "size_bytes": 48211,
+                 "has_file": true, "sent_at": "2026-12-29T09:00:00+03:00" }],
+  "required": [{ "type": { "value": 13, "label": "جواز السفر" }, "state": { "value": "missing", "label": "ناقصة" } }],
+  "types":    [{ "value": 1, "label": "صورة الهوية - الوجه", "needs_title": false, "one_copy": true }]
+}
+```
+
+- `papers` are §8.6's rows without `previous` and `manageable`, newest first.
+  The personal photo is not among them (§17.2). None is paginated.
+- `uploads` are those **waiting**, and those **rejected in the last 30 days**
+  with the reason, newest first. An accepted one is in `papers`.
+- `required` is §8.8's list for the caller.
+- `types` is what an employee may send: build the form from it. A new type then
+  reaches the app without a release.
+
+**Send** — `file` (PDF, JPG or PNG, at most 10 MB), `type`, `title` (required
+where `needs_title`), and optionally `issuer`, `issued_at`, `expires_at`, by
+§8.6's rules. **201** «أُرسلت الورقة إلى الموارد البشرية.» with the upload. A
+`one_copy` type sent again **withdraws the one still waiting**.
+**422** «هذه الورقة تضيفها الموارد البشرية.» (on `type`) · «لديك 20 ورقة
+بانتظار المراجعة.» · «اكتب عنواناً يبيّن ما هي الورقة.» · the file's and the
+dates' messages.
+
+**Withdraw** — while it waits. **200** «سُحبت الورقة.», and its file is deleted.
+**409** «سبق البت في هذه الورقة.» once HR has decided: read the list again.
+
+**Files** stream inline and are never cached. Another person's paper or upload,
+a previous copy, and a file that is gone are all **404**.
 
 
 ## 18. HR — employee import by upload

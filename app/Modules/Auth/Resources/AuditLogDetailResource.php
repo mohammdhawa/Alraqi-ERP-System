@@ -95,9 +95,7 @@ class AuditLogDetailResource extends AuditLogResource
      * The values are the same strings the modules' own read routes carry, read
      * off `HR/routes.php`, `Departments/routes.php` and `Auth/routes.php` —
      * this table decides nothing, it only points at the existing gate.
-     * `employee_document` takes `hr.employees.view` because documents have no
-     * route or permission of their own yet and live inside the employee
-     * profile; `permission` takes `auth.roles.view` for the same reason.
+     * `permission` takes `auth.roles.view`, having no route of its own.
      *
      * ⚠️ AN ALIAS MISSING FROM THIS MAP FAILS CLOSED — no values, for anyone
      * short of a super admin. That is deliberate and it is why there is no
@@ -130,7 +128,13 @@ class AuditLogDetailResource extends AuditLogResource
         // there when it is.
         'employee'            => ['hr.employees.view', 'hr.employees.viewSalary'],
         'employee_assignment' => ['hr.assignments.view'],
-        'employee_document'   => ['hr.employees.view'],
+        // A paper's type, dates and file name, and the reason HR gave: any of
+        // them may be of an identity or a pay paper, so both reaches (employee
+        // file design §8). The same of what an employee sent. The papers HR
+        // requires are configuration about nobody, as the holiday calendar.
+        'employee_document'          => ['hr.employees.view', 'hr.employees.viewSalary', 'hr.employees.viewIdentity'],
+        'employee_paper_upload'      => ['hr.employees.view', 'hr.employees.viewSalary', 'hr.employees.viewIdentity'],
+        'employee_paper_requirement' => ['auth.audit.view'],
         'employee_warning'    => ['hr.warnings.view'],
         'job_title'           => ['hr.job_titles.view'],
         'department'          => ['departments.view'],

@@ -91,8 +91,8 @@ work shifts backend core (2026-11-09) and one-off changes and duty exchanges
 document approvals, the tasks module and the performance evaluation — §10 item 0.
 
 **Not done:** ⚙️ deploying the tasks and the evaluation; the runs on a real
-phone, work shifts' included; the HR module's full list; Batch 4, the real import; the app's slice 8; the
-pilot; the legacy documents moved across; the Stage 3 parallel month; payroll.
+phone, work shifts' included; the HR module's ten pieces (payroll among them); Batch 4, the real import; the app's slice 8; the
+pilot; the legacy documents moved across; the Stage 3 parallel month.
 
 **Next:** §10. The pilot's 2026-11-01 date has passed and stopped being binding on
 2026-10-16 ([`EMPLOYEE_APP_V1_WORK_ORDER.md`](EMPLOYEE_APP_V1_WORK_ORDER.md) §5):
@@ -100,7 +100,7 @@ work goes in dependency order. ⚙️ **Since 2026-11-21 there is no pilot until
 three more things are built** (owner's ruling): **the HR module with all its
 functionalities, document approvals, and employee performance evaluation**
 (§10 item 0). ⚙️ The last two are built and merged; the HR
-module is what is left to scope. Work shifts, which the release waited for from
+module is decided (2026-12-29, ten pieces) and is what is left to build; the first piece is built, but for the app's part. Work shifts, which the release waited for from
 2026-11-09, are built and merged.
 
 ---
@@ -1351,15 +1351,19 @@ owner withdrew the calendar on 2026-10-16.
 until all three are built. Each needs its scope decided with the owner first,
 as work shifts did. ⚙️ **Where they stand, 2026-12-29:** document approvals are
 built and merged; the evaluation is built, with the tasks module it reads, and
-neither is merged; the HR module's list is still to be written with the owner:
+both are merged (2026-12-29); the HR module's list is decided, and its first piece is built here and in the dashboard:
 
-- **The HR module with all its functionalities.** Payroll, السلف and العهد stay
-  out of HR (owner, 2026-11-21; Stage 4 and §5.2, §5.10 stand). What the app's
+- **The HR module with all its functionalities.** ⚙️ **Ten pieces, and the pilot
+  waits for all of them** (owner, 2026-12-29): the employee file, contracts,
+  leaving, requests, HR's home and reports, training, recruitment, العهد, السلف
+  and payroll. This reverses the rulings of 2026-09-22 and 2026-11-21, which kept
+  the last three out of HR. The round was answered the same day,
+  [`DECISION_ROUND_HR.md`](DECISION_ROUND_HR.md); its §م lists what HR still owes. What the app's
   spec asks of HR and has no home today is in
   [`EMPLOYEE_APP_REQUIREMENTS.md`](EMPLOYEE_APP_REQUIREMENTS.md) §2 and §5:
   certificates, prior experience and contract dates (§5.8–§5.9), the employee's
   documents (`employee_documents` has one type with endpoints), and the HR
-  dashboard's list (area 11). The full list is not yet written down.
+  dashboard's list (area 11).
 - **Document approvals.** Stage 2's other half: the legacy document module
   (uploads, templates and generated PDFs, numbering, comments, its workflow;
   `legacy-system-merge-plan.md` §4) onto the approvals engine built in
@@ -1627,7 +1631,19 @@ neither is merged; the HR module's list is still to be written with the owner:
   MariaDB 10.4, the migrations left every row as it was. That run found MariaDB
   rewriting a submission's `submitted_at` when it was decided: a table's first NOT NULL
   `timestamp` with no default gets ON UPDATE there, so give one `useCurrent()`.
-  **Next:** the HR module's list, with the owner.
+  ⚙️ **The employee file's backend is built** (2026-12-29, branch
+  `employee-file`; design `docs/superpowers/specs/2026-12-29-employee-file-design.md`,
+  API §8.6–§8.8 and §17.5): HR adds, corrects and removes papers; employees send
+  theirs and HR accepts or rejects; required papers and who is missing what;
+  expiry reminders at 08:00 (`hr:papers-daily`). Three migrations and one new
+  permission, `hr.papers.manage`, which at least two people need, since nobody
+  handles their own papers. **The ID images now need `hr.employees.viewIdentity`.**
+  ⚙️ **Its dashboard is built too** (2026-12-29, branch `employee-file-dashboard`
+  in `erp-dashboard`, plan `docs/superpowers/plans/2026-12-29-employee-file-dashboard.md`
+  there): the record's «وثائق الموظف», and «أوراق الموظفين» with the review, who
+  is missing what, and the required list; its §18.8 says what was walked.
+  Not yet run on `raqi_erp`. HR still owes the list of required papers (H5).
+  **Next:** the employee file's app part («أوراقي», API §17.5).
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

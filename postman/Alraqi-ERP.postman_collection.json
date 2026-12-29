@@ -202,6 +202,16 @@
 			"key": "ruleVersionId",
 			"value": "1",
 			"type": "string"
+		},
+		{
+			"key": "paperId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "paperUploadId",
+			"value": "1",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -745,6 +755,811 @@
 							"path": [ "api", "hr", "employees", "{{employeeId}}" ]
 						},
 						"description": "Delete an employee by id."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "HR - Employee papers",
+			"description": "§8.6-§8.8 and §17.5 — the employee file: HR's papers, what employees send, and what is required.",
+			"item": [
+				{
+					"name": "Previous copies",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/filed-documents?previous=1&page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"filed-documents"
+							],
+							"query": [
+								{
+									"key": "previous",
+									"value": "1"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§8.6 — the papers others replaced; hr.papers.manage over the employee, else 403. Without previous=1: the current ones, with hr.employees.view alone."
+					},
+					"response": []
+				},
+				{
+					"name": "Add a paper",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/filed-documents",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"filed-documents"
+							]
+						},
+						"description": "§8.6 — hr.papers.manage over the employee. file: PDF, JPG or PNG up to 10 MB. Any type but 5; title required for 3, 8, 14, 15. Types 1, 2, 4, 6 and 13 replace the current paper by themselves; for the others replaces_id names the one renewed. 403 on one's own record, the administrator's included.",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "type",
+									"value": "13",
+									"type": "text"
+								},
+								{
+									"key": "issuer",
+									"value": "الهجرة والجوازات",
+									"type": "text"
+								},
+								{
+									"key": "issued_at",
+									"value": "2026-01-01",
+									"type": "text"
+								},
+								{
+									"key": "expires_at",
+									"value": "2032-01-01",
+									"type": "text"
+								},
+								{
+									"key": "file",
+									"type": "file",
+									"src": []
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "One's own record",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/filed-documents",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										"{{employeeId}}",
+										"filed-documents"
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"أوراقك ترسلها من تطبيق الموظف، ويراجعها شخص آخر.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Correct a paper",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/filed-documents/{{paperId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"filed-documents",
+								"{{paperId}}"
+							]
+						},
+						"description": "§8.6 — only the keys sent change; null clears one. The file is never changed. A new expires_at starts the reminders again. 422 when not manageable, or when the type cannot change; 409 when it was removed meanwhile.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"شهادة خبرة - مهندس موقع\",\n    \"expires_at\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Remove a paper",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/filed-documents/{{paperId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"filed-documents",
+								"{{paperId}}"
+							]
+						},
+						"description": "§8.6 — reason required, 5-1000 characters. Soft: the file is kept and what it had replaced is current again.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"أُضيفت بالخطأ\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Papers waiting for review",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/paper-uploads?page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"paper-uploads"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§8.7 — hr.papers.manage. Oldest first; the caller's scope by the employee's unit today, the types they read, never their own. Optional filters: department_id (with the units under it), type, employee_id."
+					},
+					"response": []
+				},
+				{
+					"name": "A waiting paper's file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/paper-uploads/{{paperUploadId}}/file",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"paper-uploads",
+								"{{paperUploadId}}",
+								"file"
+							]
+						},
+						"description": "§8.7 — inline, never cached. 403 a type the caller does not read, or their own; 404 when the file is gone."
+					},
+					"response": []
+				},
+				{
+					"name": "Accept a paper",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/paper-uploads/{{paperUploadId}}/accept",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"paper-uploads",
+								"{{paperUploadId}}",
+								"accept"
+							]
+						},
+						"description": "§8.7 — every field optional: what is not sent is as the employee wrote it. Puts the paper on the record and tells the employee.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"مهندس موقع\",\n    \"issued_at\": \"2021-01-01\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Decided meanwhile",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/paper-uploads/{{paperUploadId}}/accept",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"paper-uploads",
+										"{{paperUploadId}}",
+										"accept"
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"سبق البت في هذه الورقة.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Reject a paper",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/paper-uploads/{{paperUploadId}}/reject",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"paper-uploads",
+								"{{paperUploadId}}",
+								"reject"
+							]
+						},
+						"description": "§8.7 — reason required, 5-1000 characters; the employee reads it. The file is deleted after 30 days.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"الصورة غير واضحة\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Decided meanwhile",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/paper-uploads/{{paperUploadId}}/reject",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"paper-uploads",
+										"{{paperUploadId}}",
+										"reject"
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"سبق البت في هذه الورقة.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Required papers - the list",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/paper-requirements",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"paper-requirements"
+							]
+						},
+						"description": "§8.8 — hr.papers.manage. Also the types with what each asks, and editable: whether the caller may save the list."
+					},
+					"response": []
+				},
+				{
+					"name": "Required papers - save",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/paper-requirements",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"paper-requirements"
+							]
+						},
+						"description": "§8.8 — replaces the whole list. hr.papers.manage over the whole company, else 403. job_title_ids required unless for_everyone.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"requirements\": [\n        {\n            \"type\": 13,\n            \"for_everyone\": true\n        },\n        {\n            \"type\": 8,\n            \"for_everyone\": false,\n            \"job_title_ids\": [\n                1\n            ]\n        }\n    ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "A grant over one unit",
+							"originalRequest": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/paper-requirements",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"paper-requirements"
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"تعديل الأوراق المطلوبة يحتاج صلاحية على الشركة كلها.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Required papers of an employee",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/required-papers",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"required-papers"
+							]
+						},
+						"description": "§8.8 — hr.papers.manage over the employee. state: present, waiting, expired, missing. Types the caller does not read are left out."
+					},
+					"response": []
+				},
+				{
+					"name": "Who is missing what",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/paper-status?state=missing&page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"paper-status"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "missing"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§8.8 — hr.papers.manage; the caller's scope. Only employees with something missing, waiting, expired or expiring. Optional filters: department_id, type, state (missing, waiting, expired, expiring)."
+					},
+					"response": []
+				},
+				{
+					"name": "My papers",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/papers",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"papers"
+							]
+						},
+						"description": "§17.5 — any account linked to an employee. papers, uploads (waiting, and rejected in the last 30 days), required, and types: what an employee may send."
+					},
+					"response": []
+				},
+				{
+					"name": "My paper's file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/papers/{{paperId}}/file",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"papers",
+								"{{paperId}}",
+								"file"
+							]
+						},
+						"description": "§17.5 — inline, never cached. 404 for another person's paper or a previous copy."
+					},
+					"response": []
+				},
+				{
+					"name": "Send a paper",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/papers/uploads",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"papers",
+								"uploads"
+							]
+						},
+						"description": "§17.5 — waits for HR; not on the record until accepted. A one-copy type sent again withdraws the one waiting. 422 on a type the company issues, or with 20 waiting.",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "type",
+									"value": "13",
+									"type": "text"
+								},
+								{
+									"key": "expires_at",
+									"value": "2031-04-02",
+									"type": "text"
+								},
+								{
+									"key": "file",
+									"type": "file",
+									"src": []
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Twenty waiting",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/me/papers/uploads",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"me",
+										"papers",
+										"uploads"
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لديك 20 ورقة بانتظار المراجعة.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "What I sent - the file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/papers/uploads/{{paperUploadId}}/file",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"papers",
+								"uploads",
+								"{{paperUploadId}}",
+								"file"
+							]
+						},
+						"description": "§17.5 — the caller's own upload; 404 once its file is gone."
+					},
+					"response": []
+				},
+				{
+					"name": "Withdraw what I sent",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/papers/uploads/{{paperUploadId}}/withdraw",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"papers",
+								"uploads",
+								"{{paperUploadId}}",
+								"withdraw"
+							]
+						},
+						"description": "§17.5 — while it waits; its file is deleted. 409 once HR has decided."
 					},
 					"response": []
 				}
@@ -3536,7 +4351,7 @@
 								}
 							]
 						},
-						"description": "§8.6 — hr.employees.view and the row scope. Newest first; includes signed and refused documents. Contract, appointment, promotion decisions and the Sham Cash photo (types 7, 9, 10, 4) are left out unless hr.employees.viewSalary reaches the employee. 403 «هذا الموظف خارج نطاق صلاحياتك.»"
+						"description": "§8.6 — hr.employees.view and the row scope. Newest first, current papers only; includes signed and refused documents. Types 4, 7, 9, 10 are left out unless hr.employees.viewSalary reaches the employee; types 1, 2, 13 unless hr.employees.viewIdentity does (2026-12-29). 403 «هذا الموظف خارج نطاق صلاحياتك.»"
 					},
 					"response": []
 				},
@@ -3565,7 +4380,7 @@
 								"file"
 							]
 						},
-						"description": "§8.6 — streams the file inline, never cached. Replace 1 with a filed row id. 403 «لا تملك صلاحية الاطلاع على هذه الوثيقة.» for a salary type without the reach; 404 another employee's row or a missing file."
+						"description": "§8.6 — streams the file inline, never cached. Replace 1 with a filed row id. 403 «لا تملك صلاحية الاطلاع على هذه الوثيقة.» for a salary or identity type without the reach; 404 another employee's row or a missing file."
 					},
 					"response": []
 				}

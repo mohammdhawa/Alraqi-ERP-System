@@ -55,3 +55,10 @@ Schedule::command('tasks:daily-reminders')
 Schedule::command('performance:daily')
     ->timezone($attendance->timezone())
     ->dailyAt('08:00');
+
+// The employee file's morning (employee file design §7): expiry reminders to
+// employees and HR, what waits for HR's review, and the files of papers
+// rejected 30 days ago, at 08:00 company time.
+Schedule::command('hr:papers-daily')
+    ->timezone($attendance->timezone())
+    ->dailyAt('08:00');

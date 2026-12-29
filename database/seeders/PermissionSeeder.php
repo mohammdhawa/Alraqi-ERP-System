@@ -55,6 +55,10 @@ class PermissionSeeder extends Seeder
             'hr.warnings.view', 'hr.warnings.create', 'hr.warnings.update', 'hr.warnings.delete',
             // The list warnings take their type from (evaluation design §11.7).
             'hr.warning_types.manage',
+            // The employee file (docs/superpowers/specs/2026-12-29-employee-file-
+            // design.md §8): adds and reviews papers. Seeded into no role; its
+            // holders also need hr.employees.view, and two of them at least.
+            'hr.papers.manage',
         ],
         // Auth module.
         //
@@ -192,6 +196,7 @@ class PermissionSeeder extends Seeder
         'hr.warnings.update'        => 'تعديل إنذار',
         'hr.warnings.delete'        => 'حذف إنذار',
         'hr.warning_types.manage'   => 'إدارة أنواع الإنذارات',
+        'hr.papers.manage'          => 'إدارة أوراق الموظفين',
         'auth.users.view'           => 'عرض المستخدمين',
         'auth.users.create'         => 'إنشاء مستخدم',
         'auth.users.update'         => 'تعديل مستخدم',

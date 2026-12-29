@@ -9,6 +9,8 @@ use App\Modules\HR\Controllers\EmployeeImportController;
 use App\Modules\HR\Controllers\EmployeeWarningController;
 use App\Modules\HR\Controllers\FiledDocumentController;
 use App\Modules\HR\Controllers\JobTitleController;
+use App\Modules\HR\Controllers\PaperRequirementController;
+use App\Modules\HR\Controllers\PaperUploadController;
 use App\Modules\HR\Controllers\WarningTypeController;
 use App\Modules\HR\Models\EmployeeImportRun;
 use App\Modules\Scheduling\Controllers\EmployeeShiftChangeController;
@@ -100,6 +102,25 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
     // national IDs across the company, so its user must read both,
     // company-wide (decision 13). A run is its uploader's: the service
     // answers 404 for anyone else's.
+    // The employee file: the papers HR requires, and who is missing what (design §6).
+    Route::middleware('permission:hr.papers.manage')->group(function () {
+        Route::get('paper-requirements', [PaperRequirementController::class, 'index'])->name('paper-requirements.index');
+        Route::put('paper-requirements', [PaperRequirementController::class, 'update'])->name('paper-requirements.update');
+        Route::get('paper-status', [PaperRequirementController::class, 'status'])->name('paper-status.index');
+        Route::get('employees/{employee}/required-papers', [PaperRequirementController::class, 'employee'])
+            ->middleware('can:managePapers,employee')->name('employees.required-papers.index');
+    });
+
+    // The employee file: what employees sent, until HR decides (design §5).
+    Route::prefix('paper-uploads')->name('paper-uploads.')->middleware('permission:hr.papers.manage')->group(function () {
+        Route::get('/', [PaperUploadController::class, 'index'])->name('index');
+        Route::middleware('can:review,upload')->whereNumber('upload')->group(function () {
+            Route::get('/{upload}/file', [PaperUploadController::class, 'file'])->name('file');
+            Route::post('/{upload}/accept', [PaperUploadController::class, 'accept'])->name('accept');
+            Route::post('/{upload}/reject', [PaperUploadController::class, 'reject'])->name('reject');
+        });
+    });
+
     Route::name('employee-imports.')->middleware([
         'permission:hr.employees.import',
         'can:import,'.EmployeeImportRun::class,
@@ -149,6 +170,14 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
         Route::get('employees/{employee}/filed-documents/{document}/file', [FiledDocumentController::class, 'file'])
             ->middleware(['permission:hr.employees.view', 'can:view,employee'])
             ->whereNumber('document')->scopeBindings()->name('filed-documents.file');
+        Route::middleware(['permission:hr.papers.manage', 'can:managePapers,employee'])->scopeBindings()->group(function () {
+            Route::post('employees/{employee}/filed-documents', [FiledDocumentController::class, 'store'])
+                ->name('filed-documents.store');
+            Route::patch('employees/{employee}/filed-documents/{document}', [FiledDocumentController::class, 'update'])
+                ->whereNumber('document')->name('filed-documents.update');
+            Route::delete('employees/{employee}/filed-documents/{document}', [FiledDocumentController::class, 'destroy'])
+                ->whereNumber('document')->name('filed-documents.destroy');
+        });
 
         // جدول الدوام — a person's schedule spans (work shifts spec §9.2): HR
         // only, company-wide, so no row policy; another person's span is a 404.

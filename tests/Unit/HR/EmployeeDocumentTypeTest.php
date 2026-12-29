@@ -5,15 +5,10 @@ declare(strict_types=1);
 namespace Tests\Unit\HR;
 
 use App\Modules\HR\Enums\EmployeeDocumentType;
-use App\Modules\HR\Models\Employee;
-use App\Modules\HR\Models\EmployeeDocument;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class EmployeeDocumentTypeTest extends TestCase
 {
-    use RefreshDatabase;
-
     public function test_the_new_types_and_their_labels(): void
     {
         $this->assertSame(9, EmployeeDocumentType::AppointmentDecision->value);
@@ -26,9 +21,31 @@ class EmployeeDocumentTypeTest extends TestCase
         $this->assertSame('شهادة عمل', EmployeeDocumentType::WorkCertificate->label());
         $this->assertSame('إنذار', EmployeeDocumentType::Warning->label());
 
-        $this->assertCount(12, EmployeeDocumentType::options());
-        $this->assertTrue(EmployeeDocumentType::isDefined(12));
-        $this->assertFalse(EmployeeDocumentType::isDefined(13));
+        $this->assertSame(['جواز السفر', 'شهادة خبرة', 'شهادة دورة'], array_map(
+            static fn (int $value): string => EmployeeDocumentType::from($value)->label(),
+            [13, 14, 15],
+        ));
+
+        $this->assertCount(15, EmployeeDocumentType::options());
+        $this->assertTrue(EmployeeDocumentType::isDefined(15));
+        $this->assertFalse(EmployeeDocumentType::isDefined(16));
+    }
+
+    /** What each type is (employee file design §4). */
+    public function test_what_each_type_is(): void
+    {
+        $values = static fn (array $types): array => array_map(static fn (EmployeeDocumentType $type): int => $type->value, $types);
+        $where = static fn (string $is): array => $values(array_values(array_filter(
+            EmployeeDocumentType::cases(),
+            static fn (EmployeeDocumentType $type): bool => $type->{$is}(),
+        )));
+
+        $this->assertSame([1, 2, 13], $where('readsThroughIdentity'));
+        $this->assertSame([1, 2, 4, 5, 6, 13], $where('hasOneCopy'));
+        $this->assertSame([3, 8, 14, 15], $where('needsTitle'));
+        $this->assertEqualsCanonicalizing([1, 2, 3, 4, 6, 8, 13, 14, 15], $values(EmployeeDocumentType::fromEmployee()));
+        $this->assertNotContains(5, $values(EmployeeDocumentType::fromHr()));
+        $this->assertCount(14, EmployeeDocumentType::fromHr());
     }
 
     public function test_the_salary_types(): void
@@ -41,22 +58,6 @@ class EmployeeDocumentTypeTest extends TestCase
         $this->assertEqualsCanonicalizing([4, 7, 9, 10], array_map(static fn ($type) => $type->value, $salary));
         $this->assertTrue(EmployeeDocumentType::ShamCash->isPaymentInstrument());
         $this->assertFalse(EmployeeDocumentType::Contract->isPaymentInstrument());
-
-        $employee = Employee::factory()->create();
-
-        foreach (EmployeeDocumentType::cases() as $type) {
-            EmployeeDocument::create([
-                'employee_id' => $employee->id,
-                'type'        => $type,
-                'file_path'   => "employees/{$type->value}.pdf",
-            ]);
-        }
-
-        $readable = EmployeeDocument::query()->readableWithout()->get()
-            ->map(static fn (EmployeeDocument $row): int => $row->type->value)
-            ->sort()->values()->all();
-
-        $this->assertSame([1, 2, 3, 5, 6, 8, 11, 12], $readable);
     }
 
     public function test_the_types_a_sent_document_may_be_filed_as(): void

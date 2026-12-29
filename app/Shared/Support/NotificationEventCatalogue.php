@@ -163,6 +163,18 @@ final class NotificationEventCatalogue
 
     public const PERFORMANCE_PLAN_OPENED = 'performance.plan_opened';
 
+    public const PAPER_ACCEPTED = 'paper.accepted';
+
+    public const PAPER_REJECTED = 'paper.rejected';
+
+    public const PAPER_EXPIRING = 'paper.expiring';
+
+    public const PAPER_EXPIRED = 'paper.expired';
+
+    public const PAPERS_EXPIRING = 'papers.expiring';
+
+    public const PAPERS_WAITING = 'papers.waiting';
+
     /**
      * Arabic display labels — the `type_label` a client shows verbatim (C20).
      *
@@ -222,6 +234,12 @@ final class NotificationEventCatalogue
         self::PERFORMANCE_REVIEW_REQUESTED => 'طلب مراجعة تقييم',
         self::PERFORMANCE_REVIEW_DECIDED   => 'انتهت مراجعة التقييم',
         self::PERFORMANCE_PLAN_OPENED      => 'خطة تحسين',
+        self::PAPER_ACCEPTED               => 'قُبلت ورقتك',
+        self::PAPER_REJECTED               => 'لم تُقبل ورقتك',
+        self::PAPER_EXPIRING               => 'ورقة تقترب من الانتهاء',
+        self::PAPER_EXPIRED                => 'انتهاء صلاحية ورقة',
+        self::PAPERS_EXPIRING              => 'أوراق موظفين تنتهي',
+        self::PAPERS_WAITING               => 'أوراق تنتظر المراجعة',
     ];
 
     /**

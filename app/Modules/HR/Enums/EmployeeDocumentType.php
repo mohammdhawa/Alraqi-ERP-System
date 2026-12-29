@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\HR\Enums;
 
+use App\Modules\HR\Resources\EmployeeResource;
+
 /**
  * EmployeeDocumentType — نوع الوثيقة
  *
@@ -11,11 +13,11 @@ namespace App\Modules\HR\Enums;
  * images the new-hire intake form collects on every hire; the rest are what the
  * HR folder already holds on paper.
  *
- * ⚠️ `ShamCash` IS SENSITIVE. A photograph of a payment account is the account
- * number, so a listing of documents must gate that type behind
- * hr.employees.viewSalary exactly as the `sham_cash_account` column is
- * (phase-1.5-foundation-truth-up.md §6.2). Whoever writes the document
- * endpoints owes that gate — the type existing here is not the gate.
+ * ⚠️ A PHOTOGRAPH IS THE FIELD IT SHOWS. A payment account's is the account
+ * number and an identity card's the identity number, so such types read only
+ * through the grant that shows the column (`readsThroughSalary()`,
+ * `readsThroughIdentity()`; phase-1.5-foundation-truth-up.md §6.2, employee
+ * file design §8). The type existing here is not the gate: `PaperReach` is.
  */
 enum EmployeeDocumentType: int
 {
@@ -31,6 +33,9 @@ enum EmployeeDocumentType: int
     case PromotionDecision     = 10;  // قرار ترقية
     case WorkCertificate       = 11;  // شهادة عمل
     case Warning               = 12;  // إنذار
+    case Passport              = 13;  // جواز السفر
+    case ExperienceCertificate = 14;  // شهادة خبرة
+    case CourseCertificate     = 15;  // شهادة دورة
 
     /**
      * Arabic display name.
@@ -50,6 +55,9 @@ enum EmployeeDocumentType: int
             self::PromotionDecision     => 'قرار ترقية',
             self::WorkCertificate       => 'شهادة عمل',
             self::Warning               => 'إنذار',
+            self::Passport              => 'جواز السفر',
+            self::ExperienceCertificate => 'شهادة خبرة',
+            self::CourseCertificate     => 'شهادة دورة',
         };
     }
 
@@ -76,6 +84,70 @@ enum EmployeeDocumentType: int
     }
 
     /**
+     * Whether this kind of document reads only for a caller whose
+     * hr.employees.viewIdentity grant reaches the employee, as `national_id`.
+     */
+    public function readsThroughIdentity(): bool
+    {
+        return match ($this) {
+            self::IdFront, self::IdBack, self::Passport => true,
+            default => false,
+        };
+    }
+
+    /**
+     * Whether a person has one current paper of this kind, so that a new one
+     * replaces it (employee file design §4.1).
+     */
+    public function hasOneCopy(): bool
+    {
+        return match ($this) {
+            self::IdFront, self::IdBack, self::Passport, self::ShamCash, self::PersonalPhoto, self::Cv => true,
+            default => false,
+        };
+    }
+
+    /** Whether the kind alone does not say which paper it is. */
+    public function needsTitle(): bool
+    {
+        return match ($this) {
+            self::GraduationCertificate, self::ExperienceCertificate, self::CourseCertificate, self::Other => true,
+            default => false,
+        };
+    }
+
+    /**
+     * What an employee may send: what they hold themselves. What the company
+     * issues, HR adds; the personal photo has its own way (`ProfilePhotos`).
+     *
+     * @return list<self>
+     */
+    public static function fromEmployee(): array
+    {
+        return [
+            self::IdFront,
+            self::IdBack,
+            self::Passport,
+            self::GraduationCertificate,
+            self::ExperienceCertificate,
+            self::CourseCertificate,
+            self::ShamCash,
+            self::Cv,
+            self::Other,
+        ];
+    }
+
+    /**
+     * What HR may put on the record: everything but the personal photo.
+     *
+     * @return list<self>
+     */
+    public static function fromHr(): array
+    {
+        return array_values(array_filter(self::cases(), static fn (self $type): bool => $type !== self::PersonalPhoto));
+    }
+
+    /**
      * The types a document sent to an employee may be filed as.
      *
      * @return array<int, self>
@@ -92,6 +164,42 @@ enum EmployeeDocumentType: int
         ];
     }
 
+    /** @return array{value: int, label: string} */
+    public function toArray(): array
+    {
+        return ['value' => $this->value, 'label' => $this->label()];
+    }
+
+    /**
+     * For a form: which types there are and what each asks, so that a new one
+     * reaches the clients without a release of theirs.
+     *
+     * @return array{value: int, label: string, needs_title: bool, one_copy: bool}
+     */
+    public function describe(): array
+    {
+        return [...$this->toArray(), 'needs_title' => $this->needsTitle(), 'one_copy' => $this->hasOneCopy()];
+    }
+
+    /**
+     * For HR's forms, which also need to know what they may add and which
+     * permission reads it, so the dashboard keeps no list of its own.
+     *
+     * @return array{value: int, label: string, needs_title: bool, one_copy: bool, hr_adds: bool, needs: ?string}
+     */
+    public function describeForHr(): array
+    {
+        return [
+            ...$this->describe(),
+            'hr_adds' => in_array($this, self::fromHr(), true),
+            'needs'   => match (true) {
+                $this->readsThroughSalary()   => EmployeeResource::VIEW_SALARY,
+                $this->readsThroughIdentity() => EmployeeResource::VIEW_IDENTITY,
+                default                       => null,
+            },
+        ];
+    }
+
     public static function isDefined(int $value): bool
     {
         return self::tryFrom($value) instanceof self;
@@ -103,7 +211,7 @@ enum EmployeeDocumentType: int
     public static function options(): array
     {
         return array_map(
-            static fn (self $case): array => ['value' => $case->value, 'label' => $case->label()],
+            static fn (self $case): array => $case->toArray(),
             self::cases(),
         );
     }

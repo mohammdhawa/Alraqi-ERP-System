@@ -677,6 +677,12 @@ class Employee extends Model
         return $this->hasMany(EmployeeDocument::class);
     }
 
+    /** @return HasMany<EmployeePaperUpload, $this> papers sent from the app, whatever became of them */
+    public function paperUploads(): HasMany
+    {
+        return $this->hasMany(EmployeePaperUpload::class);
+    }
+
     /**
      * The personal photo (الصورة الشخصية) — the newest live one. An upload
      * replaces the previous one (work order §4.8, 2026-10-19), so there is

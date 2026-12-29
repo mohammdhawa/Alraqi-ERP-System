@@ -35,6 +35,8 @@ use App\Modules\HR\Import\WorkbookReader;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeAssignment;
 use App\Modules\HR\Models\EmployeeDocument;
+use App\Modules\HR\Models\EmployeePaperRequirement;
+use App\Modules\HR\Models\EmployeePaperUpload;
 use App\Modules\HR\Models\EmployeeWarning;
 use App\Modules\HR\Models\JobTitle;
 use App\Modules\HR\Models\WarningType;
@@ -204,6 +206,8 @@ class AppServiceProvider extends ServiceProvider
             'employee'            => Employee::class,
             'employee_assignment' => EmployeeAssignment::class,
             'employee_document'   => EmployeeDocument::class,
+            'employee_paper_upload'      => EmployeePaperUpload::class,
+            'employee_paper_requirement' => EmployeePaperRequirement::class,
             'employee_warning'    => EmployeeWarning::class,
             'warning_type'        => WarningType::class,
             'job_title'           => JobTitle::class,
