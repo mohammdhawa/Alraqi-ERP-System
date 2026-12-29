@@ -112,6 +112,34 @@ class ScheduleResolverHolidayTest extends TestCase
         $this->assertSame([], $this->shifts()->holidaysFor([$office->id], self::HOLIDAY, self::HOLIDAY)[$office->id]);
     }
 
+    /** One call shares each schedule's shifts between people: a holiday, or a change on it, stays its own person's. */
+    public function test_people_read_together_each_keep_their_own_holiday(): void
+    {
+        $called = $this->assigned('OFFICE');
+        ShiftChange::create([
+            'employee_id' => $called->id,
+            'date'        => self::HOLIDAY,
+            'shift_id'    => Shift::where('code', 'DAY')->value('id'),
+            'origin'      => ShiftChangeOrigin::Hr,
+            'reason'      => 'مناوبة العيد',
+            'created_by'  => User::factory()->create()->id,
+        ]);
+        $guard = $this->assigned('GUARD', self::HOLIDAY);
+        $office = $this->assigned('OFFICE');
+        $nobody = Employee::factory()->create();
+        $otherGuard = $this->assigned('GUARD', self::HOLIDAY);
+
+        $dates = array_map('array_keys', $this->shifts()->shiftsFor([$called->id, $guard->id, $office->id, $nobody->id, $otherGuard->id], '2027-03-31', '2027-04-03'));
+
+        $this->assertSame([
+            $called->id     => ['2027-03-31', self::HOLIDAY, '2027-04-03'],
+            $guard->id      => [self::HOLIDAY, '2027-04-02', '2027-04-03'],
+            $office->id     => ['2027-03-31', '2027-04-03'],
+            $nobody->id     => ['2027-03-31', '2027-04-03'],
+            $otherGuard->id => [self::HOLIDAY, '2027-04-02', '2027-04-03'],
+        ], $dates);
+    }
+
     public function test_working_days_between_skips_the_holiday(): void
     {
         $office = $this->assigned('OFFICE');

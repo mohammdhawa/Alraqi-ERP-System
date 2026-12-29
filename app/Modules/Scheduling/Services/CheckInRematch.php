@@ -87,7 +87,7 @@ class CheckInRematch
         $checkOuts = [];
         foreach ($matches as [$checkIn, $duty, $date]) {
             $checkOut = AttendanceRecord::query()->forEmployee($id)->checkOuts()->accepted()
-                ->whereDate('shift_date', $checkIn->shift_date->toDateString())->first();
+                ->onDate($checkIn->shift_date->toDateString())->first();
             $close = $duty?->closesAt ?? CarbonImmutable::parse($date, $timezone)->endOfDay()->startOfSecond();
 
             if ($checkOut !== null && CarbonImmutable::instance($checkOut->recorded_at)->gt($close)) {

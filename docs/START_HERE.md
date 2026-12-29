@@ -75,9 +75,9 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 | | |
 |---|---|
 | **Branch** | ⚙️ (2026-12-29) `main` at `b5148a4` (pull request 28) holds work shifts, document approvals with their templates, and announcements; `../erp-dashboard`'s is `a099118` (its pull request 12), `../alraqi-erp-app`'s `318c239` (its pull request 10). **The tasks module and the performance evaluation are built on top, not merged and not pushed**, each branch cut from the one before. The last holds them all: `performance-dashboard-reports-api` here, `performance-dashboard-reports` in the dashboard, `performance-app-managers` in the app |
-| **Test suite** | ⚙️ On those branches, 2026-12-28: **2632 passing, 1 skipped**, Pint clean; the dashboard 717; the app 2468, 14 skipped |
+| **Test suite** | ⚙️ On those branches, 2026-12-29, with `main` merged in: **2648 passing, 1 skipped**, Pint clean; the dashboard 717; the app 2468, 14 skipped |
 | **API** | ⚙️ 261 routes under `/api`, 58 permissions (2026-12-29, on `performance-dashboard-reports-api`) |
-| **Working tree** | ⚙️ Everything is committed. **Merging needs care**: this repository's `main` is 10 commits ahead of where `holiday-calendar`, the first branch, was cut, and a trial merge of the last branch conflicts in `AttendanceDays.php` and `ScheduleResolver.php`. The dashboard's and the app's branches are ahead of their `main` only |
+| **Working tree** | ⚙️ Everything is committed. This repository's `main` (`b5148a4`) was merged into `performance-dashboard-reports-api` on 2026-12-29, so **that branch alone goes to `main`** and brings the ones below it, which were not updated. The dashboard's and the app's last branches hold their `main` too |
 | **Open gaps** | none — `API_BUILD_STANDARD.md` §12 (the last, GAP-20, closed 2026-10-16) |
 | **Production data** | none — the real import has not run. The work order records "no real employee on a production server" as an assumption (§8, 2026-10-24) |
 | **Flutter app** | ⚙️ `../alraqi-erp-app`: slices 0–7 of the 0–8 plan, work shifts piece 4 and the documents' screens are on its `main` (`318c239`); the tasks' and the evaluation's screens are on `performance-app-managers`. Their phone checks are not recorded as run (`docs/manual-test-scenarios/` there). Slice 8, pilot hardening, waits for §10 item 0 |
@@ -1623,7 +1623,7 @@ neither is merged; the HR module's list is still to be written with the owner:
   `803eda0`), without which the app shows no «عليّ إدخالها» count. No migration.
   **The evaluation is complete in all three repositories.** Before it is released:
   the phone checks in `docs/manual-test-scenarios/performance-app.md` and
-  `tasks-app.md` there; merging the branches (§2); then the deploy steps of each
+  `tasks-app.md` there; merging the last branch of each repository (§2); then the deploy steps of each
   piece above, the backend first, the dashboard and the app after it.
   **Next:** the HR module's list, with the owner.
 

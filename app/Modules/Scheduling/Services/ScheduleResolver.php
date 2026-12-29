@@ -19,7 +19,6 @@ use App\Modules\Scheduling\Models\WorkScheduleDay;
 use App\Modules\Scheduling\Support\RunLimit;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Collection;
 
 /**
  * Attendance's ExpectedShifts, from the Scheduling tables (work shifts spec §4).
@@ -35,6 +34,14 @@ use Illuminate\Support\Collection;
  * with their schedules, days and shifts, their changes (piece 2) and the
  * range's holidays, in six queries, and resolves the
  * rest in memory (spec §4.4).
+ *
+ * A SCHEDULE'S SHIFT ON A DATE IS BUILT ONCE PER CALL and shared by everyone
+ * on it: an ExpectedShift is immutable, and a year of a whole company is a few
+ * hundred different ones, not one per person per day. `$built` is that memo.
+ * It is passed along, never kept on the instance: a swap or an HR change
+ * writes and reads again in one transaction, and must read what it wrote.
+ *
+ * @phpstan-type Span array{from: string, to: ?string, schedule: WorkSchedule, cycleStart: ?string, key: string}
  */
 class ScheduleResolver implements ExpectedShifts
 {
@@ -54,10 +61,11 @@ class ScheduleResolver implements ExpectedShifts
         $spans = $this->spansFor($ids, $from, $to);
         $changes = $this->changesFor($ids, $from, $to);
         $holidays = OfficialHoliday::datesBetween($from, $to);
+        $days = $this->daysOf($from, $to);
 
-        $out = [];
+        $out = $built = [];
         foreach ($ids as $id) {
-            $out[$id] = $this->shiftsOf($spans->get($id, collect()), $changes[$id] ?? [], $holidays, $from, $to);
+            $out[$id] = $this->shiftsOf($spans[$id] ?? [], $changes[$id] ?? [], $holidays, $days, $built);
         }
 
         return $out;
@@ -102,7 +110,9 @@ class ScheduleResolver implements ExpectedShifts
             $changes[$date] = ['shift' => $shiftId === null ? null : $shifts->get($shiftId), 'source' => 'change'];
         }
 
-        return $this->shiftsOf($this->spansFor([$id], $from, $to)->get($id, collect()), $changes, OfficialHoliday::datesBetween($from, $to), $from, $to);
+        $built = [];
+
+        return $this->shiftsOf($this->spansFor([$id], $from, $to)[$id] ?? [], $changes, OfficialHoliday::datesBetween($from, $to), $this->daysOf($from, $to), $built);
     }
 
     /**
@@ -162,14 +172,13 @@ class ScheduleResolver implements ExpectedShifts
         $spans = $this->spansFor($ids, $from, $to);
         $changes = $this->changesFor($ids, $from, $to);
         $holidays = OfficialHoliday::datesBetween($from, $to);
-        $timezone = $this->calendar->timezone();
+        $days = $this->daysOf($from, $to);
 
-        $out = [];
+        $out = $built = [];
         foreach ($ids as $id) {
             $out[$id] = [];
-            for ($day = CarbonImmutable::parse($from, $timezone), $last = CarbonImmutable::parse($to, $timezone); $day->lte($last); $day = $day->addDay()) {
-                [$shift, $source] = $this->resolve($spans->get($id, collect()), $changes[$id] ?? [], $holidays, $day);
-                $date = $day->toDateString();
+            foreach ($days as $date => $day) {
+                [$shift, $source] = $this->resolve($spans[$id] ?? [], $changes[$id] ?? [], $holidays, $date, $day, $built);
                 $out[$id][] = ['date' => $date, 'shift' => $shift, 'source' => $source, 'holiday' => $source === self::HOLIDAY ? $holidays[$date] : null];
             }
         }
@@ -218,20 +227,33 @@ class ScheduleResolver implements ExpectedShifts
         return Duty::runs(array_values($this->shiftsFor([(int) $employee->getKey()], $from, $to)[(int) $employee->getKey()]));
     }
 
-    /**
-     * @param  Collection<int, EmployeeWorkSchedule>  $spans
-     * @param  array<string, array{shift: ?Shift, source: string}>  $changes  date → the person's change
-     * @param  array<string, string>  $holidays  date → the official holiday's name
-     * @return array<string, ExpectedShift>
-     */
-    private function shiftsOf(Collection $spans, array $changes, array $holidays, string $from, string $to): array
+    /** @return array<string, CarbonImmutable> every date of the inclusive range → its start */
+    private function daysOf(string $from, string $to): array
     {
-        $out = [];
+        $days = [];
         $timezone = $this->calendar->timezone();
         for ($day = CarbonImmutable::parse($from, $timezone), $last = CarbonImmutable::parse($to, $timezone); $day->lte($last); $day = $day->addDay()) {
-            $shift = $this->resolve($spans, $changes, $holidays, $day)[0];
+            $days[$day->toDateString()] = $day;
+        }
+
+        return $days;
+    }
+
+    /**
+     * @param  list<Span>  $spans
+     * @param  array<string, array{shift: ?Shift, source: string}>  $changes  date → the person's change
+     * @param  array<string, string>  $holidays  date → the official holiday's name
+     * @param  array<string, CarbonImmutable>  $days
+     * @param  array<string, array<string, ?ExpectedShift>>  $built  this call's shifts: schedule → date → shift
+     * @return array<string, ExpectedShift>
+     */
+    private function shiftsOf(array $spans, array $changes, array $holidays, array $days, array &$built): array
+    {
+        $out = [];
+        foreach ($days as $date => $day) {
+            $shift = $this->resolve($spans, $changes, $holidays, $date, $day, $built)[0];
             if ($shift !== null) {
-                $out[$shift->date] = $shift;
+                $out[$date] = $shift;
             }
         }
 
@@ -245,34 +267,44 @@ class ScheduleResolver implements ExpectedShifts
      * that observes holidays gives no shift, source `holiday` (tasks design
      * §10), even where it had none that day anyway.
      *
-     * @param  Collection<int, EmployeeWorkSchedule>  $spans
+     * @param  list<Span>  $spans
      * @param  array<string, array{shift: ?Shift, source: string}>  $changes
      * @param  array<string, string>  $holidays
+     * @param  array<string, array<string, ?ExpectedShift>>  $built
      * @return array{0: ?ExpectedShift, 1: string} the shift (null: a day off) and its source
      */
-    private function resolve(Collection $spans, array $changes, array $holidays, CarbonImmutable $day): array
+    private function resolve(array $spans, array $changes, array $holidays, string $date, CarbonImmutable $day, array &$built): array
     {
-        $date = $day->toDateString();
-
         if (array_key_exists($date, $changes)) {
             $change = $changes[$date];
 
             return [$change['shift'] === null ? null : $this->expected($change['shift'], $day, $change['source']), $change['source']];
         }
 
-        $span = $spans->first(fn (EmployeeWorkSchedule $s): bool => $s->from_date->toDateString() <= $date
-            && ($s->to_date === null || $s->to_date->toDateString() >= $date));
+        foreach ($spans as $span) {
+            if ($span['from'] <= $date && ($span['to'] === null || $span['to'] >= $date)) {
+                // Asked of the schedule, so it is never in the memo.
+                if (isset($holidays[$date]) && $span['schedule']->observes_holidays) {
+                    return [null, self::HOLIDAY];
+                }
+                // array_key_exists: a day off is a null worth remembering.
+                if (! array_key_exists($date, $built[$span['key']] ?? [])) {
+                    $built[$span['key']][$date] = $this->fromSchedule($span['schedule'], $day, $span['cycleStart'], 'assignment');
+                }
 
-        $schedule = $span?->schedule ?? $this->defaultSchedule();
-        if (isset($holidays[$date]) && $schedule->observes_holidays) {
+                return [$built[$span['key']][$date], 'assignment'];
+            }
+        }
+
+        if (isset($holidays[$date]) && $this->defaultSchedule()->observes_holidays) {
             return [null, self::HOLIDAY];
         }
 
-        if ($span !== null) {
-            return [$this->fromSchedule($schedule, $day, $span->cycle_start_date?->toDateString(), 'assignment'), 'assignment'];
+        if (! array_key_exists($date, $built['default'] ?? [])) {
+            $built['default'][$date] = $this->fromSchedule($this->defaultSchedule(), $day, null, 'default');
         }
 
-        return [$this->fromSchedule($schedule, $day, null, 'default'), 'default'];
+        return [$built['default'][$date], 'default'];
     }
 
     private function fromSchedule(WorkSchedule $schedule, CarbonImmutable $day, ?string $cycleStart, string $source): ?ExpectedShift
@@ -316,18 +348,34 @@ class ScheduleResolver implements ExpectedShifts
     }
 
     /**
+     * Each person's spans, their dates read once. `key` names what decides a
+     * span's shift on a date: its schedule, and where its cycle began.
+     *
      * @param  list<int>  $ids
-     * @return Collection<int, Collection<int, EmployeeWorkSchedule>>
+     * @return array<int, list<Span>>
      */
-    private function spansFor(array $ids, string $from, string $to): Collection
+    private function spansFor(array $ids, string $from, string $to): array
     {
-        return EmployeeWorkSchedule::query()
+        $spans = EmployeeWorkSchedule::query()
             ->whereIn('employee_id', $ids)
             ->whereDate('from_date', '<=', $to)
             ->where(fn ($q) => $q->whereNull('to_date')->orWhereDate('to_date', '>=', $from))
             ->with('schedule.days.shift.rules')
-            ->get()
-            ->groupBy('employee_id');
+            ->get();
+
+        $out = [];
+        foreach ($spans as $span) {
+            $cycleStart = $span->cycle_start_date?->toDateString();
+            $out[(int) $span->employee_id][] = [
+                'from'       => $span->from_date->toDateString(),
+                'to'         => $span->to_date?->toDateString(),
+                'schedule'   => $span->schedule,
+                'cycleStart' => $cycleStart,
+                'key'        => $span->schedule->getKey().'@'.$cycleStart,
+            ];
+        }
+
+        return $out;
     }
 
     /**

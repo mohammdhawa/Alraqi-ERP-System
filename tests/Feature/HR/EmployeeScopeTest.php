@@ -9,13 +9,16 @@ use App\Modules\Auth\Models\Permission;
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Services\RoleService;
+use App\Modules\Auth\Support\PermissionCache;
 use App\Modules\Departments\Enums\DepartmentLevel;
 use App\Modules\Departments\Models\Department;
 use App\Modules\HR\Enums\AssignmentReason;
 use App\Modules\HR\Enums\Gender;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeWarning;
+use App\Shared\Support\RequestRowScopes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
@@ -215,11 +218,11 @@ class EmployeeScopeTest extends TestCase
 
     /**
      * `can:` on the route, the destination check, the field gate, the
-     * controller's warm-up and the Resource share one resolved scope per
-     * permission: the managed-units lookup runs once per permission a request
-     * uses, not once per caller.
+     * controller's warm-up and the Resource share one resolved scope: the
+     * managed-units lookup runs once per request, not once per caller nor per
+     * permission, when the permissions ride on the same grant.
      */
-    public function test_a_transfer_resolves_each_scope_once(): void
+    public function test_a_transfer_walks_the_managed_units_once(): void
     {
         $this->actingAsHeadOfA(['hr.employees.view', 'hr.employees.update', 'hr.employees.viewSalary', 'hr.employees.viewIdentity']);
 
@@ -233,8 +236,30 @@ class EmployeeScopeTest extends TestCase
         $this->putJson("/api/hr/employees/{$this->people['a1a']->id}", ['department_id' => $this->units['a1']->id])->assertOk();
 
         // update (policy + destination), viewSalary and viewIdentity (field
-        // gate + warm-up): three permissions, three lookups.
-        $this->assertSame(3, $lookups);
+        // gate + warm-up): three permissions over the same units, one lookup.
+        $this->assertSame(1, $lookups);
+    }
+
+    /** Sharing a walk must never share a REACH: each permission keeps its own units. */
+    public function test_permissions_over_different_units_keep_their_own_scopes(): void
+    {
+        $user = $this->actingAsHeadOfA();
+
+        $pay = Role::create(['name' => 'pay-of-b']);
+        $pay->permissions()->sync(Permission::where('name', 'hr.employees.viewSalary')->pluck('id'));
+        $user->roles()->attach($pay->id, ['scope_type' => ScopeType::Unit->value, 'scope_department_id' => $this->units['b']->id]);
+        PermissionCache::flush();
+
+        $request = Request::create('/');
+        $request->setUserResolver(fn (): User => $user);
+
+        $view = RequestRowScopes::for($request, 'hr.employees.view');
+        $salary = RequestRowScopes::for($request, 'hr.employees.viewSalary');
+
+        $this->assertTrue($view->covers($this->units['a1a']->id));
+        $this->assertFalse($view->covers($this->units['b1']->id));
+        $this->assertTrue($salary->covers($this->units['b1']->id));
+        $this->assertFalse($salary->covers($this->units['a']->id));
     }
 
     public function test_staff_with_no_unit_are_outside_every_unit_scope(): void

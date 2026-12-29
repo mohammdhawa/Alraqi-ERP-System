@@ -12,6 +12,7 @@ use App\Modules\Attendance\Policies\AttendanceRecordPolicy;
 use App\Modules\Auth\Models\User;
 use App\Modules\HR\Models\Employee;
 use App\Shared\Traits\HasAuditLog;
+use Carbon\CarbonImmutable;
 use Database\Factories\AttendanceRecordFactory;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Builder;
@@ -194,24 +195,38 @@ class AttendanceRecord extends Model
      */
     public function scopeOnDate(Builder $query, string $date): Builder
     {
-        return $query->whereDate('shift_date', $date);
+        return $this->scopeInDateRange($query, $date, $date);
     }
 
+    /**
+     * Both ends inclusive.
+     *
+     * A HALF-OPEN RANGE, NOT whereDate(). `DATE(shift_date)` hides the column
+     * from its index, and this table only grows: one day's records cost a read
+     * of every record ever kept, every five minutes for the shift clock. Nor a
+     * plain `<= $to`: SQLite holds a `date` cast as "2026-06-21 00:00:00",
+     * which sorts after "2026-06-21", so the last day would be lost on the test
+     * driver alone. "Before the day after" is right on both.
+     */
     public function scopeInDateRange(Builder $query, ?string $from, ?string $to): Builder
     {
         return $query
-            ->when($from !== null, fn (Builder $q) => $q->whereDate('shift_date', '>=', $from))
-            ->when($to !== null, fn (Builder $q) => $q->whereDate('shift_date', '<=', $to));
+            ->when($from !== null, fn (Builder $q) => $q->where('shift_date', '>=', CarbonImmutable::parse($from)->toDateString()))
+            ->when($to !== null, fn (Builder $q) => $q->where('shift_date', '<', CarbonImmutable::parse($to)->addDay()->toDateString()));
     }
 
     public function scopeInMonth(Builder $query, int $month, int $year): Builder
     {
-        return $query->whereYear('recorded_at', $year)->whereMonth('recorded_at', $month);
+        $start = CarbonImmutable::create($year, $month);
+
+        return $query->where('recorded_at', '>=', $start)->where('recorded_at', '<', $start->addMonth());
     }
 
     public function scopeInYear(Builder $query, int $year): Builder
     {
-        return $query->whereYear('recorded_at', $year);
+        $start = CarbonImmutable::create($year);
+
+        return $query->where('recorded_at', '>=', $start)->where('recorded_at', '<', $start->addYear());
     }
 
     public function scopeMissingCheckout(Builder $query, bool $missing = true): Builder

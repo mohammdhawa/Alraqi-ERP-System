@@ -276,6 +276,22 @@ class AuthTest extends TestCase
             ->assertJsonMissingPath('data.password');
     }
 
+    /** The names come from PermissionCache: the roles' permission rows are not read again beside it. */
+    public function test_me_gives_roles_and_permissions_without_reading_permission_rows(): void
+    {
+        $user = $this->actingAsUserWithPermissions(['departments.view', 'hr.employees.view']);
+        $user->hasPermission('departments.view');   // warms the cache
+
+        DB::enableQueryLog();
+        $response = $this->getJson('/api/auth/me')->assertOk();
+        $queries = implode("\n", array_column(DB::getQueryLog(), 'query'));
+        DB::disableQueryLog();
+
+        $this->assertEqualsCanonicalizing(['departments.view', 'hr.employees.view'], $response->json('data.permissions'));
+        $this->assertCount(1, $response->json('data.roles'));
+        $this->assertStringNotContainsString('from "permissions"', $queries);
+    }
+
     public function test_me_requires_authentication(): void
     {
         $this->getJson('/api/auth/me')->assertUnauthorized();
