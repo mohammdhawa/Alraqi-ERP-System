@@ -117,6 +117,91 @@
 			"key": "stepId",
 			"value": "1",
 			"type": "string"
+		},
+		{
+			"key": "holidayId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "taskId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "seriesId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "submissionId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "extensionId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "attachmentId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "warningTypeId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "warningId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "cycleId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "evaluationId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "divisionId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "batchStamp",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "planId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "noteId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "evaluationTemplateId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "evaluationTemplateVersionId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "ruleVersionId",
+			"value": "1",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -1561,6 +1646,144 @@
 								}
 							}
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "List official holidays",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/scheduling/holidays?from=2027-01-01&to=2027-12-31",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"scheduling",
+								"holidays"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "2027-01-01"
+								},
+								{
+									"key": "to",
+									"value": "2027-12-31"
+								}
+							]
+						},
+						"description": "§19.9 — anyone signed in. Holidays touching from…to; default this calendar year."
+					},
+					"response": []
+				},
+				{
+					"name": "Add an official holiday",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/scheduling/holidays",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"scheduling",
+								"holidays"
+							]
+						},
+						"description": "§19.9 — `holidays.manage`. At most 31 days, no overlap, past dates allowed.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"عيد الفطر\",\n    \"starts_on\": \"2027-03-30\",\n    \"ends_on\": \"2027-04-02\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update an official holiday",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/scheduling/holidays/{{holidayId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"scheduling",
+								"holidays",
+								"{{holidayId}}"
+							]
+						},
+						"description": "§19.9 — `holidays.manage`. Any of the three fields; the checks read the stored end for one not sent.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"ends_on\": \"2027-04-03\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete an official holiday",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/scheduling/holidays/{{holidayId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"scheduling",
+								"holidays",
+								"{{holidayId}}"
+							]
+						},
+						"description": "§19.9 — `holidays.manage`. Soft delete."
 					},
 					"response": []
 				}
@@ -3789,6 +4012,3748 @@
 							]
 						},
 						"description": "§21.3 — a recipient only; the same 404 and 410 rules. Replace 1 with an attachment id."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Tasks",
+			"description": "API_DOCUMENTATION.md §22 (2026-12-15). A manager gives a member of their unit a dated task; the assignee starts, submits, asks for more time; the reviewer accepts or returns; everyone on it comments. Set `taskId`, `submissionId`, `extensionId`, `attachmentId` and `employeeId` to ids.",
+			"item": [
+				{
+					"name": "List tasks",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks?view=mine&status=&due_from=&due_to=&page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "mine"
+								},
+								{
+									"key": "status",
+									"value": ""
+								},
+								{
+									"key": "due_from",
+									"value": ""
+								},
+								{
+									"key": "due_to",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§22.2 — what the caller may see, by due date. view: mine · assigned_by_me · collaborating · unit · to_review (the reviewer's queue). Each row carries effective_due and timeliness (§22.1)."
+					},
+					"response": []
+				},
+				{
+					"name": "Whom I may assign to",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/assignable?search=&page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"assignable"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§22.2 — active employees with an active account in the caller's units, the caller left out. search matches a name or the employee number."
+					},
+					"response": []
+				},
+				{
+					"name": "Find a collaborator",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/collaborators/search?search=محمد&page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"collaborators",
+								"search"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "محمد"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§22.2 — a unit's manager finds a collaborator in any unit: two characters at least, each word matched in the name or the number. Others: 403."
+					},
+					"response": []
+				},
+				{
+					"name": "Task statistics",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/statistics?from=2027-03-01&to=2027-03-31&department_id=",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"statistics"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "2027-03-01"
+								},
+								{
+									"key": "to",
+									"value": "2027-03-31"
+								},
+								{
+									"key": "department_id",
+									"value": ""
+								}
+							]
+						},
+						"description": "§22.12 (2026-12-17). `tasks.statistics.view`, row-scoped by the employee's current unit. Counts and ratios per employee and unit, never a task's contents. `from`/`to` (at most 92 days) or `month` (+ `year`); people filters as the attendance reports."
+					}
+				},
+				{
+					"name": "Create a task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks"
+							]
+						},
+						"description": "§22.3 — a unit's manager. due_date today or later; priority 1–4 (default 2); requires_attachment makes the submission need a file. 201 «تم إسناد المهمة.»; 403 «لا يمكنك إسناد مهمة إلى هذا الموظف.»; 422 «لا يمكن أن يكون الموعد قبل اليوم.».",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "تقرير المبيعات الشهري",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "يشمل مقارنة بالشهر السابق.",
+									"type": "text"
+								},
+								{
+									"key": "priority",
+									"value": "3",
+									"type": "text"
+								},
+								{
+									"key": "assignee_id",
+									"value": "{{employeeId}}",
+									"type": "text"
+								},
+								{
+									"key": "due_date",
+									"value": "2027-03-18",
+									"type": "text"
+								},
+								{
+									"key": "requires_attachment",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "collaborator_ids[]",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Show a task",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}"
+							]
+						},
+						"description": "§22.4 — with files, collaborators, submissions, extensions, events, reviewer and abilities. The assignee's first open marks it seen."
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a task",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}"
+							]
+						},
+						"description": "§22.5 — the assigner, until done. 200 «تم تعديل المهمة.»; due_date is refused: «يتغير الموعد بطلب تمديد فقط.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"تقرير المبيعات الشهري (معدّل)\",\n  \"priority\": 4\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a task",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}"
+							]
+						},
+						"description": "§22.5 — the assigner, before the assignee has seen it. 200 «تم حذف المهمة.»; 422 «اطّلع المنفّذ على المهمة؛ لا تُحذف بل تُلغى بسبب.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel a task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/cancel",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"cancel"
+							]
+						},
+						"description": "§22.5 — the assigner or المدير العام. 200 «تم إلغاء المهمة.»; a pending extension is withdrawn.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"لم تعد مطلوبة\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Add collaborators",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/collaborators",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"collaborators"
+							]
+						},
+						"description": "§22.5 — the assigner. 200 «تم تحديث المتعاونين.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"employee_ids\": [\n    1\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Remove a collaborator",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/collaborators/{{employeeId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"collaborators",
+								"{{employeeId}}"
+							]
+						},
+						"description": "§22.5 — the assigner. 200 «تم تحديث المتعاونين.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Start a task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/start",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"start"
+							]
+						},
+						"description": "§22.6 — the assignee, from new. 200 «بدأ العمل على المهمة.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Submit a task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/submissions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"submissions"
+							]
+						},
+						"description": "§22.6 — the assignee. 200 «تم رفع المهمة للمراجعة.»; 422 «هذه المهمة تتطلب إرفاق ملف عند الرفع.».",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "note",
+									"value": "أنجزت التقرير.",
+									"type": "text"
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Accept a submission",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/submissions/{{submissionId}}/accept",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"submissions",
+								"{{submissionId}}",
+								"accept"
+							]
+						},
+						"description": "§22.6 — the reviewer. 200 «تم اعتماد المهمة.»; done_on is the submission's date; 422 «قرّر طلب التمديد المعلّق أولاً.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Return a submission",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/submissions/{{submissionId}}/return",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"submissions",
+								"{{submissionId}}",
+								"return"
+							]
+						},
+						"description": "§22.6 — the reviewer, with a reason. 200 «تمت إعادة المهمة.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"ينقصه الملخص\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Request an extension",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/extensions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"extensions"
+							]
+						},
+						"description": "§22.7 — the assignee, new or in progress, one pending at a time. 200 «تم إرسال طلب التمديد.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"requested_due_date\": \"2027-03-25\",\n  \"reason\": \"ضغط عمل\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Approve an extension",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/extensions/{{extensionId}}/approve",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"extensions",
+								"{{extensionId}}",
+								"approve"
+							]
+						},
+						"description": "§22.7 — the reviewer. 200 «تمت الموافقة على التمديد.»; due_date moves, original_due_date stays.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"note\": \"موافق\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reject an extension",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/extensions/{{extensionId}}/reject",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"extensions",
+								"{{extensionId}}",
+								"reject"
+							]
+						},
+						"description": "§22.7 — the reviewer. 200 «تم رفض التمديد.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"note\": \"الموعد ثابت\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "List comments",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/comments?page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"comments"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§22.8 — anyone who sees the task, oldest first."
+					},
+					"response": []
+				},
+				{
+					"name": "Add a comment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/comments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"comments"
+							]
+						},
+						"description": "§22.8 — the assigner, the assignee, the collaborators, the current reviewer. 201 «تمت إضافة التعليق.».",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "body",
+									"value": "أرفقت المسودة الأولى.",
+									"type": "text"
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Download a task file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/{{taskId}}/attachments/{{attachmentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"{{taskId}}",
+								"attachments",
+								"{{attachmentId}}"
+							]
+						},
+						"description": "§22.8 — a file of the task, a submission or a comment; 404 for another task's file."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Tasks - recurring",
+			"description": "API_DOCUMENTATION.md §22.11 (2026-12-16). A weekly or monthly task set up once; each occurrence is an ordinary task made ahead of its due date by the 08:00 run. Set `seriesId`, `attachmentId` and `employeeId` to ids.",
+			"item": [
+				{
+					"name": "List recurring tasks",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series?view=assigned_by_me&state=&assignee_id=&page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "assigned_by_me"
+								},
+								{
+									"key": "state",
+									"value": ""
+								},
+								{
+									"key": "assignee_id",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§22.11 — the series the caller sees, newest first. view: assigned_by_me · unit; state: active · stopped · ended. The assignee does not see the series, only its occurrences."
+					},
+					"response": []
+				},
+				{
+					"name": "Create a recurring task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series"
+							]
+						},
+						"description": "§22.11 — a unit's manager, for someone they may assign. frequency 1 weekly (weekday 0 الأحد … 6 السبت) or 2 monthly (day_of_month 1–31, the last day in a shorter month). starts_on today or later. Files are stored once on the series and shown on every occurrence. An occurrence already inside the lead window (6 days weekly, 7 monthly) is made at once. 201 «تم إنشاء المهمة المتكررة.»; 403 «لا يمكنك إسناد مهمة إلى هذا الموظف.»; 422 «التكرار أسبوعي أو شهري فقط.».",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "تقرير أسبوعي",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "",
+									"type": "text"
+								},
+								{
+									"key": "priority",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "assignee_id",
+									"value": "{{employeeId}}",
+									"type": "text"
+								},
+								{
+									"key": "frequency",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "weekday",
+									"value": "4",
+									"type": "text"
+								},
+								{
+									"key": "day_of_month",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "starts_on",
+									"value": "2027-03-15",
+									"type": "text"
+								},
+								{
+									"key": "ends_on",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "requires_attachment",
+									"value": "0",
+									"type": "text"
+								},
+								{
+									"key": "collaborator_ids[]",
+									"value": "",
+									"type": "text",
+									"disabled": true
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Open a recurring task",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}"
+							]
+						},
+						"description": "§22.11 — its assigner, a manager above its unit, المدير العام. next_due, state, stop_reason, occurrences_count, attachments, abilities {can_edit, can_stop}. 403 «لا يمكنك الاطلاع على هذا التكرار.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a recurring task",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}"
+							]
+						},
+						"description": "§22.11 — the assigner, while not stopped. Changes only the occurrences not made yet. assignee_id and starts_on are refused: «لا يتغير المنفّذ؛ أوقف التكرار وأنشئ غيره.» · «لا يتغير تاريخ البدء.». A stopped series: 422 «هذا التكرار متوقف.». «تم تعديل المهمة المتكررة.»",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"تقرير أسبوعي محدّث\",\n  \"frequency\": 1,\n  \"weekday\": 1,\n  \"ends_on\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Stop a recurring task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}/stop",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}",
+								"stop"
+							]
+						},
+						"description": "§22.11 — the assigner or المدير العام; no reason. Its occurrences stay. «تم إيقاف المهمة المتكررة.»; again: 422 «هذا التكرار متوقف.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Add recurring task files",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}/attachments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}",
+								"attachments"
+							]
+						},
+						"description": "§22.11 — the assigner; at most 10 in all. «تم تحديث مرفقات المهمة المتكررة.»",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": ""
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Remove a recurring task file",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}/attachments/{{attachmentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}",
+								"attachments",
+								"{{attachmentId}}"
+							]
+						},
+						"description": "§22.11 — the assigner. The file leaves every occurrence. Not this series' file: 404."
+					},
+					"response": []
+				},
+				{
+					"name": "Download a recurring task file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks/series/{{seriesId}}/attachments/{{attachmentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks",
+								"series",
+								"{{seriesId}}",
+								"attachments",
+								"{{attachmentId}}"
+							]
+						},
+						"description": "§22.11 — anyone who sees the series. From an occurrence, the same file downloads at /api/tasks/{task}/attachments/{id}."
+					},
+					"response": []
+				},
+				{
+					"name": "A series' occurrences",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/tasks?series_id={{seriesId}}&page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"tasks"
+							],
+							"query": [
+								{
+									"key": "series_id",
+									"value": "{{seriesId}}"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§22.2 — the occurrences of one series, among the tasks the caller sees."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "HR - Warning types",
+			"description": "API_DOCUMENTATION.md §8.4 (2026-12-16). HR's list of warning types, each tied to one evaluation criterion. Writes need `hr.warning_types.manage`; anyone signed in reads the list. Set `warningTypeId` and `warningId` to ids.",
+			"item": [
+				{
+					"name": "List warning types",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/warning-types?active=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"warning-types"
+							],
+							"query": [
+								{
+									"key": "active",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§8.4 — a bare list. active=1 for the form: the types that may still be chosen."
+					},
+					"response": []
+				},
+				{
+					"name": "Create a warning type",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/warning-types",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"warning-types"
+							]
+						},
+						"description": "§8.4 — criterion 1 الدوام · 2 السلوك · 3 السلامة. 201 «تم إنشاء نوع الإنذار.»; 422 «يوجد نوع إنذار بهذا الاسم.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"تأخر متكرر\",\n  \"criterion\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a warning type",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/warning-types/{{warningTypeId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"warning-types",
+								"{{warningTypeId}}"
+							]
+						},
+						"description": "§8.4 — any of name, criterion, is_active. Warnings already issued keep the name they were given.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"is_active\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a warning type",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/warning-types/{{warningTypeId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"warning-types",
+								"{{warningTypeId}}"
+							]
+						},
+						"description": "§8.4 — a used type is retired instead: «نوع الإنذار مستخدم، فتم إيقافه بدلاً من حذفه.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Classify a warning",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/warnings/{{warningId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"warnings",
+								"{{warningId}}"
+							]
+						},
+						"description": "§8.4 — needs `hr.warnings.update`. A warning typed by hand keeps its text; one that already had a type takes the new type's name.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"warning_type_id\": {{warningTypeId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - cycles",
+			"description": "API_DOCUMENTATION.md §23.1–§23.3 (2026-12-16). A quarter's evaluation: open it, settle, start entry, extend. All need `performance.cycles.manage`. Set `cycleId` and `departmentId` to ids.",
+			"item": [
+				{
+					"name": "List cycles",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles?page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.1 — newest quarter first, without progress or extensions."
+					},
+					"response": []
+				},
+				{
+					"name": "Open a cycle",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles"
+							]
+						},
+						"description": "§23.1 — one a quarter. department_ids empty or absent = the whole company; a chosen unit brings every unit under it. 201 «تم فتح الدورة.»; 422 «توجد دورة لهذا الربع.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"year\": 2026,\n  \"quarter\": 3,\n  \"department_ids\": [\n    {{departmentId}}\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Show a cycle",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}"
+							]
+						},
+						"description": "§23.1 — with progress (counts only, null until entry starts) and extensions."
+					},
+					"response": []
+				},
+				{
+					"name": "Change a cycle's units",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}"
+							]
+						},
+						"description": "§23.1 — before entry starts only. [] = the whole company.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"department_ids\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a cycle",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}"
+							]
+						},
+						"description": "§23.1 — before entry starts only; the quarter may then be opened again."
+					},
+					"response": []
+				},
+				{
+					"name": "What to settle first",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}/readiness",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}",
+								"readiness"
+							]
+						},
+						"description": "§23.2 — a warning, never a gate: missing check-outs, unclassified warnings, people without a manager or filed under مجلس الإدارة, departures without a date, and vacant posts."
+					},
+					"response": []
+				},
+				{
+					"name": "Start entry",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}/start",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}",
+								"start"
+							]
+						},
+						"description": "§23.3 — cannot be undone. Creates one evaluation per person and fixes their unit, evaluator, template version and days. Reads a quarter of attendance for everyone, so it takes several seconds. 422 «لا يبدأ التقييم قبل انتهاء الربع.» · «بدأ إدخال هذه الدورة من قبل.» · «لا موظفين في هذه الدورة.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Extend the entry deadline",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}/extensions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}",
+								"extensions"
+							]
+						},
+						"description": "§23.3 — department_id is one of progress.divisions[].id, null = all. due_on later than the present deadline, 60 days from today at most. «تم تمديد المهلة.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"department_id\": null,\n  \"due_on\": \"2027-01-10\",\n  \"reason\": \"إجازة مدير القسم\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - entry",
+			"description": "API_DOCUMENTATION.md §23.6–§23.8 (2026-12-17). Entering the two parts of an evaluation once its cycle's entry has started. The manager's part goes by position; HR's needs `performance.evaluations.score`. Set `evaluationId` from a list's row.",
+			"item": [
+				{
+					"name": "My people to evaluate",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations?view=to_enter&state=open&cycle_id=&division_id=&search=&page=1&per_page=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "to_enter"
+								},
+								{
+									"key": "state",
+									"value": "open"
+								},
+								{
+									"key": "cycle_id",
+									"value": ""
+								},
+								{
+									"key": "division_id",
+									"value": ""
+								},
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "25"
+								}
+							]
+						},
+						"description": "§23.8 — the manager's parts the caller may enter, those passed up to them after the deadline included. state: open · submitted."
+					},
+					"response": []
+				},
+				{
+					"name": "HR's grid",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations?view=hr_entry&state=open&cycle_id=&division_id=&search=&page=1&per_page=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "hr_entry"
+								},
+								{
+									"key": "state",
+									"value": "open"
+								},
+								{
+									"key": "cycle_id",
+									"value": ""
+								},
+								{
+									"key": "division_id",
+									"value": ""
+								},
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "25"
+								}
+							]
+						},
+						"description": "§23.8 — HR's parts, each row with its three criteria and the proposed attendance score. 50 a page at most."
+					},
+					"response": []
+				},
+				{
+					"name": "HR's grid filters",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/filters?view=hr_entry",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"filters"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "hr_entry"
+								},
+								{
+									"key": "cycle_id",
+									"value": "{{cycleId}}",
+									"disabled": true
+								}
+							]
+						},
+						"description": "The cycles and إدارات the caller has HR parts in (open or submitted), for the grid's filters. `cycle_id` narrows the divisions. Empty for someone with nothing; never 403. §23.8."
+					},
+					"response": []
+				},
+				{
+					"name": "Manager's list filters",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/filters?view=to_enter",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"filters"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "to_enter"
+								},
+								{
+									"key": "cycle_id",
+									"value": "{{cycleId}}",
+									"disabled": true
+								}
+							]
+						},
+						"description": "The cycles and إدارات the caller has manager's parts in (to enter or submitted), for «عليّ إدخالها». `cycle_id` narrows the divisions. Empty for someone with nothing; never 403. §23.8."
+					},
+					"response": []
+				},
+				{
+					"name": "Open the manager's part",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/manager",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"manager"
+							]
+						},
+						"description": "§23.7 — criteria with their proposals, figures and evidence, the training need and the quarter's notes. 403 «لا يمكنك فتح هذا التقييم.»."
+					},
+					"response": []
+				},
+				{
+					"name": "Save the manager's draft",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/manager",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"manager"
+							]
+						},
+						"description": "§23.7 — any of the part's criteria by number; one not sent stays. «تم حفظ المسودة.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"scores\": {\n    \"2\": {\n      \"score\": 3\n    },\n    \"3\": {\n      \"score\": 4\n    },\n    \"4\": {\n      \"score\": 5,\n      \"reason\": \"أنجز المخططات دون إعادة\"\n    },\n    \"5\": {\n      \"score\": 3\n    },\n    \"7\": {\n      \"score\": 4\n    },\n    \"8\": {\n      \"not_available\": true,\n      \"reason\": \"عمل مكتبي\"\n    }\n  },\n  \"training_need\": \"دورة في الحصر\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Submit the manager's part",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/manager/submit",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"manager",
+								"submit"
+							]
+						},
+						"description": "§23.7 — no body: the saved draft, checked against the figures as they are now. 422 names every fault under scores.{criterion}. Cannot be undone yet."
+					},
+					"response": []
+				},
+				{
+					"name": "Open HR's part",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/hr",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"hr"
+							]
+						},
+						"description": "§23.7 — attendance, half of conduct, and the HR evaluation."
+					},
+					"response": []
+				},
+				{
+					"name": "Save HR's draft",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/hr",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"hr"
+							]
+						},
+						"description": "§23.7 — criteria 1, 2 and 6. A score other than the proposed one needs a reason to be submitted.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"scores\": {\n    \"1\": {\n      \"score\": 4\n    },\n    \"2\": {\n      \"score\": 4\n    },\n    \"6\": {\n      \"score\": 3\n    }\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Submit HR's part",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/parts/hr/submit",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"parts",
+								"hr",
+								"submit"
+							]
+						},
+						"description": "§23.7 — no body: the saved draft."
+					},
+					"response": []
+				},
+				{
+					"name": "Submit HR's page",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/submit-hr",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"submit-hr"
+							]
+						},
+						"description": "§23.7 — up to 50, each on its own: 200 with `submitted` and `refused`.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"evaluation_ids\": [\n    {{evaluationId}}\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - route",
+			"description": "API_DOCUMENTATION.md §23.11–§23.13, §23.16 (2026-12-17). Review, verification and المدير العام's approval follow position, no permission: sign in as whoever holds the step. Set `evaluationId` from `Waiting on me`, and `cycleId`, `divisionId` and `batchStamp` from the batches.",
+			"item": [
+				{
+					"name": "Waiting on me",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations?view=awaiting_me&cycle_id=&division_id=&search=&page=1&per_page=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "awaiting_me"
+								},
+								{
+									"key": "cycle_id",
+									"value": ""
+								},
+								{
+									"key": "division_id",
+									"value": ""
+								},
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "25"
+								}
+							]
+						},
+						"description": "§23.11 — `step` says what to do: review, late_review, verification, review_request or review_confirm."
+					},
+					"response": []
+				},
+				{
+					"name": "Waiting on me filters",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/filters?view=awaiting_me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"filters"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "awaiting_me"
+								},
+								{
+									"key": "cycle_id",
+									"value": "{{cycleId}}",
+									"disabled": true
+								}
+							]
+						},
+						"description": "The cycles and إدارات of what waits on the caller. `cycle_id` narrows the divisions. §23.8."
+					},
+					"response": []
+				},
+				{
+					"name": "Evaluations I may open",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations?view=unit&status=&cycle_id=&division_id=&search=&page=1&per_page=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "unit"
+								},
+								{
+									"key": "status",
+									"value": ""
+								},
+								{
+									"key": "cycle_id",
+									"value": ""
+								},
+								{
+									"key": "division_id",
+									"value": ""
+								},
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "25"
+								}
+							]
+						},
+						"description": "§23.12 — also by `status`."
+					},
+					"response": []
+				},
+				{
+					"name": "Evaluations I may open filters",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/filters?view=unit",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"filters"
+							],
+							"query": [
+								{
+									"key": "view",
+									"value": "unit"
+								},
+								{
+									"key": "cycle_id",
+									"value": "{{cycleId}}",
+									"disabled": true
+								}
+							]
+						},
+						"description": "The cycles and إدارات of the evaluations the caller may open. `cycle_id` narrows the divisions. §23.8."
+					},
+					"response": []
+				},
+				{
+					"name": "Open an evaluation",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}"
+							]
+						},
+						"description": "§23.12 — cut to the caller; `can` is the guide to the buttons. 403 to the employee themself, whatever they hold."
+					},
+					"response": []
+				},
+				{
+					"name": "Pass a step",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/pass",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"pass"
+							]
+						},
+						"description": "§23.11 — review or verification. Only HR's manager moving on another's overdue review sends `{\"reason\": \"…\"}`; with one, a step that is already made is refused.",
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Return it for correction",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/return",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"return"
+							]
+						},
+						"description": "§23.11 — `parts`: manager, hr or both. A part not named stays submitted.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"parts\": [\n    \"manager\"\n  ],\n  \"reason\": \"راجع درجة جودة العمل\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reopen a settled one",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/reopen",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"reopen"
+							]
+						},
+						"description": "§23.16 — HR's manager; المدير العام for that manager's own. The last version stands until the new one is approved.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"صُحّحت بيانات الربع\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "List the batches",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/batches?cycle_id=",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"batches"
+							],
+							"query": [
+								{
+									"key": "cycle_id",
+									"value": ""
+								}
+							]
+						},
+						"description": "§23.13 — المدير العام only; the ready first."
+					},
+					"response": []
+				},
+				{
+					"name": "Show a batch",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}/batches/{{divisionId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}",
+								"batches",
+								"{{divisionId}}"
+							]
+						},
+						"description": "§23.13 — with its results, the bands beside last quarter's, and the `stamp` its approval must carry."
+					},
+					"response": []
+				},
+				{
+					"name": "Approve a batch",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/cycles/{{cycleId}}/batches/{{divisionId}}/approve",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"cycles",
+								"{{cycleId}}",
+								"batches",
+								"{{divisionId}}",
+								"approve"
+							]
+						},
+						"description": "§23.13 — all or none. 422 if it changed since it was shown.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"stamp\": \"{{batchStamp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - review requests and plans",
+			"description": "API_DOCUMENTATION.md §23.14, §23.15 (2026-12-17). A review request is decided by the manager above whoever submitted the manager's part, then confirmed by HR's manager. A result under 50 opens an improvement plan. Set `evaluationId` and `planId`.",
+			"item": [
+				{
+					"name": "Uphold the result",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/review-request/decide",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"review-request",
+								"decide"
+							]
+						},
+						"description": "§23.15.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"change\": false,\n  \"reason\": \"الدرجات مطابقة للأدلة\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Change scores",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/review-request/decide",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"review-request",
+								"decide"
+							]
+						},
+						"description": "§23.15 — of either part, by criterion, each with a reason. 422 if the result would fall.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"change\": true,\n  \"reason\": \"الدليل مقنع\",\n  \"scores\": {\n    \"manager\": {\n      \"4\": {\n        \"score\": 5,\n        \"reason\": \"محضر التسليم\"\n      }\n    }\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Confirm the decision",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/review-request/confirm",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"review-request",
+								"confirm"
+							]
+						},
+						"description": "§23.15 — HR's manager; final, and a change is published now."
+					},
+					"response": []
+				},
+				{
+					"name": "Send it back",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/evaluations/{{evaluationId}}/review-request/send-back",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"evaluations",
+								"{{evaluationId}}",
+								"review-request",
+								"send-back"
+							]
+						},
+						"description": "§23.15 — to be decided again.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"note\": \"أرفق المحضر\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "List improvement plans",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/plans?state=empty&search=&page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"plans"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "empty"
+								},
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.14 — `state`: open, empty or ended."
+					},
+					"response": []
+				},
+				{
+					"name": "Show a plan",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/plans/{{planId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"plans",
+								"{{planId}}"
+							]
+						},
+						"description": "§23.14 — with its tasks and their results so far."
+					},
+					"response": []
+				},
+				{
+					"name": "Give a plan a task",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/plans/{{planId}}/tasks",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"plans",
+								"{{planId}}",
+								"tasks"
+							]
+						},
+						"description": "§23.14 — a task's own body (§22.3) without `assignee_id`, due before the plan ends.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"أرشفة العقود\",\n  \"description\": \"عقود الربع الماضي\",\n  \"due_date\": \"2027-05-20\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - my evaluations",
+			"description": "API_DOCUMENTATION.md §23.15 (2026-12-17). The employee's own: the approved result and its band, and nothing of how it was reached. Set `evaluationId` from the list.",
+			"item": [
+				{
+					"name": "My evaluations",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/evaluations",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"evaluations"
+							]
+						},
+						"description": "§23.15 — a bare list, newest quarter first."
+					},
+					"response": []
+				},
+				{
+					"name": "One of mine",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/evaluations/{{evaluationId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"evaluations",
+								"{{evaluationId}}"
+							]
+						},
+						"description": "§23.15 — 404 for another's, or one not out yet."
+					},
+					"response": []
+				},
+				{
+					"name": "I have seen it",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/evaluations/{{evaluationId}}/acknowledge",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"evaluations",
+								"{{evaluationId}}",
+								"acknowledge"
+							]
+						},
+						"description": "§23.15 — «اطّلعت»: a date, and nothing waived."
+					},
+					"response": []
+				},
+				{
+					"name": "Ask for a review",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/evaluations/{{evaluationId}}/review-request",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"evaluations",
+								"{{evaluationId}}",
+								"review-request"
+							]
+						},
+						"description": "§23.15 — once an evaluation, within the rules' days of its publication.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"لم يُحسب عملي في مشروع الأرشفة\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - notes",
+			"description": "API_DOCUMENTATION.md §23.9 (2026-12-17). A manager's dated notes about an employee: evidence for the manager's part, never shown to the employee, never edited or deleted. Set `employeeId`, and `noteId` and `attachmentId` from a note.",
+			"item": [
+				{
+					"name": "List an employee's notes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/notes?employee_id={{employeeId}}&year=2026&quarter=4&page=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"notes"
+							],
+							"query": [
+								{
+									"key": "employee_id",
+									"value": "{{employeeId}}"
+								},
+								{
+									"key": "year",
+									"value": "2026"
+								},
+								{
+									"key": "quarter",
+									"value": "4"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.9 — newest first. year and quarter together, or neither."
+					},
+					"response": []
+				},
+				{
+					"name": "Write a note",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/notes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"notes"
+							]
+						},
+						"description": "§23.9 — about this quarter or the one before, by a manager over a unit they were in. 201 «تم حفظ الملاحظة.».",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "employee_id",
+									"value": "{{employeeId}}",
+									"type": "text"
+								},
+								{
+									"key": "body",
+									"value": "أنجز تقرير الموقع قبل موعده.",
+									"type": "text"
+								},
+								{
+									"key": "noted_on",
+									"value": "2026-12-17",
+									"type": "text"
+								},
+								{
+									"key": "attachments[]",
+									"type": "file",
+									"src": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Whom I may note",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/notes/people?search=",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"notes",
+								"people"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "",
+									"disabled": true
+								}
+							]
+						},
+						"description": "The people under the caller today, with or without an account, for the notes' person picker. §23.9."
+					},
+					"response": []
+				},
+				{
+					"name": "Download a note's file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/notes/{{noteId}}/attachments/{{attachmentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"notes",
+								"{{noteId}}",
+								"attachments",
+								"{{attachmentId}}"
+							]
+						},
+						"description": "§23.9 — 404 for another note's file."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - templates and rules",
+			"description": "API_DOCUMENTATION.md §23.4–§23.5 (2026-12-16). The weights by job title and the company's rules, each by quarter. All need `performance.templates.manage`. Set `evaluationTemplateId`, `evaluationTemplateVersionId` and `ruleVersionId` to ids.",
+			"item": [
+				{
+					"name": "List templates",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates"
+							]
+						},
+						"description": "§23.4 — a bare list, the default first, each with its versions."
+					},
+					"response": []
+				},
+				{
+					"name": "Create a template",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates"
+							]
+						},
+						"description": "§23.4 — weights by criterion number: all eight, whole numbers summing to 100; 0 leaves one out. Its first version holds from 2000-01-01. 201 «تم إنشاء القالب.»; 422 «مجموع الأوزان يجب أن يساوي 100.» · «هذا المسمى في قالب آخر.».",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"قالب الحراس\",\n  \"job_title_ids\": [],\n  \"weights\": {\n    \"1\": 15,\n    \"2\": 10,\n    \"3\": 30,\n    \"4\": 15,\n    \"5\": 10,\n    \"6\": 5,\n    \"7\": 5,\n    \"8\": 10\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a template",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates/{{evaluationTemplateId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates",
+								"{{evaluationTemplateId}}"
+							]
+						},
+						"description": "§23.4 — its name and job titles. The default takes no job titles.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"قالب الحراسة\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a template",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates/{{evaluationTemplateId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates",
+								"{{evaluationTemplateId}}"
+							]
+						},
+						"description": "§23.4 — never the default, nor one an evaluation used."
+					},
+					"response": []
+				},
+				{
+					"name": "Add a template version",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates/{{evaluationTemplateId}}/versions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates",
+								"{{evaluationTemplateId}}",
+								"versions"
+							]
+						},
+						"description": "§23.4 — in force from that quarter. 422 «بدأ إدخال دورة تعتمد هذه القيم، فلا تُعدَّل. أضف نسخة تسري من ربع لاحق.» once a cycle it may apply to has started entry.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"year\": 2027,\n  \"quarter\": 2,\n  \"weights\": {\n    \"1\": 15,\n    \"2\": 10,\n    \"3\": 30,\n    \"4\": 15,\n    \"5\": 10,\n    \"6\": 5,\n    \"7\": 5,\n    \"8\": 10\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a template version",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates/{{evaluationTemplateId}}/versions/{{evaluationTemplateVersionId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates",
+								"{{evaluationTemplateId}}",
+								"versions",
+								"{{evaluationTemplateVersionId}}"
+							]
+						},
+						"description": "§23.4 — 422 «بدأ إدخال دورة تعتمد هذه القيم، فلا تُعدَّل. أضف نسخة تسري من ربع لاحق.» once a cycle it may apply to has started entry.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"weights\": {\n    \"1\": 15,\n    \"2\": 10,\n    \"3\": 30,\n    \"4\": 15,\n    \"5\": 10,\n    \"6\": 5,\n    \"7\": 5,\n    \"8\": 10\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a template version",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/templates/{{evaluationTemplateId}}/versions/{{evaluationTemplateVersionId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"templates",
+								"{{evaluationTemplateId}}",
+								"versions",
+								"{{evaluationTemplateVersionId}}"
+							]
+						},
+						"description": "§23.4 — never the first."
+					},
+					"response": []
+				},
+				{
+					"name": "List rule versions",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/rules",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"rules"
+							]
+						},
+						"description": "§23.5 — newest first; `current` is in force today."
+					},
+					"response": []
+				},
+				{
+					"name": "Add a rule version",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/rules",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"rules"
+							]
+						},
+						"description": "§23.5 — the whole rules object, in force from that quarter. 422 «بدأ إدخال دورة تعتمد هذه القيم، فلا تُعدَّل. أضف نسخة تسري من ربع لاحق.» once a cycle it may apply to has started entry.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"year\": 2027,\n  \"quarter\": 2,\n  \"rules\": {\n    \"absences\": {\n      \"5\": 0,\n      \"4\": 1,\n      \"3\": 2,\n      \"2\": 4\n    },\n    \"lateness\": {\n      \"5\": 2,\n      \"4\": 5,\n      \"3\": 9,\n      \"2\": 15\n    },\n    \"tasks\": {\n      \"5\": 95,\n      \"4\": 85,\n      \"3\": 70,\n      \"2\": 50\n    },\n    \"min_day_share\": 60,\n    \"min_weight_share\": 60,\n    \"entry_days\": 10,\n    \"review_days\": 5,\n    \"review_request_days\": 7\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Edit a rule version",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/rules/{{ruleVersionId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"rules",
+								"{{ruleVersionId}}"
+							]
+						},
+						"description": "§23.5 — always the whole rules object. 422 «بدأ إدخال دورة تعتمد هذه القيم، فلا تُعدَّل. أضف نسخة تسري من ربع لاحق.» once a cycle it may apply to has started entry.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rules\": {\n    \"absences\": {\n      \"5\": 0,\n      \"4\": 1,\n      \"3\": 2,\n      \"2\": 4\n    },\n    \"lateness\": {\n      \"5\": 2,\n      \"4\": 5,\n      \"3\": 9,\n      \"2\": 15\n    },\n    \"tasks\": {\n      \"5\": 95,\n      \"4\": 85,\n      \"3\": 70,\n      \"2\": 50\n    },\n    \"min_day_share\": 60,\n    \"min_weight_share\": 60,\n    \"entry_days\": 10,\n    \"review_days\": 5,\n    \"review_request_days\": 7\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a rule version",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/rules/{{ruleVersionId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"rules",
+								"{{ruleVersionId}}"
+							]
+						},
+						"description": "§23.5 — never the first."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Performance - reports",
+			"description": "API_DOCUMENTATION.md §23.18, §23.19 (2026-12-18). By position — managers for those they are over — widened by `performance.reports.view`; never the reader's own. Results from approved versions only.",
+			"item": [
+				{
+					"name": "Report choices",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/filters",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"filters"
+							]
+						},
+						"description": "§23.18 — what the reports may be narrowed to: the quarters, units and people the caller reaches. Empty lists for a manager who reaches nobody yet."
+					},
+					"response": []
+				},
+				{
+					"name": "Individual report",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/individual?year=2027&employee_id={{employeeId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"individual"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "employee_id",
+									"value": "{{employeeId}}"
+								}
+							]
+						},
+						"description": "§23.18 — one employee's quarters criterion by criterion, with attendance and tasks; with no `quarter`, the annual result. Never oneself: 403."
+					},
+					"response": []
+				},
+				{
+					"name": "Between periods",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/periods?from_year=2026&to_year=2027&department_id={{departmentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"periods"
+							],
+							"query": [
+								{
+									"key": "from_year",
+									"value": "2026"
+								},
+								{
+									"key": "to_year",
+									"value": "2027"
+								},
+								{
+									"key": "department_id",
+									"value": "{{departmentId}}"
+								}
+							]
+						},
+						"description": "§23.18 — each quarter's average and each year's average of the annual results; one of `employee_id`, `department_id`; at most five years."
+					},
+					"response": []
+				},
+				{
+					"name": "Unit indicators",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/units?year=2027&quarter=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"units"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "quarter",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.18 — each unit, its own people and its subtree: average, bands, criteria."
+					},
+					"response": []
+				},
+				{
+					"name": "Company",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/company?year=2027&quarter=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"company"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "quarter",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.18 — totals, the not-issued reasons, each إدارة at closing."
+					},
+					"response": []
+				},
+				{
+					"name": "Top performers",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/top?year=2027",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"top"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								}
+							]
+						},
+						"description": "§23.18 — band ممتاز, best first; for a year by the annual result."
+					},
+					"response": []
+				},
+				{
+					"name": "Attendance",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/attendance?year=2027&quarter=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"attendance"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "quarter",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.18 — the attendance each result was read from: per person, per unit, in total."
+					},
+					"response": []
+				},
+				{
+					"name": "Tasks planned and done",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/tasks?year=2027&quarter=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"tasks"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "quarter",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.18 — the tasks each result was read from, with on_time_rate."
+					},
+					"response": []
+				},
+				{
+					"name": "Training needs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/reports/training?year=2027&quarter=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"reports",
+								"training"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2027"
+								},
+								{
+									"key": "quarter",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§23.18 — the training needs entered, by unit."
+					},
+					"response": []
+				},
+				{
+					"name": "Board choices",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/monthly/filters",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"monthly",
+								"filters"
+							]
+						},
+						"description": "§23.19 — the units the caller reaches someone in today."
+					},
+					"response": []
+				},
+				{
+					"name": "Monthly board",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/performance/monthly?month=2027-03",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"performance",
+								"monthly"
+							],
+							"query": [
+								{
+									"key": "month",
+									"value": "2027-03"
+								}
+							]
+						},
+						"description": "§23.19 — attendance and task counts per employee for a month, live; no score. A month not begun: 422."
 					},
 					"response": []
 				}

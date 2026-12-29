@@ -212,6 +212,15 @@ question in six months and getting no answer from this file.
 
 ### 5.1 ⚠️ تقييم الأداء — an evaluation module, and Stage 4 depends on it
 
+> ⚙️ **Superseded in part, 2026-12-12 (owner): the evaluation is not linked to
+> pay.** It is performance measurement and statistics only; it does not set
+> `distinction_grade`, and Stage 4 does not depend on it. The module is still
+> built — the release waits for it — as studied in
+> [`DECISION_ROUND_PERFORMANCE.md`](DECISION_ROUND_PERFORMANCE.md). Who sets
+> `distinction_grade` is HR's question for payroll
+> ([`START_HERE.md`](START_HERE.md) §11 question 3). The text below is the
+> reasoning as it stood before.
+
 **No stage in the merge plan builds performance evaluation.** The legacy system
 has no evaluation model either — it exists in neither system.
 

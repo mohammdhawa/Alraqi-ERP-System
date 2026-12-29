@@ -267,7 +267,7 @@ class MyAttendanceDaysTest extends TestCase
         $this->assertSame(['id', 'full_name', 'employee_number'], array_keys($data['employee']));
         $this->assertSame(['id' => $this->units['a']->id, 'name' => 'إدارة أ'], $data['department']);
         $this->assertSame([
-            'date', 'weekday', 'working_day', 'shift', 'status', 'status_label', 'check_in_id', 'check_in_shift_date', 'check_in_time', 'check_out_time',
+            'date', 'weekday', 'working_day', 'shift', 'status', 'status_label', 'holiday', 'check_in_id', 'check_in_shift_date', 'check_in_time', 'check_out_time',
             'work_hours', 'work_hours_formatted', 'late_minutes', 'early_departure_minutes', 'overtime_minutes', 'short_minutes', 'minutes_within_shift',
             'minutes_outside_shift', 'outside_schedule', 'leave_type', 'rejection', 'correction', 'excuse',
         ], array_keys($data['days'][0]));

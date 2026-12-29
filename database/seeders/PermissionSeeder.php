@@ -53,6 +53,8 @@ class PermissionSeeder extends Seeder
             'hr.job_titles.view', 'hr.job_titles.create', 'hr.job_titles.update', 'hr.job_titles.delete',
             'hr.assignments.view', 'hr.assignments.create',
             'hr.warnings.view', 'hr.warnings.create', 'hr.warnings.update', 'hr.warnings.delete',
+            // The list warnings take their type from (evaluation design §11.7).
+            'hr.warning_types.manage',
         ],
         // Auth module.
         //
@@ -127,6 +129,8 @@ class PermissionSeeder extends Seeder
         'scheduling' => [
             'scheduling.view',
             'scheduling.manage',
+            // The official holiday calendar (tasks design §10): HR, company-wide.
+            'holidays.manage',
         ],
         // Documents (docs/superpowers/specs/2026-11-22-documents-design.md §5).
         // Company-wide: neither is on PermissionReach's allow-list, and no
@@ -138,6 +142,24 @@ class PermissionSeeder extends Seeder
         'documents' => [
             'documents.view',
             'documents.templates.manage',
+        ],
+        // Tasks (docs/superpowers/specs/2026-12-13-tasks-design.md §9.4, T16.3).
+        // Counts and ratios only, never a task's contents. Row-scoped through
+        // the employee's current unit (PermissionReach); seeded into no role —
+        // the deploy gives it to HR's role, company-wide. Assigning, reviewing
+        // and seeing tasks need none: they follow the org tree (§4).
+        'tasks' => [
+            'tasks.statistics.view',
+        ],
+        // The evaluation (docs/superpowers/specs/2026-12-16-performance-
+        // evaluation-design.md §10). Seeded into no role. Company-wide only,
+        // but for entering HR's part, reading and reports, scoped by the evaluation's
+        // unit (reports: the monthly board by the employee's unit today).
+        // Evaluating, reviewing, verifying and approving need none: they
+        // follow position.
+        'performance' => [
+            'performance.cycles.manage', 'performance.templates.manage', 'performance.evaluations.score',
+            'performance.evaluations.view', 'performance.reports.view',
         ],
     ];
 
@@ -169,6 +191,7 @@ class PermissionSeeder extends Seeder
         'hr.warnings.create'        => 'إصدار إنذار',
         'hr.warnings.update'        => 'تعديل إنذار',
         'hr.warnings.delete'        => 'حذف إنذار',
+        'hr.warning_types.manage'   => 'إدارة أنواع الإنذارات',
         'auth.users.view'           => 'عرض المستخدمين',
         'auth.users.create'         => 'إنشاء مستخدم',
         'auth.users.update'         => 'تعديل مستخدم',
@@ -196,8 +219,15 @@ class PermissionSeeder extends Seeder
         'leave.requests.returnToWork' => 'تسجيل العودة إلى العمل',
         'scheduling.view'            => 'عرض الورديات والجداول',
         'scheduling.manage'          => 'إدارة الورديات والجداول',
+        'holidays.manage'            => 'إدارة العطل الرسمية',
         'documents.view'             => 'عرض جميع المستندات',
         'documents.templates.manage' => 'إدارة قوالب المستندات',
+        'tasks.statistics.view'      => 'عرض إحصائيات المهام',
+        'performance.cycles.manage'  => 'إدارة دورات التقييم',
+        'performance.templates.manage' => 'إدارة قوالب التقييم وقواعده',
+        'performance.evaluations.score' => 'إدخال تقييم الموارد البشرية',
+        'performance.evaluations.view' => 'الاطلاع على تقييمات الأداء',
+        'performance.reports.view' => 'الاطلاع على تقارير الأداء',
     ];
 
     public function run(): void

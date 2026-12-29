@@ -39,8 +39,19 @@ interface ExpectedShifts
 
     /**
      * Dates in the inclusive span on which the employee has a shift — the
-     * days a leave charges. THE ONE HOOK FOR A HOLIDAY CALENDAR, as
-     * AttendanceCalendar::isChargeableDay() was before it (spec §7).
+     * days a leave charges. An official holiday is not one for a schedule
+     * that observes holidays: the resolver leaves it out of shiftsFor()
+     * (tasks design §10), so this needs nothing of its own.
      */
     public function workingDaysBetween(Employee $employee, string $from, string $to): int;
+
+    /**
+     * The official holidays that took each person's dates (tasks design §10):
+     * dates on which the schedule in force observes holidays and no one-off
+     * change stands. Each person's id is present, with [] when none.
+     *
+     * @param  array<int, int>  $employeeIds
+     * @return array<int, array<string, string>> employee id → date → the holiday's name
+     */
+    public function holidaysFor(array $employeeIds, string $from, string $to): array;
 }

@@ -159,4 +159,26 @@ class WorkScheduleEndpointsTest extends TestCase
         $this->assertTrue($office->fresh()->is_active);
         $this->assertNotSoftDeleted($office);
     }
+
+    public function test_a_new_schedule_observes_holidays_by_its_kind_unless_told(): void
+    {
+        $this->actingAsUserWithPermissions(['scheduling.manage']);
+        $g = $this->guardId();
+
+        $this->postJson('/api/scheduling/schedules', $this->body([$g, null]))->assertCreated()
+            ->assertJsonPath('data.observes_holidays', false);
+        $this->postJson('/api/scheduling/schedules', $this->body([$g, null], ['code' => 'G3', 'observes_holidays' => true]))->assertCreated()
+            ->assertJsonPath('data.observes_holidays', true);
+    }
+
+    public function test_the_default_schedule_may_stop_observing_holidays(): void
+    {
+        $this->actingAsUserWithPermissions(['scheduling.manage']);
+        $office = WorkSchedule::where('code', 'OFFICE')->sole();
+        $this->assertTrue($office->observes_holidays);
+
+        $this->patchJson("/api/scheduling/schedules/{$office->id}", ['observes_holidays' => false])->assertOk()
+            ->assertJsonPath('data.observes_holidays', false);
+        $this->assertFalse($office->fresh()->observes_holidays);
+    }
 }

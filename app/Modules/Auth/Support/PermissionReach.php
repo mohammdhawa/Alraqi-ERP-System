@@ -84,6 +84,17 @@ final class PermissionReach
         'leave.excuses.delete',
         // Return to work: LeaveRequestPolicy per row.
         'leave.requests.returnToWork',
+        // Task statistics (2026-12-17): the employee query filtered by
+        // RequestRowScopes through the employee's current unit (tasks plan F8).
+        'tasks.statistics.view',
+        // HR's part of an evaluation (2026-12-19): the evaluations query
+        // filtered by EntryPeople through the unit stored on each.
+        'performance.evaluations.score',
+        // Reading evaluations (2026-12-20): `EvaluationReaders`, the same way.
+        'performance.evaluations.view',
+        // Reports and the monthly board (2026-12-21): `ReportReach`, a quarter
+        // by the unit stored on each evaluation, the board by today's unit.
+        'performance.reports.view',
     ];
 
     /**

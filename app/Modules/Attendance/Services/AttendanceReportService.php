@@ -432,6 +432,8 @@ class AttendanceReportService
                 'shift'                   => $day->shift?->toArray(),
                 'status'                  => $day->state->value,
                 'status_label'            => $day->state->label(),
+                // The official holiday that made the day off, or null (tasks design §10).
+                'holiday'                 => $day->holiday,
                 // The duty's check-in — what PATCH /records/{record}/checkout takes.
                 'check_in_id'             => $day->in?->id,
                 // The duty's date: a guard's three days share their first

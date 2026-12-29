@@ -17,6 +17,8 @@ use App\Modules\HR\Services\EmployeeService;
 use App\Modules\Leave\Enums\LeaveStatus;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Services\LeaveBalances;
+use App\Modules\Performance\Services\PerformanceCard;
+use App\Modules\Tasks\Services\TaskQueries;
 use Carbon\Carbon;
 
 /**
@@ -46,6 +48,8 @@ final class MySummary
         private readonly ApprovalInbox $inbox,
         private readonly ExpectedShifts $shifts,
         private readonly MyDuty $duty,
+        private readonly TaskQueries $tasks,
+        private readonly PerformanceCard $performance,
     ) {}
 
     /**
@@ -71,6 +75,10 @@ final class MySummary
                 ->where('employee_id', $employee->getKey())
                 ->where('status', LeaveStatus::Pending)
                 ->count()],
+            // Due today, overdue, and waiting on my review (tasks design §13).
+            'tasks'            => $this->tasks->cardFor($employee),
+            // What the evaluation waits on me for (evaluation design §14).
+            'performance'      => $this->performance->for($user),
             // Stage 4: no payroll exists to read from.
             'salary'           => null,
         ];

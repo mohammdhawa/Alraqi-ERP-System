@@ -195,8 +195,9 @@ class ScheduleResolverTest extends TestCase
         DB::disableQueryLog();
 
         $this->assertCount(20, $all);
-        // 5 before per-shift rules, plus one eager load of the shifts' rules (spec §3.1).
-        $this->assertLessThanOrEqual(6, $queries);
+        // 5 before per-shift rules, plus one eager load of the shifts' rules (spec §3.1),
+        // plus the range's official holidays (tasks design §10).
+        $this->assertLessThanOrEqual(7, $queries);
     }
 
     public function test_expected_shift_serialises_for_the_api(): void

@@ -37,13 +37,23 @@ use App\Modules\HR\Models\EmployeeAssignment;
 use App\Modules\HR\Models\EmployeeDocument;
 use App\Modules\HR\Models\EmployeeWarning;
 use App\Modules\HR\Models\JobTitle;
+use App\Modules\HR\Models\WarningType;
 use App\Modules\Leave\Models\LeaveBalance;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveType;
 use App\Modules\Leave\Services\ApprovedLeaveFromRequests;
 use App\Modules\Leave\Services\BlockingLeaveFromRequests;
+use App\Modules\Performance\Models\ImprovementPlan;
+use App\Modules\Performance\Models\PerformanceCycle;
+use App\Modules\Performance\Models\PerformanceCycleExtension;
+use App\Modules\Performance\Models\PerformanceEvaluation;
+use App\Modules\Performance\Models\PerformanceNote;
+use App\Modules\Performance\Models\PerformanceRuleVersion;
+use App\Modules\Performance\Models\PerformanceTemplate;
+use App\Modules\Performance\Models\PerformanceTemplateVersion;
 use App\Modules\Scheduling\Contracts\BlockingLeave;
 use App\Modules\Scheduling\Models\EmployeeWorkSchedule;
+use App\Modules\Scheduling\Models\OfficialHoliday;
 use App\Modules\Scheduling\Models\Shift;
 use App\Modules\Scheduling\Models\ShiftChange;
 use App\Modules\Scheduling\Models\ShiftRule;
@@ -52,6 +62,10 @@ use App\Modules\Scheduling\Models\WorkSchedule;
 use App\Modules\Scheduling\Models\WorkScheduleDay;
 use App\Modules\Scheduling\Services\ScheduleResolver;
 use App\Modules\Scheduling\Services\ShiftSwapPlan;
+use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Models\TaskComment;
+use App\Modules\Tasks\Models\TaskSeries;
+use App\Modules\Tasks\Models\TaskSubmission;
 use App\Shared\Models\Attachment;
 use App\Shared\Push\FcmPushTransport;
 use App\Shared\Push\LogPushTransport;
@@ -191,6 +205,7 @@ class AppServiceProvider extends ServiceProvider
             'employee_assignment' => EmployeeAssignment::class,
             'employee_document'   => EmployeeDocument::class,
             'employee_warning'    => EmployeeWarning::class,
+            'warning_type'        => WarningType::class,
             'job_title'           => JobTitle::class,
             'department'          => Department::class,
             'user'                => User::class,
@@ -211,6 +226,11 @@ class AppServiceProvider extends ServiceProvider
             'shift_change'           => ShiftChange::class,
             'shift_rule'             => ShiftRule::class,
             'shift_swap'             => ShiftSwap::class,
+            'official_holiday'       => OfficialHoliday::class,
+            'task'                   => Task::class,
+            'task_submission'        => TaskSubmission::class,
+            'task_comment'           => TaskComment::class,
+            'task_series'            => TaskSeries::class,
             'employee_signature'     => EmployeeSignature::class,
             'unit_stamp'             => UnitStamp::class,
             'document_letterhead'    => DocumentLetterhead::class,
@@ -222,6 +242,14 @@ class AppServiceProvider extends ServiceProvider
             'document_counter'       => DocumentCounter::class,
             'document_reference_sequence' => DocumentReferenceSequence::class,
             'announcement'           => Announcement::class,
+            'performance_cycle'      => PerformanceCycle::class,
+            'performance_cycle_extension' => PerformanceCycleExtension::class,
+            'performance_evaluation' => PerformanceEvaluation::class,
+            'performance_template'   => PerformanceTemplate::class,
+            'performance_template_version' => PerformanceTemplateVersion::class,
+            'performance_rule_version'     => PerformanceRuleVersion::class,
+            'performance_note'       => PerformanceNote::class,
+            'performance_improvement_plan' => ImprovementPlan::class,
         ]);
 
         // Super-admin bypass: a super admin passes EVERY Gate/policy check

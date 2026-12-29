@@ -85,6 +85,11 @@ final class AuditTargetStub
         'shift_change'           => 'تعديل وردية',
         'shift_swap'             => 'تبديل مناوبة',
         'shift_rule'             => 'قواعد وردية',
+        'official_holiday'       => 'عطلة رسمية',
+        'task'                   => 'مهمة',
+        'task_submission'        => 'رفع مهمة',
+        'task_comment'           => 'تعليق على مهمة',
+        'task_series'            => 'مهمة متكررة',
         'employee_signature'     => 'توقيع موظف',
         'unit_stamp'             => 'ختم وحدة',
         'document_letterhead'    => 'ترويسة المستندات',
@@ -96,6 +101,15 @@ final class AuditTargetStub
         'document_counter'       => 'عدّاد سجل الصادر',
         'document_reference_sequence' => 'تسلسل مراجع المستندات',
         'announcement'           => 'إعلان',
+        'warning_type'           => 'نوع إنذار',
+        'performance_cycle'      => 'دورة تقييم',
+        'performance_cycle_extension'  => 'تمديد مهلة تقييم',
+        'performance_evaluation'       => 'تقييم أداء',
+        'performance_template'         => 'قالب تقييم',
+        'performance_template_version' => 'نسخة قالب تقييم',
+        'performance_rule_version'     => 'نسخة قواعد التقييم',
+        'performance_note'             => 'ملاحظة أداء',
+        'performance_improvement_plan' => 'خطة تحسين',
     ];
 
     /**

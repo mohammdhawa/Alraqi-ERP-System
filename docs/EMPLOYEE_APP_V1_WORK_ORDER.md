@@ -2999,3 +2999,289 @@ changed.**
 tests and the build; app 1880 tests, analyze at its 5 standing issues. **Not
 checked:** the dashboard in a browser and the app on a phone (scenarios
 DOC-NEW-03 and DOC-NEW-04 in the app's `documents-app.md`).
+
+### 2026-12-14 — the official holiday calendar (tasks piece 1)
+
+The first piece of the tasks module (spec
+`docs/superpowers/specs/2026-12-13-tasks-design.md` §10; performance round P4),
+built ahead of the tasks themselves because a task's due date on a holiday needs
+it. Built on branch `holiday-calendar` in the backend and the dashboard (plan
+`docs/superpowers/plans/2026-12-13-holiday-calendar.md`; **nothing committed**,
+the owner's rule). The app is not changed: it reads its days from the server.
+
+- **Backend.** `official_holidays` and `/api/scheduling/holidays` (anyone
+  signed in reads; `holidays.manage` writes; at most 31 days, no overlap, past
+  dates allowed). `work_schedules.observes_holidays`: weekly schedules on, the
+  guards' cycle off, editable. On a holiday a schedule that observes holidays
+  gives **no shift**, after HR's one-off change (which still wins) — so the
+  grid shows «عطلة» with the holiday's name (`holiday`), never absent; a leave
+  across it charges a day fewer; nobody is reminded; a check-in that day is
+  outside the schedule. Nothing stored is re-derived. The calendar endpoint
+  gains `source: holiday` and `holiday`.
+- **Dashboard.** «العطل الرسمية» under «الورديات والجداول», the switch
+  «تُطبَّق عليه العطل الرسمية» on the schedule form, the holiday's colour and
+  name on التقويم, and «عطلة رسمية: {name}» on an employee's attendance grid.
+- **Deploy.** `php artisan migrate`, then `php artisan db:seed
+  --class=PermissionSeeder`; give `holidays.manage` to HR's role.
+
+**Checked:** backend suite 2080 passed, 1 environment skip, Pint clean (three
+`DocumentPrinterTest` cases failed in two earlier full runs and passed alone and
+in the last run — flaky, untouched here); a fresh-context review of both
+branches (no critical or important finding; the report's work for a month
+without a holiday and the holiday's audit gate fixed after it); the two
+migrations on MySQL (`OFFICE` and `NIGHTS` observe holidays, `GUARD` not);
+dashboard 523 tests and the build; a browser walk on the local API (E2E-036 to
+E2E-038 in the dashboard's scenarios: add, overlap refused, delete; the
+calendar and the grid; the switch both ways). **Not checked:** the app on a
+phone on a holiday date (`ATTENDANCE_END_TO_END_TEST_SCENARIOS.md` with
+`dev:clock`) — the cases are pinned by `HolidayAttendanceTest` and
+`LeaveOnHolidaysTest`.
+
+**Next:** piece 2, the tasks core.
+
+### 2026-12-15 — the tasks core (tasks piece 2)
+
+The tasks themselves (spec `docs/superpowers/specs/2026-12-13-tasks-design.md`
+§4–§7, §11, §13; plan `docs/superpowers/plans/2026-12-15-tasks-core.md`), on
+branch `tasks-core` cut from `holiday-calendar` — §7 needs piece 1's holidays.
+**Nothing committed**, the owner's rule. Backend only: the app's and the
+dashboard's screens are piece 5.
+
+- **Built.** The module `app/Modules/Tasks` and six tables (`tasks`,
+  `task_submissions`, `task_extensions`, `task_collaborators`,
+  `task_comments`, `task_events`). `/api/tasks` (API doc §22, nineteen
+  routes): a unit's manager gives an active employee with an account in their
+  subtree a dated task with files and collaborators; the assignee's first
+  open marks it seen (then it is cancelled, not deleted); the assigner edits
+  until done — the due date only by an extension — cancels with a reason (as
+  may المدير العام) and keeps the collaborators; the assignee starts, submits
+  (with a file when required) and asks for more time; **the reviewer** — the
+  assigner while still above the assignee, else the assignee's current
+  manager — accepts (done on the submission's date) or returns with a reason,
+  and decides extensions; the parties comment with files; every file streams
+  to whoever sees the task. The **effective due date** moves past days off,
+  holidays and approved leave, worked out on every read. Twelve `task.*`
+  notifications; `tasks:daily-reminders` at 08:00 company time (due on the
+  next working day, one overdue digest, review passing to a new reviewer).
+  `/api/me/summary` gains `tasks {due_today, overdue, awaiting_my_review}`.
+  No permission: who may do what follows the org tree.
+- **Decisions the plan took** (D1–D10, API doc §22.10): a due date today or
+  later; active people with accounts only; no accept while an extension is
+  pending; the passed reviewer comments; the 08:00 run tells a new reviewer
+  once; a submitted task is never overdue; "tomorrow" is the next working
+  day; the reviewer's queue is `view=to_review`; comments open until locked;
+  no model audit — `task_events` is the record.
+- **Deploy.** `php artisan migrate` (six tables). No seeder, no permission. The
+  scheduler already runs; the 08:00 command joins it.
+
+**Checked:** backend suite 2149 passed, 1 environment skip (an earlier run
+had the three flaky `DocumentPrinterTest` cases of piece 1 fail; they pass
+alone and in the last run). Pint clean. The six migrations on MySQL;
+`route:list --path=api/tasks` shows the nineteen routes. A fresh-context
+review of the branch found two faults, both fixed with a test that failed
+first: a reviewer the review had passed to (the assignee moved) could not
+open, list or download what they review; and a task the assignee had
+started or submitted without opening it could still be deleted — any act of
+the assignee now marks it seen. 69 task tests (`tests/Feature/Tasks`) pin the roles, every refusal, the effective due
+date, the reminders and the card. **Not checked:** any screen — there is none
+until piece 5.
+
+**Next:** piece 3, recurring tasks.
+
+### 2026-12-16 — recurring tasks (tasks piece 3)
+
+Weekly and monthly tasks (spec `docs/superpowers/specs/2026-12-13-tasks-design.md`
+§5.7, §8; plan `docs/superpowers/plans/2026-12-16-recurring-tasks.md`), on
+branch `recurring-tasks` cut from `tasks-core`. **Nothing committed**, the
+owner's rule. Backend only: the screens are piece 5.
+
+- **Built.** `task_series` and `tasks.series_id` (one occurrence per series
+  and due date). `/api/tasks/series` (API doc §22.11, eight routes): a unit's
+  manager sets up a task weekly on a weekday or monthly on a day (31 → the
+  month's last day) from a start, with an optional end, files stored once and
+  shown on every occurrence; the assigner edits what is not generated yet
+  (never the assignee nor the start) and its files; the assigner or المدير
+  العام stops it. Each occurrence is an ordinary task, made 6 days (weekly) or
+  7 days (monthly) before its due date by `tasks:generate-occurrences` at
+  08:00 company time — before the reminders — and at once when a series is
+  created or edited. Every run checks each series first: the assignee gone or
+  terminated, or the assigner no longer above them, **stops** it and tells the
+  assigner once (`task.series_stopped`); a suspended assignee or an inactive
+  account **skips** that occurrence and the series resumes; a collaborator no
+  longer available is left off that occurrence. Missed days are never made
+  up. An occurrence names its series, lists its files, and `GET
+  /api/tasks?series_id=` lists them.
+- **The owner's answers** (Q8–Q12, spec §15): suspended = skip and resume;
+  files once on the series; the assignee never changes; generation at 08:00;
+  a schedule edit takes effect from the next week (Saturday–Friday) or month,
+  never two occurrences in one — asked after the review found an edit could
+  give two.
+- **Deploy.** `php artisan migrate` (`task_series`, `tasks.series_id`). No
+  seeder, no permission. The 08:00 command joins the scheduler.
+
+**Checked:** backend suite 2180 passed, 1 environment skip. Pint clean.
+`route:list --path=api/tasks` shows 27 routes. A fresh-context review of the
+branch found two faults, both fixed with a test that failed first: an edit
+sending only the weekday (or day of the month) was accepted and changed
+nothing — it is now refused; and a series that had ended was still checked
+every morning, so a later termination sent its assigner a stale «توقفت مهمة
+متكررة». 100 task tests
+(`tests/Feature/Tasks`) pin the schedule (the month's end, leap years), one
+occurrence per date however many runs, skip and resume, the single stop
+notice, edits that leave made occurrences alone and never double a week or
+month, who sees and acts, and the
+series' files from an occurrence. **Not checked:** the migrations on MySQL —
+the local MySQL server was not running; the deploy's `migrate` is their first
+MySQL run. Any screen — there is none until piece 5.
+
+**Next:** piece 4 (reading for others: `TaskPerformance`, `TaskLocks`, the
+statistics, spec §9), then the app's and the dashboard's screens (piece 5).
+
+### 2026-12-17 — reading for others (tasks piece 4)
+
+What the evaluation and HR read from the tasks (spec
+`docs/superpowers/specs/2026-12-13-tasks-design.md` §9; plan
+`docs/superpowers/plans/2026-12-17-task-performance.md`), on branch
+`task-performance` cut from `recurring-tasks` (piece 3 committed as `bc00ff1`
+and `5a1e479`). **Nothing committed**, the owner's rule. Backend only: the
+screens are piece 5, and the evaluation that calls the lock is not designed yet.
+
+- **Built.** `TaskPerformance::summarise` — per employee and period: counted,
+  on time, late, not done, awaiting review, not yet due, cancelled, returns,
+  approved extensions, the ratio (on time + ½ late) ÷ counted, and whether the
+  criterion applies (3 counted or more). `TaskPerformance::evidence` — the
+  counted tasks behind it, with their dates, returns and extensions.
+  `TaskLocks::lockThrough` — the evaluation's approval locks the counted tasks
+  up to a date, storing the date and result each was counted by
+  (`tasks.locked_due`, `tasks.locked_outcome`) and the employee's last
+  approved date (`task_lock_marks`), so an approved period never changes.
+  `GET /api/tasks/statistics` (API doc §22.12) — HR's counts and ratios per
+  employee, unit and in total, never a task's contents, under the new
+  `tasks.statistics.view` (row-scoped).
+- **The owner's answers** (Q13–Q16, spec §15): a locked open task is still
+  worked, reviewed, edited and commented, keeps its result as at the lock, and
+  cannot be cancelled, deleted or extended (a pending extension is withdrawn
+  at the lock); the statistics place and reach a person by their current unit;
+  an open task is not counted until its date passes; the statistics list only
+  people with tasks in the period.
+- **Deploy.** `php artisan migrate` (`tasks.locked_due`,
+  `tasks.locked_outcome`, `task_lock_marks`), then `php artisan
+  db:seed --class=PermissionSeeder`, then give HR's role
+  `tasks.statistics.view` company-wide.
+
+**Checked:** backend suite 2208 passed, 1 environment skip. Pint clean. `route:list
+--path=api/tasks` shows 28 routes. 128 task tests (`tests/Feature/Tasks`) pin
+the period by effective due date (a Friday due date counted on Saturday), the
+ratio, not yet due, the lock's stored date against leave approved later, what a
+locked task allows and refuses, and the statistics' reach by current unit, the
+departed, the filters and the absence of contents. A fresh-context review of
+the branch found two ways an approved period could still change, both fixed
+with a test that failed first: a task the lock left out (a holiday moved it
+past the period) moving back in when the holiday was removed — it now counts
+in the next open period; and an accept stamped in the lock's own second
+reading as done — the result is now stored at the lock. **Not checked:** the
+migrations on MySQL — the local MySQL server was not running; the deploy's
+`migrate` is their first MySQL run. Any screen — none until piece 5. The lock is
+called by nothing yet: the evaluation will call it.
+
+**Next:** the app's and the dashboard's screens (piece 5), then the
+evaluation's design, which reads only spec §9.
+
+### 2026-12-15 — the tasks in the dashboard (tasks piece 5, first half)
+
+The dashboard's screens (spec `docs/superpowers/specs/2026-12-13-tasks-design.md`
+§12.2; plan `docs/superpowers/plans/2026-12-15-tasks-dashboard.md` in
+`erp-dashboard`), on branches `tasks-dashboard-api` here (cut from
+`task-performance`, piece 4 committed as `06153f9` and `07ecadd`) and
+`tasks-dashboard` in the dashboard (cut from `holiday-calendar`). Committed on
+both, nothing pushed.
+
+- **Built, the API.** `GET /api/tasks` takes `state` (`open`, `closed`; the
+  closed ones latest first) and `search` (the title). `GET
+  /api/tasks/collaborators/search` finds a collaborator by name or number, two
+  characters or more, for managers only (API doc §22.2).
+- **Built, the dashboard.** «المهام»: «مهامي» and «مشترك فيها» for every
+  employee; «المهام المسندة», «بانتظار مراجعتي», «مهام وحدتي», «إسناد مهمة»
+  and «المهام المتكررة» for whoever manages a unit; «إحصائيات المهام» under
+  `tasks.statistics.view`. The lists show as rows or as columns by status. A
+  task's page carries exactly the acts its `abilities` allow. The thirteen
+  `task.*` notifications open their task, their series, or «مهامي».
+- **The owner's answers** (Q17–Q20, spec §15): own tasks on the dashboard for
+  everyone; collaborators by search; the two list filters; a read-only column
+  view.
+- **Deploy.** Nothing to migrate or seed beyond piece 4's.
+
+**Checked:** backend suite 2223 passed, 1 environment skip; Pint clean. Dashboard 577
+tests passed, lint clean, production build done. The screens were walked in the browser as eight test
+people against a throwaway SQLite database: giving a task with a file and a
+collaborator from another unit, starting, submitting, an extension, returning,
+accepting, editing, commenting, a weekly series from its setup to its stop, the
+manager above, the columns with one request blocked, the statistics, two
+cancels while the assignee's page was open, a due date on a holiday, the phone
+width and dark mode. The walk found one defect, fixed: a moved due date was
+drawn day first inside the Arabic text. A fresh-context review of the whole
+change found four more, each reproduced and then fixed: an extension decision
+refused because the task had moved on closed its window without a word; a
+notification about the task already open changed nothing on the page; a refused
+series file or collaborator said only that validation failed; and the lists had
+no link a keyboard could reach.
+**Not checked in a browser:** a review that passes, a series the system stops,
+and the taps other than «أُسندت إليك مهمة», «أُعيدت إليك المهمة» and «تم إلغاء
+المهمة» — E2E-046, E2E-047 and E2E-051 of the dashboard's manual pack cover
+them. The migrations on MySQL, still.
+**Deferred minors:** the sidebar's own item does not clear a list's filters; an
+assignee who manages a unit gets a link to a series that refuses them; text
+near 5000 characters with line breaks may be refused by the server; a
+hand-made collaborator search with broken UTF-8 lists every active employee,
+to a manager only; the unit filter's empty and failed states are not in Arabic
+or not shown; field errors are not announced to screen readers.
+
+**Next:** the app's task screens, as their own plan; then the evaluation's
+design, which reads only spec §9.
+
+### 2026-12-16 — the tasks in the app (tasks piece 5, second half)
+
+The app's screens (spec `docs/superpowers/specs/2026-12-13-tasks-design.md`
+§12.1; plan `docs/superpowers/plans/2026-12-16-tasks-app.md` in
+`alraqi-erp-app`), on branch `tasks-app` there, cut from `318c239`. No backend
+code changed, no new package, nothing to migrate.
+
+- **Built.** «المهام», from a tile in الخدمات and a card on الرئيسية: «مهامي»,
+  «مشترك فيها», and for a manager «المسندة» with the review queue, what they
+  gave, their unit's tasks and the recurring ones. A task's page carries the
+  acts its `abilities` allow: start, submit with files, ask for and decide an
+  extension, accept, return, cancel, delete, comment. Giving a task, once or
+  repeating; reading and stopping a recurring one. Task notifications open
+  their task, their series, or «مهامي».
+- **The owner's answers** (Q21–Q24, spec §15): a tile in الخدمات, the tab bar
+  unchanged; the review queue in the tasks screen, its count on the home card;
+  Word and Excel files through the phone's share sheet; recurring tasks
+  created, read and stopped, their editing left to the dashboard.
+- **When an answer is lost.** An act reads the task again before it says
+  anything; a create says where to look first, and opens that list over the
+  form.
+
+**Checked:** app suite 2190 passed, 12 skipped; analyze clean; debug APK built.
+The app's own task calls were run against this branch's server on a throwaway
+SQLite database: giving with a file and a collaborator, seeing, starting, a
+submission refused for want of a file and then sent, a return, an extension, an
+accept, a comment, a delete, a cancel, and a weekly and a monthly series up to
+their stop. The screens were drawn in both themes with test data, and each looked
+at in one of them. A
+fresh-context review of the whole change found five faults, each reproduced by
+a test and then fixed: PDFs and images could be shared out of the app; leaving
+a task while an act was on its way left the lists old and the server's message
+unsaid; a refused file's line moved to the next file when it was removed; an
+upload was cut off at three minutes whatever its size; and after a lost create
+the only way to look was to drop the form.
+**Not checked:** anything on the emulator or a phone — the camera, a HEIC
+photo, the share sheet, pushes, two accounts on one phone. The app's
+`docs/manual-test-scenarios/tasks-app.md` covers them. The migrations on MySQL,
+still.
+**Deferred minors:** a failed pull on an open task says nothing; after a failed
+refresh of a long list, «retry» asks for the next page; a comment may show
+twice for a moment; the overdue digest does nothing when «المهام» is already
+open on another list; Android's back drops a half-written note or comment
+without asking. The documents screens still cut an upload off at three minutes.
+
+**Next:** the evaluation's design, which reads only spec §9.

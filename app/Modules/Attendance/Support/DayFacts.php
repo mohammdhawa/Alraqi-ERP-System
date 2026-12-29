@@ -16,7 +16,7 @@ use App\Modules\Attendance\Models\AttendanceRecord;
  * holds some of the duty's presence (or the duty is a missing check-out,
  * which marks every shift); `hours` is this date's share. `counted` says the
  * date is in the days so far (parity audit S-1): on or before today and not
- * "not yet".
+ * "not yet". `holiday` names the official holiday of an `Off` day it caused.
  */
 final readonly class DayFacts
 {
@@ -32,6 +32,8 @@ final readonly class DayFacts
         public ?AttendanceRecord $refusedIn,
         public int $refusedCount,
         public bool $counted,
+        // The official holiday that made the day off (tasks design §10).
+        public ?string $holiday = null,
     ) {}
 
     public function working(): bool

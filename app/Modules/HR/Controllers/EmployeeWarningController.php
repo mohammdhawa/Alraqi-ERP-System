@@ -61,7 +61,7 @@ class EmployeeWarningController extends Controller
         $warning = $this->warningService->create($employee, $request->validated());
 
         return $this->created(
-            data: new EmployeeWarningResource($warning->load('issuer')),
+            data: new EmployeeWarningResource($warning->load('issuer', 'warningType')),
             message: 'تم تسجيل الإنذار.',
         );
     }
@@ -71,7 +71,7 @@ class EmployeeWarningController extends Controller
         $warning = $this->warningService->update($warning, $request->validated());
 
         return $this->success(
-            data: new EmployeeWarningResource($warning->load('issuer')),
+            data: new EmployeeWarningResource($warning->load('issuer', 'warningType')),
             message: 'تم تحديث الإنذار.',
         );
     }

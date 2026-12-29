@@ -111,6 +111,58 @@ final class NotificationEventCatalogue
     // /api/me/announcements/{id}.
     public const ANNOUNCEMENT_SENT = 'announcement.sent';
 
+    // Tasks (tasks design §11). Every one carries reference_type `task`, so
+    // a tap opens the task.
+    public const TASK_ASSIGNED = 'task.assigned';
+
+    public const TASK_COLLABORATOR_ADDED = 'task.collaborator_added';
+
+    public const TASK_CANCELLED = 'task.cancelled';
+
+    public const TASK_SUBMITTED = 'task.submitted';
+
+    public const TASK_ACCEPTED = 'task.accepted';
+
+    public const TASK_RETURNED = 'task.returned';
+
+    public const TASK_EXTENSION_REQUESTED = 'task.extension_requested';
+
+    public const TASK_EXTENSION_DECIDED = 'task.extension_decided';
+
+    public const TASK_COMMENTED = 'task.commented';
+
+    public const TASK_DUE_TOMORROW = 'task.due_tomorrow';
+
+    public const TASK_OVERDUE_DIGEST = 'task.overdue_digest';
+
+    public const TASK_REVIEW_PASSED = 'task.review_passed';
+
+    public const TASK_SERIES_STOPPED = 'task.series_stopped';
+
+    // The performance evaluation (evaluation design §11.8). Entry's carry
+    // reference_type `performance_cycle` and a count, and name nobody; the
+    // daily digest has a count and no reference; the rest carry the
+    // evaluation or the improvement plan. None carries a result.
+    public const PERFORMANCE_ENTRY_STARTED = 'performance.entry_started';
+
+    public const PERFORMANCE_ENTRY_DUE_SOON = 'performance.entry_due_soon';
+
+    public const PERFORMANCE_ENTRY_PASSED_UP = 'performance.entry_passed_up';
+
+    public const PERFORMANCE_HR_ENTRY_LATE = 'performance.hr_entry_late';
+
+    public const PERFORMANCE_RETURNED = 'performance.returned';
+
+    public const PERFORMANCE_AWAITING_DECISION = 'performance.awaiting_decision';
+
+    public const PERFORMANCE_PUBLISHED = 'performance.published';
+
+    public const PERFORMANCE_REVIEW_REQUESTED = 'performance.review_requested';
+
+    public const PERFORMANCE_REVIEW_DECIDED = 'performance.review_decided';
+
+    public const PERFORMANCE_PLAN_OPENED = 'performance.plan_opened';
+
     /**
      * Arabic display labels — the `type_label` a client shows verbatim (C20).
      *
@@ -147,6 +199,29 @@ final class NotificationEventCatalogue
         self::DOCUMENT_SIGNED              => 'وقّع موظف على مستند',
         self::DOCUMENT_REFUSED             => 'رفض موظف مستنداً',
         self::ANNOUNCEMENT_SENT            => 'إعلان',
+        self::TASK_ASSIGNED                => 'أُسندت إليك مهمة',
+        self::TASK_COLLABORATOR_ADDED      => 'أُضفت متعاوناً في مهمة',
+        self::TASK_CANCELLED               => 'تم إلغاء المهمة',
+        self::TASK_SUBMITTED               => 'مهمة بانتظار مراجعتك',
+        self::TASK_ACCEPTED                => 'تم اعتماد المهمة',
+        self::TASK_RETURNED                => 'أُعيدت إليك المهمة',
+        self::TASK_EXTENSION_REQUESTED     => 'طلب تمديد موعد مهمة',
+        self::TASK_EXTENSION_DECIDED       => 'تم البت في طلب التمديد',
+        self::TASK_COMMENTED               => 'تعليق جديد على مهمة',
+        self::TASK_DUE_TOMORROW            => 'موعد مهمة غداً',
+        self::TASK_OVERDUE_DIGEST          => 'مهام متأخرة',
+        self::TASK_REVIEW_PASSED           => 'انتقلت إليك مراجعة مهمة',
+        self::TASK_SERIES_STOPPED          => 'توقفت مهمة متكررة',
+        self::PERFORMANCE_ENTRY_STARTED    => 'بدأ إدخال التقييم',
+        self::PERFORMANCE_ENTRY_DUE_SOON   => 'اقتربت مهلة التقييم',
+        self::PERFORMANCE_ENTRY_PASSED_UP  => 'انتقل إليك إدخال تقييمات',
+        self::PERFORMANCE_HR_ENTRY_LATE    => 'تقييمات الموارد البشرية متأخرة',
+        self::PERFORMANCE_RETURNED         => 'أُعيد إليك تقييم',
+        self::PERFORMANCE_AWAITING_DECISION => 'تقييمات تنتظر قرارك',
+        self::PERFORMANCE_PUBLISHED        => 'صدر تقييمك',
+        self::PERFORMANCE_REVIEW_REQUESTED => 'طلب مراجعة تقييم',
+        self::PERFORMANCE_REVIEW_DECIDED   => 'انتهت مراجعة التقييم',
+        self::PERFORMANCE_PLAN_OPENED      => 'خطة تحسين',
     ];
 
     /**

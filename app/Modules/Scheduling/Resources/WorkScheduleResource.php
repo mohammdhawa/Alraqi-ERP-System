@@ -29,6 +29,8 @@ class WorkScheduleResource extends JsonResource
             'kind_label' => $this->kind->label(),
             'cycle_days' => $this->cycle_days,
             'is_active'  => $this->is_active,
+            // Official holidays stop this schedule's days (tasks design §10).
+            'observes_holidays' => $this->observes_holidays,
             'days'       => $this->days->map(fn (WorkScheduleDay $day): array => [
                 'position' => $day->position,
                 'shift'    => $day->shift === null ? null : (new ShiftResource($day->shift))->resolve($request),

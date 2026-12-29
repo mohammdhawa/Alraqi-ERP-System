@@ -57,8 +57,19 @@ class PermissionSeederTest extends TestCase
      * Documents added two (2026-11-22): `documents.view`,
      * `documents.templates.manage`. The system administrator's rights (a
      * stamp, a signature's deletion) are Gate abilities, not rows.
+     *
+     * The holiday calendar added one (2026-12-14): `holidays.manage`.
+     *
+     * Task statistics added one (2026-12-17): `tasks.statistics.view`.
+     *
+     * The evaluation's foundation added three (2026-12-18):
+     * `hr.warning_types.manage`, `performance.cycles.manage`,
+     * `performance.templates.manage`; its entry one (2026-12-19):
+     * `performance.evaluations.score`; its route's (2026-12-20):
+     * `performance.evaluations.view`; its reports' (2026-12-21):
+     * `performance.reports.view`.
      */
-    private const TOTAL = 50;
+    private const TOTAL = 58;
 
     public function test_it_seeds_exactly_the_expected_catalogue(): void
     {
@@ -74,14 +85,18 @@ class PermissionSeederTest extends TestCase
             'auth.users.create', 'auth.users.delete', 'auth.users.update', 'auth.users.view',
             'departments.create', 'departments.delete', 'departments.update', 'departments.view',
             'documents.templates.manage', 'documents.view',
+            'holidays.manage',
             'hr.assignments.create', 'hr.assignments.view',
             'hr.employees.create', 'hr.employees.delete', 'hr.employees.import', 'hr.employees.update', 'hr.employees.view',
             'hr.employees.viewIdentity', 'hr.employees.viewSalary',
             'hr.job_titles.create', 'hr.job_titles.delete', 'hr.job_titles.update', 'hr.job_titles.view',
+            'hr.warning_types.manage',
             'hr.warnings.create', 'hr.warnings.delete', 'hr.warnings.update', 'hr.warnings.view',
             'leave.balances.update', 'leave.balances.view', 'leave.excuses.create', 'leave.excuses.delete', 'leave.requests.returnToWork', 'leave.requests.view',
             'leave.types.create', 'leave.types.delete', 'leave.types.update',
+            'performance.cycles.manage', 'performance.evaluations.score', 'performance.evaluations.view', 'performance.reports.view', 'performance.templates.manage',
             'scheduling.manage', 'scheduling.view',
+            'tasks.statistics.view',
         ];
 
         $this->assertSame($expected, Permission::orderBy('name')->pluck('name')->all());

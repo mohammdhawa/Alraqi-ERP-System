@@ -162,6 +162,16 @@ class AuditLogDetailResource extends AuditLogResource
         'shift_change'           => ['scheduling.view'],
         'shift_swap'             => ['scheduling.view'],
         'shift_rule'             => ['scheduling.view'],
+        // The official holiday calendar (tasks design §10): anyone signed in
+        // reads it, so — as leave types and the letterhead — the audit read.
+        'official_holiday'       => ['auth.audit.view'],
+        // Tasks (tasks design §5): not under the model-level audit — the
+        // task's own events are its record (plan D10) — but morph aliases for
+        // their files and notifications, so they need a gate: the audit read.
+        'task'                   => ['auth.audit.view'],
+        'task_submission'        => ['auth.audit.view'],
+        'task_comment'           => ['auth.audit.view'],
+        'task_series'            => ['auth.audit.view'],
         // Documents (documents design §6.3). A signature row is an encrypted
         // file's name, its dates and a deletion reason: what HR reads on the
         // employee's record. The image itself is never in the trail.
@@ -181,6 +191,22 @@ class AuditLogDetailResource extends AuditLogResource
         // An announcement: who sent what to whom. It has no permission of its
         // own (the senders are a gate), so reading the trail is enough.
         'announcement'           => ['auth.audit.view'],
+        // HR's list of warning types: anyone signed in reads it, so — as leave
+        // types — the audit read.
+        'warning_type'           => ['auth.audit.view'],
+        // The evaluation's setup: weights, thresholds, dates and deadlines,
+        // nothing about a person. Its only permissions are to manage it, so —
+        // as the holiday calendar — the audit read.
+        'performance_cycle'            => ['auth.audit.view'],
+        'performance_cycle_extension'  => ['auth.audit.view'],
+        'performance_template'         => ['auth.audit.view'],
+        'performance_template_version' => ['auth.audit.view'],
+        'performance_rule_version'     => ['auth.audit.view'],
+        // Never under the model-level audit (evaluation design §10), so no
+        // row of any exists to read; morph aliases all the same, as tasks.
+        'performance_evaluation'       => ['auth.audit.view'],
+        'performance_note'             => ['auth.audit.view'],
+        'performance_improvement_plan' => ['auth.audit.view'],
     ];
 
     /**
