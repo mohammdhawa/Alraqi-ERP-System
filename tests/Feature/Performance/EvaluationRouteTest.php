@@ -187,7 +187,8 @@ class EvaluationRouteTest extends TestCase
 
         $staff = $this->evaluationOf('staff');
         $this->assertSame([false, true, null, null, null], [$staff->isSubmitted(EvaluationPart::Manager), $staff->isSubmitted(EvaluationPart::Hr), $staff->result, $staff->band, $staff->weights_scored]);
-        $this->assertSame(['parts' => ['manager'], 'reason' => 'راجع درجة الجودة', 'from' => EvaluationStatus::Review->value], $staff->events->last()->data);
+        // Equal, not same: MySQL 8 keeps a JSON object's keys in its own order.
+        $this->assertEquals(['parts' => ['manager'], 'reason' => 'راجع درجة الجودة', 'from' => EvaluationStatus::Review->value], $staff->events->last()->data);
 
         Sanctum::actingAs($this->user('headA1'));
         $url = "/api/performance/evaluations/{$staff->id}/parts/manager";

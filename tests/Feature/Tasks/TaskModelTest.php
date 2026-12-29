@@ -13,6 +13,7 @@ use App\Modules\Tasks\Models\Task;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -80,5 +81,14 @@ class TaskModelTest extends TestCase
             $this->assertNotNull(Relation::getMorphedModel($alias), $alias);
             $this->assertSame(['auth.audit.view'], AuditLogDetailResource::TYPE_VIEW_PERMISSIONS[$alias] ?? null, $alias);
         }
+    }
+
+    /** Without a default of its own, MariaDB makes the column ON UPDATE: a decision would rewrite when the task was handed in. */
+    public function test_the_time_of_a_submission_has_a_default_of_its_own(): void
+    {
+        $column = collect(Schema::getColumns('task_submissions'))->firstWhere('name', 'submitted_at');
+
+        $this->assertFalse($column['nullable']);
+        $this->assertStringContainsStringIgnoringCase('current_timestamp', (string) $column['default']);
     }
 }

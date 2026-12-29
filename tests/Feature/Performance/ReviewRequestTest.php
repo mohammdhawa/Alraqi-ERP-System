@@ -297,6 +297,7 @@ class ReviewRequestTest extends TestCase
         $request = $this->getJson("/api/performance/evaluations/{$this->evaluationOf('staff')->id}")->assertOk()->json('data.review_request');
         $this->assertSame([ReviewState::Closed->value, true, 'الدليل مقنع', $this->people['headA']->id, '84.3'],
             [$request['state'], $request['changed'], $request['decision_reason'], $request['decided_by']['id'], $request['result']]);
-        $this->assertSame([['part' => 'manager', 'criterion' => 4, 'was' => 4, 'score' => 5, 'reason' => 'دليل لم يُؤخذ به']], $request['decided_scores']);
+        // Equal, not same: MySQL 8 keeps a JSON object's keys in its own order.
+        $this->assertEquals([['part' => 'manager', 'criterion' => 4, 'was' => 4, 'score' => 5, 'reason' => 'دليل لم يُؤخذ به']], $request['decided_scores']);
     }
 }

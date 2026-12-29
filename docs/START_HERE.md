@@ -75,7 +75,7 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 | | |
 |---|---|
 | **Branch** | ⚙️ (2026-12-29) `main` at `b5148a4` (pull request 28) holds work shifts, document approvals with their templates, and announcements; `../erp-dashboard`'s is `a099118` (its pull request 12), `../alraqi-erp-app`'s `318c239` (its pull request 10). **The tasks module and the performance evaluation are built on top, not merged and not pushed**, each branch cut from the one before. The last holds them all: `performance-dashboard-reports-api` here, `performance-dashboard-reports` in the dashboard, `performance-app-managers` in the app |
-| **Test suite** | ⚙️ On those branches, 2026-12-29, with `main` merged in: **2648 passing, 1 skipped**, Pint clean; the dashboard 717; the app 2468, 14 skipped |
+| **Test suite** | ⚙️ On those branches, 2026-12-29, with `main` merged in: **2649 passing, 1 skipped**, Pint clean; the tasks and evaluation suites pass on MySQL 8.0 and MariaDB 10.4 too; the dashboard 717; the app 2468, 14 skipped |
 | **API** | ⚙️ 261 routes under `/api`, 58 permissions (2026-12-29, on `performance-dashboard-reports-api`) |
 | **Working tree** | ⚙️ Everything is committed. This repository's `main` (`b5148a4`) was merged into `performance-dashboard-reports-api` on 2026-12-29, so **that branch alone goes to `main`** and brings the ones below it, which were not updated. The dashboard's and the app's last branches hold their `main` too |
 | **Open gaps** | none — `API_BUILD_STANDARD.md` §12 (the last, GAP-20, closed 2026-10-16) |
