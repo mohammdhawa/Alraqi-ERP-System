@@ -11,6 +11,7 @@ use App\Modules\Leave\Controllers\LeaveBalanceController;
 use App\Modules\Leave\Controllers\MyLeaveController;
 use App\Modules\Me\Controllers\DeviceTokenController;
 use App\Modules\Me\Controllers\MyAttendanceDaysController;
+use App\Modules\Me\Controllers\MyPapersController;
 use App\Modules\Me\Controllers\MyPhotoController;
 use App\Modules\Me\Controllers\MyProfileController;
 use App\Modules\Me\Controllers\MySummaryController;
@@ -54,6 +55,18 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
 
     Route::get('/photo', [MyPhotoController::class, 'show'])
         ->name('me.photo.show');
+
+    // The caller's own papers (employee file design §5, §8): everything
+    // current on their record, HR's additions included, and what they sent. A
+    // paper sent waits for HR and is on the record only once accepted.
+    // Another's paper, or a previous copy, is a 404. Streamed, never a URL.
+    Route::prefix('/papers')->name('me.papers.')->group(function () {
+        Route::get('/', [MyPapersController::class, 'index'])->name('index');
+        Route::get('/{document}/file', [MyPapersController::class, 'file'])->whereNumber('document')->name('file');
+        Route::post('/uploads', [MyPapersController::class, 'send'])->name('uploads.store');
+        Route::get('/uploads/{upload}/file', [MyPapersController::class, 'uploadFile'])->whereNumber('upload')->name('uploads.file');
+        Route::post('/uploads/{upload}/withdraw', [MyPapersController::class, 'withdraw'])->whereNumber('upload')->name('uploads.withdraw');
+    });
 
     // The caller's own signature (documents design §10.1): drawn once, the
     // first time one is needed (D14, D24), then only seen. No delete or

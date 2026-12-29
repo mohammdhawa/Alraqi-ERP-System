@@ -4,49 +4,66 @@ declare(strict_types=1);
 
 namespace App\Modules\HR\Controllers;
 
-use App\Modules\Auth\Models\User;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeDocument;
-use App\Modules\HR\Resources\EmployeeResource;
+use App\Modules\HR\Requests\PaperReasonRequest;
+use App\Modules\HR\Requests\StorePaperRequest;
+use App\Modules\HR\Requests\UpdatePaperRequest;
 use App\Modules\HR\Resources\FiledDocumentResource;
+use App\Modules\HR\Services\EmployeePapers;
+use App\Modules\HR\Services\PaperFiles;
+use App\Modules\HR\Support\PaperReach;
 use App\Shared\Support\OutOfScope;
-use App\Shared\Support\RequestRowScopes;
 use App\Shared\Traits\ApiRespond;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * FiledDocumentController — the files on an employee's record (documents to
- * employees, "The filed list").
+ * FiledDocumentController — the papers on an employee's record (documents to
+ * employees, "The filed list"; employee file design §4).
  *
- * ENDPOINTS (module prefix /api/hr), both read-only:
- *   GET /api/hr/employees/{employee}/filed-documents
- *   GET /api/hr/employees/{employee}/filed-documents/{document}/file
+ * ENDPOINTS (module prefix /api/hr):
+ *   GET    /api/hr/employees/{employee}/filed-documents
+ *   GET    /api/hr/employees/{employee}/filed-documents/{document}/file
+ *   POST   /api/hr/employees/{employee}/filed-documents
+ *   PATCH  /api/hr/employees/{employee}/filed-documents/{document}
+ *   DELETE /api/hr/employees/{employee}/filed-documents/{document}
  *
- * THE RECORD'S OWN RULES: `can:view,employee` on the route is the row scope.
- * On top of it the contract, the appointment and promotion decisions and the
- * Sham Cash photo read only for a caller whose `hr.employees.viewSalary` grant
- * reaches the employee — the rule `EmployeeResource` applies to the pay block.
+ * READING HAS THE RECORD'S OWN RULES: `can:view,employee` on the route is the
+ * row scope. On top of it the pay papers and the identity papers read only for
+ * a caller whose `hr.employees.viewSalary` / `viewIdentity` grant reaches the
+ * employee (`PaperReach`) — the rule `EmployeeResource` applies to the fields.
  * The list leaves those rows out; their files answer 403, whatever the id
- * guessed. Another employee's row is a 404 (scoped binding).
+ * guessed. A paper another replaced is for those who manage papers. Another
+ * employee's row is a 404 (scoped binding).
  *
- * Every file is on the `local` disk (ruling R2), never public.
+ * WRITING is `hr.papers.manage` over the employee, and `EmployeePapers`'s rules.
  */
 class FiledDocumentController extends Controller
 {
     use ApiRespond;
 
-    /**
-     * GET /api/hr/employees/{employee}/filed-documents — newest first.
-     */
+    public function __construct(
+        private readonly EmployeePapers $papers,
+        private readonly PaperFiles $files,
+    ) {}
+
+    /** The current papers, newest first; `?previous=1` the ones they replaced. */
     public function index(Request $request, Employee $employee): JsonResponse
     {
-        $rows = $employee->documents()
+        $previous = $request->boolean('previous');
+
+        if ($previous) {
+            Gate::authorize('managePapers', $employee);
+        }
+
+        $rows = PaperReach::readable(EmployeeDocument::query(), $request->user())
+            ->whereBelongsTo($employee)
+            ->when($previous, fn ($query) => $query->whereNotNull('replaced_by_id'), fn ($query) => $query->current())
             ->with('document')
-            ->when(! $this->readsSalary($request->user(), $employee), fn ($query) => $query->readableWithout())
             ->orderByDesc('issued_at')
             ->orderByDesc('id')
             ->paginate($this->perPage($request));
@@ -57,33 +74,38 @@ class FiledDocumentController extends Controller
         );
     }
 
-    /**
-     * GET /api/hr/employees/{employee}/filed-documents/{document}/file — the
-     * file, streamed inline and never cached.
-     */
+    /** The file, streamed inline and never cached. */
     public function file(Request $request, Employee $employee, EmployeeDocument $document): StreamedResponse
     {
-        if ($document->type->readsThroughSalary() && ! $this->readsSalary($request->user(), $employee)) {
+        if (! PaperReach::mayRead($request->user(), $document->type, $employee)) {
             OutOfScope::deny('لا تملك صلاحية الاطلاع على هذه الوثيقة.')->authorize();
         }
 
-        $disk = Storage::disk('local');
+        if ($document->replaced_by_id !== null) {
+            Gate::authorize('managePapers', $employee);
+        }
 
-        abort_if(! $disk->exists($document->file_path), 404);
-
-        return $disk->response($document->file_path, headers: [
-            'Content-Type'        => $document->mime_type,
-            'Content-Disposition' => 'inline',
-            'Cache-Control'       => 'private, no-store',
-        ]);
+        return $this->files->stream($document->file_path, $document->mime_type);
     }
 
-    /**
-     * Whether the caller's viewSalary grant reaches this employee's unit.
-     */
-    private function readsSalary(?User $user, Employee $employee): bool
+    public function store(StorePaperRequest $request, Employee $employee): JsonResponse
     {
-        return $user !== null && RequestRowScopes::forUser($user, EmployeeResource::VIEW_SALARY)
-            ->covers($employee->department_id === null ? null : (int) $employee->department_id);
+        $paper = $this->papers->add($employee, $request->details(), $request->file('file'), $request->user(), $request->replacesId());
+
+        return $this->created(data: new FiledDocumentResource($paper), message: 'تمت إضافة الورقة.');
+    }
+
+    public function update(UpdatePaperRequest $request, Employee $employee, EmployeeDocument $document): JsonResponse
+    {
+        $paper = $this->papers->correct($document, $request->details(), $request->user());
+
+        return $this->success(data: new FiledDocumentResource($paper), message: 'تم حفظ التعديل.');
+    }
+
+    public function destroy(PaperReasonRequest $request, Employee $employee, EmployeeDocument $document): JsonResponse
+    {
+        $this->papers->remove($document, $request->validated('reason'), $request->user());
+
+        return $this->success(message: 'أُزيلت الورقة من الملف.');
     }
 }

@@ -22,6 +22,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * {
  *   "id": 1,
  *   "name": "John Doe",            // the LINKED EMPLOYEE's name; null if unlinked
+ *   "employee_id": 12,             // that employee; null if unlinked
  *   "email": "john@example.com",
  *   "is_active": true,
  *   "roles": ["super_admin"],
@@ -58,6 +59,8 @@ class AuthResource extends JsonResource
             // `name`: this is the signed-in person's display name, and the
             // session header has no use for the parts.
             'name'              => $this->employee?->full_name,
+            // Whose account it is, so a client knows its reader's own record.
+            'employee_id'       => $this->employee_id,
             'email'             => $this->email,
             'is_active'         => $this->is_active,
             // The client reads this to decide whether to open the

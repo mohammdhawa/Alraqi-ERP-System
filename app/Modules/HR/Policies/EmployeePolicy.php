@@ -153,6 +153,12 @@ class EmployeePolicy
         return $this->ensure($user, $employee, 'hr.warnings.create');
     }
 
+    /** Their papers (employee file design §8). Nobody's own, whatever they hold: `EmployeePapers`. */
+    public function managePapers(User $user, Employee $employee): Response
+    {
+        return $this->ensure($user, $employee, 'hr.papers.manage');
+    }
+
     /**
      * May this user put an employee INTO this unit — on create, on a transfer
      * through update, or on a recorded posting?

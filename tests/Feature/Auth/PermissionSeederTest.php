@@ -68,8 +68,10 @@ class PermissionSeederTest extends TestCase
      * `performance.evaluations.score`; its route's (2026-12-20):
      * `performance.evaluations.view`; its reports' (2026-12-21):
      * `performance.reports.view`.
+     *
+     * The employee file added one (2026-12-30): `hr.papers.manage`.
      */
-    private const TOTAL = 58;
+    private const TOTAL = 59;
 
     public function test_it_seeds_exactly_the_expected_catalogue(): void
     {
@@ -90,6 +92,7 @@ class PermissionSeederTest extends TestCase
             'hr.employees.create', 'hr.employees.delete', 'hr.employees.import', 'hr.employees.update', 'hr.employees.view',
             'hr.employees.viewIdentity', 'hr.employees.viewSalary',
             'hr.job_titles.create', 'hr.job_titles.delete', 'hr.job_titles.update', 'hr.job_titles.view',
+            'hr.papers.manage',
             'hr.warning_types.manage',
             'hr.warnings.create', 'hr.warnings.delete', 'hr.warnings.update', 'hr.warnings.view',
             'leave.balances.update', 'leave.balances.view', 'leave.excuses.create', 'leave.excuses.delete', 'leave.requests.returnToWork', 'leave.requests.view',

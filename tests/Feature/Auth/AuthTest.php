@@ -12,6 +12,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -257,6 +258,16 @@ class AuthTest extends TestCase
         $this->assertSame(0, DB::table('refresh_tokens')->where('revoked', false)->count());
         $this->assertDatabaseCount('personal_access_tokens', 0);
         $this->assertDatabaseHas('audit_logs', ['event' => 'user_logged_out']);
+    }
+
+    public function test_me_says_which_employee_the_account_is_of(): void
+    {
+        $employee = Employee::factory()->create();
+        Sanctum::actingAs(User::factory()->create(['employee_id' => $employee->id]));
+        $this->getJson('/api/auth/me')->assertOk()->assertJsonPath('data.employee_id', $employee->id);
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson('/api/auth/me')->assertOk()->assertJsonPath('data.employee_id', null)->assertJsonStructure(['data' => ['employee_id']]);
     }
 
     public function test_me_returns_the_authenticated_user(): void

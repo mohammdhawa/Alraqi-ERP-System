@@ -64,6 +64,8 @@ final class AuditTargetStub
         'employee'            => 'موظف',
         'employee_assignment' => 'سجل تعيين',
         'employee_document'   => 'وثيقة موظف',
+        'employee_paper_upload'      => 'ورقة مرسلة',
+        'employee_paper_requirement' => 'ورقة مطلوبة',
         'employee_warning'    => 'إنذار',
         'job_title'           => 'مسمى وظيفي',
         'department'          => 'وحدة تنظيمية',

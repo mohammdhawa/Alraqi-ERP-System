@@ -111,7 +111,7 @@ class FiledDocumentsTest extends TestCase
         $imported = $this->row($employee, EmployeeDocumentType::IdFront, ['issued_at' => '2026-01-01']);
         $this->row(Employee::factory()->create(), EmployeeDocumentType::Cv);
 
-        $this->actingAsUserWithPermissions(['hr.employees.view']);
+        $this->actingAsUserWithPermissions(['hr.employees.view', 'hr.employees.viewIdentity']);
 
         $response = $this->getJson("/api/hr/employees/{$employee->id}/filed-documents")->assertOk();
         $rows = $response->json('data');
@@ -122,7 +122,12 @@ class FiledDocumentsTest extends TestCase
             'id'             => $refused->id,
             'type'           => ['value' => 12, 'label' => 'إنذار'],
             'title'          => 'إنذار',
+            'issuer'         => null,
             'issued_at'      => '2026-11-25',
+            'expires_at'     => null,
+            'expiry'         => null,
+            'previous'       => false,
+            'manageable'     => false,
             'original_name'  => 'إنذار.pdf',
             'mime_type'      => 'application/pdf',
             'size_bytes'     => $refused->size_bytes,
@@ -190,6 +195,25 @@ class FiledDocumentsTest extends TestCase
         foreach ($gated as $row) {
             $this->getJson("/api/hr/employees/{$employee->id}/filed-documents/{$row->id}/file")->assertOk();
         }
+    }
+
+    /** A photo of the card is the number itself (employee file design §8). */
+    public function test_identity_papers_need_the_identity_reach(): void
+    {
+        $employee = Employee::factory()->create();
+        $front = $this->row($employee, EmployeeDocumentType::IdFront);
+        $passport = $this->row($employee, EmployeeDocumentType::Passport);
+        $url = "/api/hr/employees/{$employee->id}/filed-documents";
+
+        $this->actingAsUserWithPermissions(['hr.employees.view', 'hr.employees.viewSalary']);
+        $this->getJson($url)->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson("{$url}/{$front->id}/file")->assertForbidden()
+            ->assertJsonPath('message', 'لا تملك صلاحية الاطلاع على هذه الوثيقة.');
+        $this->getJson("{$url}/{$passport->id}/file")->assertForbidden();
+
+        $this->actingAsUserWithPermissions(['hr.employees.view', 'hr.employees.viewIdentity']);
+        $this->getJson($url)->assertOk()->assertJsonPath('meta.total', 2);
+        $this->getJson("{$url}/{$passport->id}/file")->assertOk();
     }
 
     public function test_a_salary_grant_over_another_unit_does_not_reach(): void
