@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Performance\Requests;
 
+use App\Modules\Performance\Services\Reports\MonthlyBoard;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +20,7 @@ class MonthlyBoardRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'month'         => ['required', 'date_format:Y-m', 'after_or_equal:2026-01'],
+            'month'         => ['required', 'date_format:Y-m', 'after_or_equal:'.MonthlyBoard::FIRST_MONTH],
             'department_id' => ['sometimes', 'nullable', 'integer', Rule::exists('departments', 'id')],
             'employee_id'   => ['sometimes', 'nullable', 'integer', Rule::exists('employees', 'id')],
         ];

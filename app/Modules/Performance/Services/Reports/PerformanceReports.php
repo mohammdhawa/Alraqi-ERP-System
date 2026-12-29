@@ -6,20 +6,17 @@ namespace App\Modules\Performance\Services\Reports;
 
 use App\Modules\Auth\Models\User;
 use App\Modules\Departments\Models\Department;
-use App\Modules\Documents\Services\UnitManagers;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Resources\EmployeeStub;
 use App\Modules\Performance\Enums\Band;
 use App\Modules\Performance\Enums\Criterion;
 use App\Modules\Performance\Enums\NotIssuedReason;
 use App\Modules\Performance\Exceptions\PerformanceException;
-use App\Modules\Performance\Services\ManagersToday;
 use App\Modules\Performance\Support\AnnualResult;
 use App\Modules\Performance\Support\ReportPeriod;
 use App\Modules\Performance\Support\ResultRow;
 use App\Modules\Performance\Support\ResultSummary;
 use App\Modules\Tasks\Services\TaskPerformance;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -43,7 +40,7 @@ class PerformanceReports
     public function __construct(
         private readonly ResultRows $rows,
         private readonly ReportReach $reach,
-        private readonly UnitManagers $managers,
+        private readonly ReachedUnits $units,
     ) {}
 
     /**
@@ -148,37 +145,16 @@ class PerformanceReports
     {
         $rows = $this->rows->for($user, $period, $filters)->filter(static fn (ResultRow $row): bool => $row->unit !== null);
         $tree = Department::withTrashed()->get()->keyBy('id');
-        $paths = $rows->mapWithKeys(static fn (ResultRow $row): array => [$row->evaluationId => array_map(static fn (Department $unit): int => $unit->id, ManagersToday::pathUp($tree, $row->unit->id))]);
-
-        if ($paths->isEmpty()) {
-            return ['units' => []];
-        }
-
-        $top = self::meeting($paths->values()->all());
-        $managed = $user->employee === null ? null : $this->managers->unitOf($user->employee);
-        $above = array_map(static fn (Department $unit): int => $unit->id, ManagersToday::pathUp($tree, $top));
-        if ($managed !== null && in_array($managed->id, $above, true) && $managed->code !== config('performance.board_unit_code')) {
-            $top = $managed->id;
-        }
-
-        $listed = [];
-        foreach ($paths as $path) {
-            foreach ($path as $unitId) {
-                $listed[$unitId] = count(ManagersToday::pathUp($tree, $unitId));
-                if ($unitId === $top) {
-                    break;
-                }
-            }
-        }
-        uksort($listed, static fn (int $a, int $b): int => [$listed[$a], $tree[$a]->name, $a] <=> [$listed[$b], $tree[$b]->name, $b]);
+        $paths = $rows->mapWithKeys(static fn (ResultRow $row): array => [$row->evaluationId => ReachedUnits::idsUp($tree, $row->unit->id)]);
+        $listed = $this->units->listed($tree, $rows->map(static fn (ResultRow $row): int => $row->unit->id)->all(), $user->employee);
 
         $year = $period->quarter === null;
 
         return ['units' => array_map(static fn (int $unitId): array => [
-            'unit'    => ['id' => $unitId, 'name' => $tree[$unitId]->name, 'parent_id' => $tree[$unitId]->parent_id === null ? null : (int) $tree[$unitId]->parent_id, 'dissolved' => $tree[$unitId]->trashed()],
+            'unit'    => ReachedUnits::described($tree[$unitId]),
             'own'     => ResultSummary::of($rows->filter(static fn (ResultRow $row): bool => $row->unit->id === $unitId), $year),
             'subtree' => ResultSummary::of($rows->filter(static fn (ResultRow $row): bool => in_array($unitId, $paths[$row->evaluationId], true)), $year),
-        ], array_keys($listed))];
+        ], $listed)];
     }
 
     /**
@@ -299,18 +275,6 @@ class PerformanceReports
                 ])->values()->all(),
             ])->sortBy(static fn (array $unit): array => [$unit['unit'] === null, $unit['unit']['name'] ?? ''])->values()->all(),
         ];
-    }
-
-    /**
-     * The deepest unit on every path.
-     *
-     * @param  list<list<int>>  $paths  each from a unit up to the root
-     */
-    private static function meeting(array $paths): int
-    {
-        $shared = count($paths) === 1 ? $paths[0] : array_intersect(...$paths);
-
-        return (int) Arr::first($paths[0], static fn (int $unitId): bool => in_array($unitId, $shared, true));
     }
 
     /** One the caller reaches in some quarter; never themselves. */

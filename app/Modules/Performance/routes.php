@@ -85,8 +85,10 @@ Route::middleware(['auth:sanctum', 'audit'])->name('performance.')->group(functi
     });
 
     // Reports by position, widened by `performance.reports.view`: `ReportReach`.
+    Route::get('/reports/filters', [ReportController::class, 'filters'])->name('reports.filters');
     Route::get('/reports/{report}', [ReportController::class, 'show'])->whereIn('report', PerformanceReports::REPORTS)->name('reports.show');
-    Route::get('/monthly', MonthlyBoardController::class)->name('monthly');
+    Route::get('/monthly/filters', [MonthlyBoardController::class, 'filters'])->name('monthly.filters');
+    Route::get('/monthly', [MonthlyBoardController::class, 'show'])->name('monthly');
 
     // By position too: `PerformanceNotes` says who writes and who reads.
     Route::prefix('notes')->name('notes.')->group(function () {

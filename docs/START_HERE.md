@@ -1593,8 +1593,14 @@ as work shifts did:
   it, المدير العام's «الدفعات», «تقييمات وحدتي», «خطط التحسين» and their tasks,
   and the rest of the evaluation's notifications. Server: `is_general_manager` on
   the abilities (API doc §20.18), two more filter views (§23.8), `can_open` on a
-  plan's tasks (§23.14). No migration. **Next:** dashboard part 3, reports and
-  the monthly board; then the employee app.
+  plan's tasks (§23.14). No migration.
+  ⚙️ **Dashboard part 3, the reports and the monthly board, is built** (2026-12-28;
+  plan `../erp-dashboard/docs/superpowers/plans/2026-12-28-performance-dashboard-reports.md`;
+  branches `performance-dashboard-reports-api` here and `performance-dashboard-reports`
+  there; **not pushed**): «تقارير الأداء» with its six tabs, a unit's page, a
+  person's page, and «لوحة الشهر». Server: what each reader may narrow them to,
+  `GET /performance/reports/filters` and `GET /performance/monthly/filters`
+  (§23.18, §23.19). No migration. **Next:** the employee app.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

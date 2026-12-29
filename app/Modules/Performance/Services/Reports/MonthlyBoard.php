@@ -30,6 +30,9 @@ use Illuminate\Validation\ValidationException;
  */
 class MonthlyBoard
 {
+    /** The earliest month shown. */
+    public const FIRST_MONTH = '2026-01';
+
     public const NOT_STARTED = 'لا تُعرض لوحة شهر لم يبدأ.';
 
     private const ATTENDANCE = ['scheduled_days', 'leave_days', 'absences', 'late', 'early', 'missing_checkouts'];
@@ -43,6 +46,23 @@ class MonthlyBoard
         private readonly UnitManagers $managers,
         private readonly AttendanceCalendar $calendar,
     ) {}
+
+    /**
+     * Those employed any day between the two. As a cycle reads employment: a
+     * deletion proves no departure, so someone who left counts only with a
+     * last day of work.
+     *
+     * @param  Builder<Employee>  $employees
+     * @return Builder<Employee>
+     */
+    public static function employed(Builder $employees, string $from, string $to): Builder
+    {
+        return $employees
+            ->where(static fn (Builder $hired) => $hired->whereNull('hire_date')->orWhereDate('hire_date', '<=', $to))
+            ->where(static fn (Builder $kept) => $kept->whereDate('termination_date', '>=', $from)
+                ->orWhere(static fn (Builder $still) => $still->whereNull('termination_date')->whereNull('deleted_at')
+                    ->where('status', '!=', EmployeeStatus::Terminated)));
+    }
 
     /**
      * @param  string  $month  YYYY-MM
@@ -66,18 +86,11 @@ class MonthlyBoard
         $placed = static fn (Employee $employee): ?int => $managing[$employee->id] ?? $employee->department_id;
         $within = isset($filters['department_id']) ? array_fill_keys(Department::subtreeIds([(int) $filters['department_id']]), true) : null;
 
-        $employees = $this->reach->employees($user)
+        $employees = self::employed($this->reach->employees($user), $first, $countedTo)
             ->matchingPeople(array_intersect_key($filters, ['employee_id' => true]))
-            ->where(static fn (Builder $hired) => $hired->whereNull('hire_date')->orWhereDate('hire_date', '<=', $last))
-            // As a cycle reads employment: a deletion proves no departure, so
-            // someone who left counts only with a last day of work.
-            ->where(static fn (Builder $kept) => $kept->whereDate('termination_date', '>=', $first)
-                ->orWhere(static fn (Builder $still) => $still->whereNull('termination_date')->whereNull('deleted_at')
-                    ->where('status', '!=', EmployeeStatus::Terminated)))
             ->orderBy('first_name')->orderBy('last_name')->orderBy('id')
             ->get()
-            ->filter(static fn (Employee $employee): bool => ($employee->hire_date?->toDateString() ?? $first) <= $countedTo
-                && ($within === null || isset($within[$placed($employee)])))
+            ->filter(static fn (Employee $employee): bool => $within === null || isset($within[$placed($employee)]))
             ->values();
 
         // Their own days: from the hire, to the last day, and attendance to today.

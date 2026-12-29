@@ -945,3 +945,25 @@ Dashboard part 2b, the route, 2026-12-27 (the same design; plan
 - **R6** — «بانتظار قراري» and «تقييمات وحدتي» keep their filters in the
   address, and offer only cycles and units that hold a row of that list.
 - **R7** — A request sent back opens with the earlier decision filled in.
+
+Dashboard part 3, the reports and the monthly board, 2026-12-28 (design
+`../erp-dashboard/docs/superpowers/specs/2026-12-28-performance-dashboard-reports-design.md`,
+approved by the owner that day; plan
+`../erp-dashboard/docs/superpowers/plans/2026-12-28-performance-dashboard-reports.md`).
+
+- **B1** — Each reader chooses only among the quarters, units and people they
+  reach: two answers on the server, by the reports' own reach, rather than
+  `departments.view` for every manager. A manager who reaches nobody yet gets
+  empty lists, not a refusal.
+- **B2** — The reports open on the newest quarter with something closed.
+- **B3** — A report's numbers show only under the filters they were asked with.
+- **B4** — With a unit chosen, `units` still lists the units above it and
+  `company` its إدارة, holding that unit's numbers; for a section's reader,
+  `company` lists the إدارة above it likewise. The dashboard shows none of them:
+  a row is a unit's own numbers, or it is not shown.
+- **B5** — A person's page always shows the whole year, and «عبر الفترات» up to
+  five years ending at it.
+- **B6** — The board's names are not links, and it opens no month outside 2026
+  to this year.
+- **B7** — The searches on these screens read أ إ آ, ة and ى as HR's import does:
+  a name is found however it was typed.

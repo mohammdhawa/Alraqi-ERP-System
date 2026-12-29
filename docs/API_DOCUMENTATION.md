@@ -2235,6 +2235,7 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzzz15| GET/POST | `/api/me/evaluations[/{evaluation}]`, `/acknowledge`, `/review-request` | bearer | — (self-scoped, §23.15) |
 | 18zzzzz16| GET    | `/api/performance/reports/{report}`          | bearer   | by position / `performance.reports.view` (§23.18) |
 | 18zzzzz17| GET    | `/api/performance/monthly?month=`            | bearer   | by position / `performance.reports.view` (§23.19) |
+| 18zzzzz18| GET    | `/api/performance/reports/filters`, `/api/performance/monthly/filters` | bearer | the same as what they narrow (§23.18, §23.19) |
 | 19| GET         | `/api/auth/audit-logs`                       | bearer   | `auth.audit.view`      |
 | 20| GET         | `/api/auth/audit-logs/{auditLog}`            | bearer   | `auth.audit.view`      |
 | 21| GET         | `/api/departments`                           | bearer   | `departments.view`     |
@@ -7596,6 +7597,21 @@ annual result.
 | `training` | `count`; `units: [{unit, people: [{employee, quarter, label, training_need}]}]` |
 
 ### 23.19 The monthly board — لوحة الشهر
+**What the pickers offer** (⚙️ 2026-12-28). `GET /api/performance/reports/filters`
+answers what this reader may narrow the reports to, by the same reach:
+
+```json
+{ "quarters": [{ "year": 2027, "quarter": 1, "label": "الربع الأول 2027", "closed": true }],
+  "units": [{ "id": 4, "name": "…", "parent_id": 2, "dissolved": false }],
+  "people": [{ "id": 12, "full_name": "…", "employee_number": "…" }] }
+```
+
+`quarters` are those with an evaluation the caller reaches, newest first; `closed`
+when at least one of them is issued or not issued. `units` are those `units` would
+list with no filter over every quarter, by depth then name. `people` are by name,
+departed ones too, and never the caller. Refused as the reports are; a manager
+who reaches nobody yet gets **empty lists, not a 403**.
+
 
 ⚙️ **New 2026-12-18.** `GET /api/performance/monthly?month=2027-03`, with
 `department_id` and `employee_id` to narrow it. Per employee for one month:
@@ -7624,3 +7640,8 @@ leave or excused. Someone deleted, or ended with no last day, is not on it: a
 deletion proves no departure. As criterion 01 counts them, an unexcused absence of a guard's
 duty counts three, and `missing_checkouts` counts an uncorrected missing check-out
 once a duty.
+
+⚙️ 2026-12-28. `GET /api/performance/monthly/filters` answers `{ "units": […] }`, in
+the shape of §23.18: the units the caller reaches someone in, by where each is
+placed **today**, and those above up to where they meet. Someone on no month from
+January 2026 to this one brings no unit. Refused as the board is.
