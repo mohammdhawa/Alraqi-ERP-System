@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Approvals\Services;
 
 use App\Modules\Approvals\Contracts\Approvable;
+use App\Modules\Approvals\Contracts\DecidedInPerson;
 use App\Modules\Approvals\Enums\ApprovalStatus;
 use App\Modules\Approvals\Enums\ApproverNotice;
 use App\Modules\Approvals\Enums\Decision;
@@ -25,6 +26,7 @@ use App\Shared\Support\NotificationEventCatalogue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -206,6 +208,10 @@ class ApprovalService
             /** @var Model&Approvable $subject */
             $subject = $approval->approvable;
 
+            if ($decision === Decision::Reject && $subject instanceof DecidedInPerson && trim((string) $note) === '') {
+                throw ValidationException::withMessages(['note' => 'اكتب سبب الرفض.']);
+            }
+
             $ends = $decision === Decision::Reject
                 && ($approval->rejection_policy === RejectionPolicy::Ends || $step->decisive);
 
@@ -280,21 +286,22 @@ class ApprovalService
      * The system administrator closes a request that cannot move. Unlike the
      * requester's withdrawal it is allowed after decisions: every decided
      * step stays as it was recorded, and the pending ones close. The owner's
-     * one further addition for documents (2026-11-23): only documents call
-     * it, and who may is the caller's to check. Leave and swaps never do.
+     * one further addition for documents (2026-11-23); the end of service
+     * calls it too, for one HR takes back and for what a leaver had asked,
+     * each saying why. Who may is the caller's to check.
      *
      * @throws ApprovalException
      */
-    public function cancel(Approval $approval): Approval
+    public function cancel(Approval $approval, SkipReason $because = SkipReason::ClosedByAdministrator): Approval
     {
-        return DB::transaction(function () use ($approval): Approval {
+        return DB::transaction(function () use ($approval, $because): Approval {
             $approval = $this->lockPending($approval->getKey(), 'لا يمكن إغلاق طلب ليس قيد الاعتماد.');
 
             /** @var Model&Approvable $subject */
             $subject = $approval->approvable;
             $pending = $approval->steps->filter(static fn (ApprovalStep $step): bool => $step->isPending());
 
-            $this->close($approval, $pending, ApprovalStatus::Cancelled, SkipReason::ClosedByAdministrator, $subject);
+            $this->close($approval, $pending, ApprovalStatus::Cancelled, $because, $subject);
 
             return $approval->fresh('steps');
         });
@@ -326,6 +333,10 @@ class ApprovalService
             $approval = $this->lockPending($step->approval_id, 'يمكن إعادة إسناد الطلبات قيد الاعتماد فقط.');
             $step = $this->stepOf($approval, $step);
             $toId = (int) $to->getKey();
+
+            if ($approval->approvable instanceof DecidedInPerson) {
+                throw new ApprovalException($approval->approvable::reassignmentRefusal());
+            }
 
             if (! $step->isPending()) {
                 throw new ApprovalException('يمكن إعادة إسناد خطوة بانتظار القرار فقط.');

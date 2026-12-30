@@ -64,7 +64,7 @@ class EmployeeContract extends Model
         $query->unrenewed()
             ->whereDate('starts_on', '<=', $today)
             ->whereDate('ends_on', '<=', Carbon::parse($today)->addDays($days)->toDateString())
-            ->whereHas('employee', static fn (Builder $employee) => $employee->employed())
+            ->whereHas('employee', static fn (Builder $employee) => $employee->employed()->notLeaving())
             ->orderBy('ends_on')->orderBy('id');
     }
 

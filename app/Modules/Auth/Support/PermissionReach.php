@@ -69,6 +69,9 @@ final class PermissionReach
         // Contracts (2026-12-30): EmployeePolicy per row on the record, the
         // page filtered on the builder.
         'hr.contracts.manage',
+        // The end of service (2026-12-31): EmployeePolicy per row on the
+        // record, the page filtered on the builder.
+        'hr.separations.manage',
         'auth.roles.assign',
         // Attendance (2026-10-16): AttendanceRecordPolicy per row, through the
         // employee's current unit; the records list filtered on the builder.

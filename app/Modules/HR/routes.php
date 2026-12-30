@@ -8,11 +8,13 @@ use App\Modules\HR\Controllers\EmployeeAssignmentController;
 use App\Modules\HR\Controllers\EmployeeContractController;
 use App\Modules\HR\Controllers\EmployeeController;
 use App\Modules\HR\Controllers\EmployeeImportController;
+use App\Modules\HR\Controllers\EmployeeSeparationController;
 use App\Modules\HR\Controllers\EmployeeWarningController;
 use App\Modules\HR\Controllers\FiledDocumentController;
 use App\Modules\HR\Controllers\JobTitleController;
 use App\Modules\HR\Controllers\PaperRequirementController;
 use App\Modules\HR\Controllers\PaperUploadController;
+use App\Modules\HR\Controllers\SeparationController;
 use App\Modules\HR\Controllers\WarningTypeController;
 use App\Modules\HR\Models\EmployeeImportRun;
 use App\Modules\Scheduling\Controllers\EmployeeShiftChangeController;
@@ -117,6 +119,18 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
     Route::get('contracts', [ContractController::class, 'index'])
         ->middleware('permission:hr.contracts.manage')->name('contracts.index');
 
+    // إنهاء الخدمة — over everyone (end-of-service design §12). The service
+    // decides whose, since one's own is a 404 for the administrator too.
+    Route::prefix('separations')->name('separations.')->whereNumber('separation')->group(function () {
+        // No permission: المدير العام reads what he decides, and may hold none.
+        Route::get('/{separation}', [SeparationController::class, 'show'])->name('show');
+        Route::middleware('permission:hr.separations.manage')->group(function () {
+            Route::get('/', [SeparationController::class, 'index'])->name('index');
+            Route::patch('/{separation}', [SeparationController::class, 'update'])->name('update');
+            Route::post('/{separation}/cancel', [SeparationController::class, 'cancel'])->name('cancel');
+        });
+    });
+
     // The employee file: what employees sent, until HR decides (design §5).
     Route::prefix('paper-uploads')->name('paper-uploads.')->middleware('permission:hr.papers.manage')->group(function () {
         Route::get('/', [PaperUploadController::class, 'index'])->name('index');
@@ -194,6 +208,12 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
             Route::patch('employees/{employee}/contracts/{contract}', [EmployeeContractController::class, 'update'])->name('contracts.update');
             Route::delete('employees/{employee}/contracts/{contract}', [EmployeeContractController::class, 'destroy'])->name('contracts.destroy');
             Route::post('employees/{employee}/contracts/{contract}/copy', [EmployeeContractController::class, 'copy'])->name('contracts.copy');
+        });
+
+        // إنهاء الخدمة — one person's leaving (its design §12). Never one's own.
+        Route::middleware(['permission:hr.separations.manage', 'can:manageSeparations,employee'])->group(function () {
+            Route::get('employees/{employee}/separations', [EmployeeSeparationController::class, 'index'])->name('separations.index');
+            Route::post('employees/{employee}/separations', [EmployeeSeparationController::class, 'store'])->name('separations.store');
         });
 
         // جدول الدوام — a person's schedule spans (work shifts spec §9.2): HR

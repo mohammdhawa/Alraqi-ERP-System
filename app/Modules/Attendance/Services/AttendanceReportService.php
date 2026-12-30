@@ -16,6 +16,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\HR\Enums\EmployeeStatus;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Resources\EmployeeStub;
+use App\Modules\HR\Support\SeparationPrivacy;
 use App\Shared\Support\Actor;
 use App\Shared\Support\OutOfScope;
 use App\Shared\Support\RequestRowScopes;
@@ -404,7 +405,7 @@ class AttendanceReportService
             OutOfScope::deny('هذا الموظف خارج نطاق صلاحياتك.')->authorize();
         }
 
-        return $this->days($employee, $from, $to, $state, $workingDaysOnly, $sort);
+        return $this->days(SeparationPrivacy::seenBy($user, $employee), $from, $to, $state, $workingDaysOnly, $sort);
     }
 
     /**

@@ -67,6 +67,7 @@ final class AuditTargetStub
         'employee_paper_upload'      => 'ورقة مرسلة',
         'employee_paper_requirement' => 'ورقة مطلوبة',
         'employee_contract'   => 'عقد عمل',
+        'employee_separation' => 'إنهاء خدمة',
         'employee_warning'    => 'إنذار',
         'job_title'           => 'مسمى وظيفي',
         'department'          => 'وحدة تنظيمية',

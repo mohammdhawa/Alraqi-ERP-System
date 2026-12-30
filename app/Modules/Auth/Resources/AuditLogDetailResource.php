@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Resources;
 
 use App\Modules\Auth\Models\User;
+use App\Modules\HR\Services\EmployeeSeparations;
+use App\Modules\HR\Support\SeparationPrivacy;
 use App\Shared\Services\AccessScope;
 use Illuminate\Http\Request;
 
@@ -140,6 +142,9 @@ class AuditLogDetailResource extends AuditLogResource
         // storage: whoever works in HR could otherwise read here what was said
         // of them (contracts design §7, §8).
         'employee_contract'   => ['hr.employees.view'],
+        // Why someone leaves, HR's note and what they had open (end-of-service
+        // design §9). Their own rows reach nobody: `SeparationPrivacy`.
+        'employee_separation' => ['hr.separations.manage'],
         'employee_warning'    => ['hr.warnings.view'],
         'job_title'           => ['hr.job_titles.view'],
         'department'          => ['departments.view'],
@@ -290,6 +295,12 @@ class AuditLogDetailResource extends AuditLogResource
 
         if ($permissions === null) {
             return false;
+        }
+
+        // Why an end of service was refused is on its approval's step, and is
+        // no more for `approvals.view` than the record is (its design §9).
+        if (SeparationPrivacy::isApprovalRow($this->resource)) {
+            $permissions = [...$permissions, EmployeeSeparations::PERMISSION];
         }
 
         // EVERY permission listed, not any of them. The map is a conjunction:

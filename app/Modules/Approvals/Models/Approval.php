@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Approvals\Models;
 
+use App\Modules\Approvals\Contracts\DecidedInPerson;
 use App\Modules\Approvals\Enums\ApprovalStatus;
 use App\Modules\Approvals\Enums\RejectionPolicy;
 use App\Modules\Approvals\Enums\StepStatus;
 use App\Modules\Approvals\Policies\ApprovalPolicy;
 use App\Modules\HR\Models\Employee;
+use App\Modules\HR\Support\SeparationPrivacy;
 use App\Shared\Traits\HasAuditLog;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -57,6 +60,18 @@ class Approval extends Model
         ];
     }
 
+    /**
+     * In a URL, one about the end of the reader's own service is not found,
+     * whatever they may otherwise read or do (end-of-service design §9): here,
+     * before any policy, since an administrator is let past those.
+     */
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        $approval = parent::resolveRouteBinding($value, $field);
+
+        return $approval instanceof self && SeparationPrivacy::isAbout($approval, request()->user()?->employee_id) ? null : $approval;
+    }
+
     public function approvable(): MorphTo
     {
         return $this->morphTo();
@@ -84,6 +99,12 @@ class Approval extends Model
     public function isPending(): bool
     {
         return $this->status === ApprovalStatus::Pending;
+    }
+
+    /** Whether its decision belongs to its approver alone (`DecidedInPerson`). */
+    public function isDecidedInPerson(): bool
+    {
+        return is_a(Relation::getMorphedModel($this->approvable_type) ?? $this->approvable_type, DecidedInPerson::class, true);
     }
 
     /**

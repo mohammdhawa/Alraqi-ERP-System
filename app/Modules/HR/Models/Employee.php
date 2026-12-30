@@ -17,9 +17,11 @@ use App\Modules\HR\Enums\Gender;
 use App\Modules\HR\Enums\Governorate;
 use App\Modules\HR\Enums\MaritalStatus;
 use App\Modules\HR\Enums\SalaryMode;
+use App\Modules\HR\Enums\SeparationStatus;
 use App\Modules\HR\Exceptions\AssignmentConflictException;
 use App\Modules\HR\Exceptions\EmployeeClassificationException;
 use App\Modules\HR\Exceptions\EmployeeNumberException;
+use App\Modules\HR\Exceptions\SeparationException;
 use App\Modules\HR\Policies\EmployeePolicy;
 use App\Modules\HR\Support\EmployeeClassificationGuard;
 use App\Modules\HR\Support\HireDateGuard;
@@ -349,6 +351,14 @@ class Employee extends Model
             }
         });
 
+        // Someone whose leaving is under way is not deleted from under it
+        // (end-of-service design §4.2).
+        static::deleting(function (self $employee): void {
+            if ($employee->separations()->open()->exists()) {
+                throw SeparationException::conflict('أُلغِ إنهاء خدمته أولاً، ثم احذف السجل.');
+            }
+        });
+
         // A deleted employee frees their number (I1, 2026-10-24): K2's answer
         // to a wrong number is "delete and add again", and the deleted record
         // must not keep the number from its owner — nor be what the import
@@ -529,7 +539,14 @@ class Employee extends Model
             'organizational_grade' => $this->organizational_grade,
         ];
 
+        // Someone who has left does not move: the record is being corrected
+        // (end-of-service design §6).
+        $hasLeft = ! $created && $this->status === EmployeeStatus::Terminated && ! $this->wasChanged('status');
+
         if (! $open instanceof EmployeeAssignment) {
+            if ($hasLeft) {
+                return;
+            }
             $this->assignments()->create($posting + [
                 'from_date' => $this->hire_date ?? now()->toDateString(),
                 'reason'    => AssignmentReason::Hire,
@@ -540,7 +557,7 @@ class Employee extends Model
 
         // A correction (see correct()) amends the open posting in place: the
         // person did not move, the record was wrong.
-        if ($this->correcting) {
+        if ($this->correcting || $hasLeft) {
             $open->update($posting);
 
             return;
@@ -689,6 +706,18 @@ class Employee extends Model
         return $this->hasMany(EmployeeContract::class);
     }
 
+    /** @return HasMany<EmployeeSeparation, $this> every leaving recorded, whatever became of it */
+    public function separations(): HasMany
+    {
+        return $this->hasMany(EmployeeSeparation::class);
+    }
+
+    /** @return HasOne<EmployeeSeparation, $this> the one waiting for a decision or for its last day */
+    public function openSeparation(): HasOne
+    {
+        return $this->hasOne(EmployeeSeparation::class)->open();
+    }
+
     /**
      * The personal photo (الصورة الشخصية) — the newest live one. An upload
      * replaces the previous one (work order §4.8, 2026-10-19), so there is
@@ -724,6 +753,19 @@ class Employee extends Model
             static fn (EmployeeStatus $status): int => $status->value,
             array_filter(EmployeeStatus::cases(), static fn (EmployeeStatus $status): bool => $status->isEmployed()),
         ));
+    }
+
+    /** @param  Builder<self>  $query  but those whose leaving is approved: nothing is planned for them past it */
+    public function scopeNotLeaving(Builder $query): void
+    {
+        $query->whereDoesntHave('separations', static fn (Builder $record) => $record->where('status', SeparationStatus::Approved));
+    }
+
+    /** @param  Builder<self>  $query  those who left with no reason on record (end-of-service design §11) */
+    public function scopeUnrecorded(Builder $query): void
+    {
+        $query->where('status', EmployeeStatus::Terminated)
+            ->whereDoesntHave('separations', static fn (Builder $record) => $record->where('status', SeparationStatus::Closed));
     }
 
     /**

@@ -9,9 +9,13 @@ use App\Modules\Departments\Enums\Sector;
 use App\Modules\Departments\Exceptions\DepartmentHasChildrenException;
 use App\Modules\Departments\Exceptions\DepartmentHierarchyException;
 use App\Modules\Departments\Exceptions\DepartmentIsRootException;
+use App\Modules\Departments\Exceptions\ManagerIsLeavingException;
 use App\Modules\Departments\Exceptions\ManagerOfAnotherUnitException;
 use App\Modules\Departments\Support\DepartmentHierarchyGuard;
+use App\Modules\HR\Enums\EmployeeStatus;
 use App\Modules\HR\Models\Employee;
+use App\Modules\HR\Models\EmployeeSeparation;
+use App\Modules\HR\Services\EmployeeSeparations;
 use App\Shared\Traits\HasAuditLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -165,13 +169,19 @@ class Department extends Model
             // `departments:managers-of-several` lists those rows for HR.
             if ($department->manager_id !== null && $department->isDirty('manager_id')) {
                 self::refuseSecondUnit((int) $department->manager_id, $department->exists ? (int) $department->getKey() : null);
+                self::refuseLeaver((int) $department->manager_id);
             }
         });
 
-        // A restored unit brings its manager back: checked as a naming is.
+        // A restored unit brings its manager back: checked as a naming is. One
+        // who has left meanwhile is not brought back, and does not stop it.
         static::restoring(function (self $department): void {
+            if ($department->manager_id !== null && self::hasLeft((int) $department->manager_id)) {
+                $department->manager_id = null;
+            }
             if ($department->manager_id !== null) {
                 self::refuseSecondUnit((int) $department->manager_id, (int) $department->getKey());
+                self::refuseLeaver((int) $department->manager_id);
             }
         });
 
@@ -216,6 +226,32 @@ class Department extends Model
         if ($other !== null) {
             throw new ManagerOfAnotherUnitException($other->name);
         }
+    }
+
+    /**
+     * Someone who is leaving is not given a unit: what becomes of it was asked
+     * when their leaving was recorded (end-of-service design §5). Nor is
+     * someone who has left. Whoever names themself is let through, since the
+     * refusal would tell them; closing then leaves the post empty.
+     *
+     * @throws ManagerIsLeavingException
+     */
+    private static function refuseLeaver(int $employeeId): void
+    {
+        if (self::hasLeft($employeeId)) {
+            throw ManagerIsLeavingException::left();
+        }
+        if (EmployeeSeparations::isOwn(auth()->user(), $employeeId)) {
+            return;
+        }
+        if (EmployeeSeparation::query()->where('employee_id', $employeeId)->open()->exists()) {
+            throw new ManagerIsLeavingException;
+        }
+    }
+
+    private static function hasLeft(int $employeeId): bool
+    {
+        return Employee::withTrashed()->whereKey($employeeId)->where('status', EmployeeStatus::Terminated)->exists();
     }
 
     /**

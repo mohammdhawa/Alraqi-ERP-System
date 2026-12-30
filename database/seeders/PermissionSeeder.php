@@ -63,6 +63,11 @@ class PermissionSeeder extends Seeder
             // §8). Seeded into no role; nobody records their own, so two
             // holders at least, with hr.employees.view.
             'hr.contracts.manage',
+            // The end of service (docs/superpowers/specs/
+            // 2026-12-31-end-of-service-design.md §9). Seeded into no role;
+            // nobody records their own, so two holders at least, with
+            // hr.employees.view.
+            'hr.separations.manage',
         ],
         // Auth module.
         //
@@ -202,6 +207,7 @@ class PermissionSeeder extends Seeder
         'hr.warning_types.manage'   => 'إدارة أنواع الإنذارات',
         'hr.papers.manage'          => 'إدارة أوراق الموظفين',
         'hr.contracts.manage'       => 'إدارة عقود الموظفين',
+        'hr.separations.manage'     => 'إدارة إنهاء الخدمة',
         'auth.users.view'           => 'عرض المستخدمين',
         'auth.users.create'         => 'إنشاء مستخدم',
         'auth.users.update'         => 'تعديل مستخدم',

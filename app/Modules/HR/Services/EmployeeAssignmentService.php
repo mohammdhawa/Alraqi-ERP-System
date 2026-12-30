@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\HR\Services;
 
+use App\Modules\HR\Enums\EmployeeStatus;
+use App\Modules\HR\Exceptions\AssignmentConflictException;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeAssignment;
 use Illuminate\Support\Carbon;
@@ -81,6 +83,9 @@ class EmployeeAssignmentService
             // omitted field inherits committed state rather than whatever the
             // caller's in-memory instance happened to hold.
             $locked = Employee::whereKey($employee->getKey())->lockForUpdate()->first() ?? $employee;
+            if ($locked->status === EmployeeStatus::Terminated) {
+                throw new AssignmentConflictException('انتهت خدمة هذا الموظف.');
+            }
 
             $from = Carbon::parse($data['from_date'] ?? now()->toDateString())->startOfDay();
             $open = $employee->currentAssignment()->first();
