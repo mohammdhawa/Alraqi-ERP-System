@@ -14,10 +14,12 @@ use App\Modules\Attendance\Support\AttendanceCalendar;
 use App\Modules\Auth\Enums\ScopeType;
 use App\Modules\Auth\Models\User;
 use App\Modules\Departments\Models\Department;
+use App\Modules\HR\Enums\AssignmentReason;
 use App\Modules\HR\Enums\EmployeeStatus;
 use App\Modules\HR\Enums\SeparationReason;
 use App\Modules\HR\Enums\SeparationStatus;
 use App\Modules\HR\Models\Employee;
+use App\Modules\HR\Models\EmployeeAssignment;
 use App\Modules\HR\Models\EmployeeSeparation;
 use App\Modules\Leave\Enums\LeaveOrigin;
 use App\Modules\Leave\Enums\LeaveStatus;
@@ -118,6 +120,48 @@ trait SeparationFixtures
         }
 
         return $record;
+    }
+
+    /** Someone hired on 2020-01-01 whose service ended and who came back: two periods, two postings. */
+    protected function returned(string $lastDay, string $back, array $with = []): Employee
+    {
+        $employee = $this->leaver($with);
+        $this->leftOn($employee, $lastDay);
+        $this->backOn($employee, $back);
+
+        return $employee;
+    }
+
+    /** Their service ended on a day, as a closing leaves it. */
+    protected function leftOn(Employee $employee, string $lastDay, array $extra = []): EmployeeSeparation
+    {
+        $record = $this->separationOf($employee, $lastDay, [
+            'status'    => SeparationStatus::Closed,
+            'starts_on' => $employee->hire_date?->toDateString(),
+            'closed_at' => now(),
+            ...$extra,
+        ]);
+        DB::table('employees')->where('id', $employee->id)->update(['status' => EmployeeStatus::Terminated->value, 'termination_date' => $lastDay]);
+        DB::table('employee_assignments')->where('employee_id', $employee->id)->whereNull('to_date')->update(['to_date' => $lastDay]);
+        DB::table('users')->where('employee_id', $employee->id)->update(['is_active' => false]);
+        $employee->refresh();
+
+        return $record;
+    }
+
+    /** Back at work in the unit they left, as a return leaves it; the account waits. */
+    protected function backOn(Employee $employee, string $day): void
+    {
+        DB::table('employees')->where('id', $employee->id)
+            ->update(['status' => EmployeeStatus::Active->value, 'hire_date' => $day, 'termination_date' => null]);
+        EmployeeAssignment::create([
+            'employee_id'   => $employee->id,
+            'department_id' => $employee->department_id,
+            'job_title_id'  => $employee->job_title_id,
+            'from_date'     => $day,
+            'reason'        => AssignmentReason::Hire,
+        ]);
+        $employee->refresh();
     }
 
     /**

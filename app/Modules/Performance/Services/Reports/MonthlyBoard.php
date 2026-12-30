@@ -8,13 +8,12 @@ use App\Modules\Attendance\Support\AttendanceCalendar;
 use App\Modules\Auth\Models\User;
 use App\Modules\Departments\Models\Department;
 use App\Modules\Documents\Services\UnitManagers;
-use App\Modules\HR\Enums\EmployeeStatus;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Resources\EmployeeStub;
+use App\Modules\HR\Support\WorkPeriods;
 use App\Modules\Performance\Services\QuarterDays;
 use App\Modules\Tasks\Services\TaskPerformance;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -48,23 +47,6 @@ class MonthlyBoard
     ) {}
 
     /**
-     * Those employed any day between the two. As a cycle reads employment: a
-     * deletion proves no departure, so someone who left counts only with a
-     * last day of work.
-     *
-     * @param  Builder<Employee>  $employees
-     * @return Builder<Employee>
-     */
-    public static function employed(Builder $employees, string $from, string $to): Builder
-    {
-        return $employees
-            ->where(static fn (Builder $hired) => $hired->whereNull('hire_date')->orWhereDate('hire_date', '<=', $to))
-            ->where(static fn (Builder $kept) => $kept->whereDate('termination_date', '>=', $from)
-                ->orWhere(static fn (Builder $still) => $still->whereNull('termination_date')->whereNull('deleted_at')
-                    ->where('status', '!=', EmployeeStatus::Terminated)));
-    }
-
-    /**
      * @param  string  $month  YYYY-MM
      * @param  array<string, mixed>  $filters  `department_id` (where each is placed today, and its subtree), `employee_id`
      * @return array{month: string, counted_to: string, people: list<array<string, mixed>>, totals: array<string, int>}
@@ -86,18 +68,20 @@ class MonthlyBoard
         $placed = static fn (Employee $employee): ?int => $managing[$employee->id] ?? $employee->department_id;
         $within = isset($filters['department_id']) ? array_fill_keys(Department::subtreeIds([(int) $filters['department_id']]), true) : null;
 
-        $employees = self::employed($this->reach->employees($user), $first, $countedTo)
+        $employees = $this->reach->employees($user)
+            ->employedBetween($first, $countedTo)
+            ->with('pastPeriods')
             ->matchingPeople(array_intersect_key($filters, ['employee_id' => true]))
             ->orderBy('first_name')->orderBy('last_name')->orderBy('id')
             ->get()
             ->filter(static fn (Employee $employee): bool => $within === null || isset($within[$placed($employee)]))
             ->values();
 
-        // Their own days: from the hire, to the last day, and attendance to today.
+        // Their own days: from the hire, to the last day, and attendance to
+        // today. Nothing is counted between two periods of work.
         $month = $attendance = [];
         foreach ($employees as $employee) {
-            $from = max($first, $employee->hire_date?->toDateString() ?? $first);
-            $to = min($last, $employee->termination_date?->toDateString() ?? $last);
+            ['from' => $from, 'to' => $to] = WorkPeriods::of($employee)->within($first, $last);
             $month[$employee->id] = [$from, $to];
             $attendance[$employee->id] = [$from, min($to, $countedTo)];
         }

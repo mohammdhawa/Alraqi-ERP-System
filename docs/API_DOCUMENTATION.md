@@ -1541,7 +1541,7 @@ edited, must stop doing so. What it gets otherwise:
 | Sent | **422** |
 | --- | --- |
 | `status: 3` for someone who has not left | `status`: `تُنهى الخدمة من «إنهاء الخدمة».` |
-| `status` `1` or `2` for someone who has | `status`: `انتهت خدمة هذا الموظف، ولا تُغيَّر حالته من هنا.` |
+| `status` `1` or `2` for someone who has | `status`: `يُعاد الموظف إلى العمل من «إعادة إلى العمل» في سجله.` (§8.10) |
 | another `termination_date`, on create too | `termination_date`: `يُسجَّل آخر يوم عمل من «إنهاء الخدمة».` |
 
 One exception: `termination_date: null` clears a last day the old form left on
@@ -1566,6 +1566,13 @@ cannot follow:
   history: `لا يمكن نقل تاريخ التعيين إلى ما بعد نهاية التعيين الأول (…)…`
 - the first posting is not a تعيين (hired with no unit, placed later) and the
   new date falls after it: `لا يمكن أن يكون تاريخ التعيين بعد بداية أول تعيين مسجّل للموظف (…).`
+
+⚙️ **After a return to work (§8.10) `hire_date` is the return date**, and the
+posting that follows it is the return's; the first period no longer changes from
+here. It stays after that period's last day — `تاريخ التعيين يجب أن يكون بعد آخر يوم من فترة العمل السابقة (2026-03-31).`
+— and may not be emptied: `تاريخ العودة إلى العمل مطلوب.` The first hire date is
+`first_hired_on` of `GET …/periods`. For someone who has left, a corrected
+`hire_date` moves the `starts_on` of the record that closed their service.
 
 **Cross-field rules (422).** These are enforced for every writer, not just HTTP:
 
@@ -2103,7 +2110,15 @@ The first needs `hr.employees.view` over the employee; the rest need
 
 - `ends_on` is the date signed, `null` when open. **`counts_until` is the day it
   really ends**: `ends_on`, or the day before the next contract starts, whichever
-  is sooner. Two are never in force on one day.
+  is sooner. Two are never in force on one day. ⚙️ **A contract also ends with the
+  service**: on the last day of the period of work it began in (§8.10), whatever
+  it was signed for.
+- ⚙️ After a return to work only contracts begun since that last day count: with
+  none, `state` is `missing` for whoever needs one, `null` for the rest, and the
+  old one brings no reminder and no question to the manager. A renewal recorded
+  **before** the service was closed is of the old period too, though it was to
+  begin later: it never counted, and its `counts_until` is that last day, which is
+  before its own `starts_on`.
 - `copy` is `null` with no signed copy, and **absent** for a caller without
   `hr.employees.viewSalary` over the employee, who still reads `has_copy`. Its
   file is §8.6's `…/filed-documents/{id}/file`.
@@ -2217,6 +2232,8 @@ them nothing at any point.**
 ```
 GET    /api/hr/employees/{employee}/separations?last_day=
 POST   /api/hr/employees/{employee}/separations
+POST   /api/hr/employees/{employee}/return
+GET    /api/hr/employees/{employee}/periods
 GET    /api/hr/separations?state=&reason=&department_id=&from=&to=&search=&page=&per_page=
 GET    /api/hr/separations/{separation}
 PATCH  /api/hr/separations/{separation}
@@ -2224,12 +2241,14 @@ POST   /api/hr/separations/{separation}/cancel
 ```
 
 All need `hr.separations.manage` over the employee, or within its scope for the
-page, but one: **`GET /api/hr/separations/{separation}` is also open to whoever
-its approval was sent to**, before and after deciding, with no permission.
+page, but two: **`GET /api/hr/separations/{separation}` is also open to whoever
+its approval was sent to**, before and after deciding, with no permission; and
+`GET …/periods` needs `hr.employees.view`.
 
 ⚠️ **One's own is hidden, from the administrator too.** The page and its counts
 leave it out; the record, its approval and its endpoints are **404**, and
-recording one is **403** «إنهاء خدمتك يسجّله شخص آخر.»
+recording one is **403** «إنهاء خدمتك يسجّله شخص آخر.» Nor does anyone return
+themself: **403** «إعادتك إلى العمل يسجّلها شخص آخر.»
 
 | `state` | | |
 |---|---|---|
@@ -2260,7 +2279,8 @@ The last column is what the page's `state` filter takes.
   },
   "current": null,
   "records": [],
-  "completes": false
+  "completes": false,
+  "return": null
 }
 ```
 
@@ -2279,6 +2299,8 @@ The last column is what the page's `state` filter takes.
 - `current` is the open record or `null`, and `records` all of them, newest first,
   both as below.
 - `completes`: they are منتهي الخدمة with no reason on record (below).
+- `return`: what «إعادة إلى العمل» starts from (below); `null` unless they may be
+  returned.
 
 **Record** — `POST …/employees/{employee}/separations`:
 
@@ -2305,7 +2327,7 @@ well.
                 "department": { "id": 3, "name": "إدارة المشاريع" }, "job_title": { "id": 7, "name": "مهندس مدني" } },
   "state": { "value": 1, "label": "بانتظار الاعتماد" },
   "reason": { "value": 1, "label": "استقالة" }, "company": null,
-  "last_day": "2027-01-31", "days_left": 31,
+  "last_day": "2027-01-31", "returned_on": null, "days_left": 31,
   "open": { "tasks": 2, "approvals": 1, "documents": 0, "evaluations": 3, "to_settle": 6 },
   "explanation": null, "note": "قدّم استقالته في 2026-12-28", "starts_on": null,
   "unit": { "id": 3, "name": "إدارة المشاريع",
@@ -2326,6 +2348,7 @@ well.
   longer take it, so the post is empty. It is `null` on one refused, cancelled, or
   completed for someone who had already left.
 - `starts_on` is the first day of the period that ended, written at closing.
+- `returned_on` is the day they came back to work after it, or `null`.
 - `can` is the caller's: draw the buttons from it. **Approving and refusing are the
   approval's own endpoints** (§15.4) on `approval_id`; **a refusal needs a
   `note`**. Withdrawing (§15.6) is for whoever recorded it.
@@ -2337,7 +2360,9 @@ well.
   choice as a whole. The approval stands. **200** «حُفظ خيار الوحدة.»
 - once it is closed (`can.correct`): any of `reason`, `company`, `explanation`,
   `last_day` and `note`; what is not sent stays. The employee's last day and the
-  posting it ended follow. The status and the account do not change. **200**
+  posting it ended follow. The status and the account do not change. After a
+  return only that period changes, and its last day stays before the return: **422**
+  on `last_day` «آخر يوم عمل يجب أن يسبق العودة إلى العمل (2026-05-10).» **200**
   «حُفظ التصحيح.»
 
 **`POST …/cancel`** takes `reason` (3–500 characters), until it is closed, from
@@ -2348,6 +2373,84 @@ any holder: the employee stays, and the last day is cleared. **200** «أُلغ�
 `unrecorded`. The same `POST` completes it: «سُجّل سبب انتهاء الخدمة.», `state` `3` at
 once, with no approval and no message, but to a manager given their unit. The
 status and the account stay as they are. `last_day` may not be in the future.
+Until it is completed they cannot be returned to work.
+
+**Someone who left is back** — `POST …/employees/{employee}/return`, «إعادة إلى
+العمل». The same record, with a second period of work: no approval, and nothing
+of the first period changes. They are نشط, `hire_date` is the return date, the last
+day is cleared, and a new تعيين posting opens. If the leaving was approved late, a
+posting that ran past the last day is ended on it, and one that began after it is
+removed: neither was worked.
+
+| Field | Rule |
+|---|---|
+| `returns_on` | required, `YYYY-MM-DD`; after the last day, and not in the future |
+| `department_id` | required: a unit within the caller's scope |
+| `job_title_id` | optional; left out, it stays as it was |
+| `organizational_grade` | optional, `1`–`5`; left out, it stays. **Needs `hr.employees.viewSalary`** over both units, else **422** «لا تملك صلاحية تعديل حقول الرواتب ومعاييرها.» |
+| `employment_type` | optional (§8.5); left out, it stays |
+
+**200** «أُعيد الموظف إلى العمل.»:
+
+```json
+{ "employee_id": 42, "hire_date": "2026-05-10", "account": { "id": 57, "is_active": false } }
+```
+
+⚠️ **The account stays disabled** until someone who may manage accounts enables it
+(§4.3): say so, and link there. `account` is `null` when they have none. Nobody is
+notified. They do not get their old unit back. What was theirs and nobody moved is
+theirs again: the work schedule, open tasks, and approved leave after the return.
+A date in the past counts from that day: a scheduled day with no check-in is an
+absence until it is excused.
+
+The form starts from `return` of `GET …/employees/{employee}/separations`:
+
+```json
+"return": {
+  "earliest": "2026-04-01",
+  "department": { "id": 3, "name": "إدارة المشاريع" }, "job_title": { "id": 7, "name": "مهندس مدني" },
+  "employment_type": 4, "organizational_grade": 3,
+  "schedule": { "id": 2, "name": "دوام الحراسة" },
+  "account": { "id": 57, "is_active": false }
+}
+```
+
+`earliest` is the first day `returns_on` may be. `department` is `null` when the
+unit has been dissolved: ask for one. `schedule` is the one they would come back
+to; `null` is the company's default. `organizational_grade` is **absent** without
+`hr.employees.viewSalary`.
+
+| Refusal of a return | |
+|---|---|
+| **422** on `returns_on` | «تاريخ العودة يجب أن يكون بعد 2026-03-31.» · «تاريخ العودة لا يكون في المستقبل.» |
+| **409** «هذا الموظف على رأس عمله.» | they have not left, or someone returned them first |
+| **409** «أكمِل سبب انتهاء خدمته وآخر يوم عمل أولاً.» | no reason on record (above) |
+| **403** «إعادتك إلى العمل يسجّلها شخص آخر.» | one's own |
+| **403** «لا يمكنك إسناد موظف إلى وحدة تنظيمية خارج نطاق صلاحياتك.» | the new unit |
+
+**Periods of work** — `GET …/employees/{employee}/periods`, «فترات العمل», oldest
+first:
+
+```json
+{
+  "first_hired_on": "2020-01-01",
+  "periods": [
+    { "from": "2020-01-01", "to": "2020-01-10", "days": 10, "current": false,
+      "separation_id": 7, "reason": { "value": 1, "label": "استقالة" } },
+    { "from": "2024-02-01", "to": null, "days": null, "current": true, "separation_id": null, "reason": null }
+  ]
+}
+```
+
+`days` counts both ends, and is `null` while the period goes on or when one of the
+dates is not known. `separation_id` and `reason` are **absent** without
+`hr.separations.manage` over the employee, and always of one's own, where a last
+day still to come is not shown either.
+
+⚙️ **The days between two periods are not employment, everywhere:** attendance
+shows them as `7` عطلة, neither expected nor absent (§14); a task that fell due on
+one counts for nobody (§22.12); and an evaluation or a monthly board that has days
+of both periods is one, over the days worked (§23.3, §23.19).
 
 | Refusal | |
 |---|---|
@@ -2369,7 +2472,7 @@ above. Open ones come by last day, the soonest first; the others newest first;
 {
   "data": [{ "id": 7, "employee": { "…": "as above" }, "state": { "value": 2, "label": "معتمد" },
              "reason": { "value": 1, "label": "استقالة" }, "company": null, "last_day": "2027-01-31",
-             "days_left": 31, "open": { "tasks": 4, "approvals": 2, "documents": 0, "evaluations": 0, "to_settle": 6 } }],
+             "returned_on": null, "days_left": 31, "open": { "tasks": 4, "approvals": 2, "documents": 0, "evaluations": 0, "to_settle": 6 } }],
   "meta": { "…": "…" },
   "counts": { "pending": 2, "approved": 3, "closed": 41, "rejected": 1, "cancelled": 0, "unrecorded": 6 },
   "reasons": [{ "value": 1, "label": "استقالة", "asks": null, "needs_approval": true }]
@@ -2378,8 +2481,8 @@ above. Open ones come by last day, the soonest first; the others newest first;
 
 `counts` obeys every filter **but `state`**, for tabs. `from` and `to` are the last
 day's; `department_id` includes the units under it; `search` reads names and the
-number. An `unrecorded` row has `null` for `id`, `state`, `reason`, `days_left`
-and `open`, and `last_day` as stored, which may be `null`: complete it from the
+number. An `unrecorded` row has `null` for `id`, `state`, `reason`, `returned_on`,
+`days_left` and `open`, and `last_day` as stored, which may be `null`: complete it from the
 employee. A closed row's `open` is what was open at closing.
 
 **At closing** (`hr:separations-close`, hourly), once the last day is over in
@@ -2796,6 +2899,8 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzxv4| GET     | `/api/hr/separations/{separation}` | bearer | `hr.separations.manage` over the employee, or a step of its approval (§8.10) |
 | 18zzzxv5| PATCH   | `/api/hr/separations/{separation}` | bearer | `hr.separations.manage` over the employee (§8.10) |
 | 18zzzxv6| POST    | `/api/hr/separations/{separation}/cancel` | bearer | `hr.separations.manage` over the employee (§8.10) |
+| 18zzzxv7| POST    | `/api/hr/employees/{employee}/return` | bearer | `hr.separations.manage` + row scope (§8.10) |
+| 18zzzxv8| GET     | `/api/hr/employees/{employee}/periods` | bearer | `hr.employees.view` + row scope (§8.10) |
 | 18zzzxw| GET      | `/api/me/contracts` | bearer | — (self-scoped, §17.6) |
 | 18zzzxx| GET      | `/api/me/contract-renewals` | bearer | — (self-scoped, §17.7) |
 | 18zzzxy| PUT      | `/api/me/contract-renewals/{contract}` | bearer | — (the employee's direct manager, §17.7) |
@@ -3335,7 +3440,8 @@ Legacy used two names for a completed day (`checked_out` on the board,
 `present` in the grid); both are `2` here. ⚙️ 2026-11-09: `7` is a date
 without a shift in the person's schedule — a Friday under the default, a
 guard's rest days — ⚙️ and since 2026-12-14 an official holiday on a schedule
-that observes holidays (§19.9); the grid then names it in `holiday`.
+that observes holidays (§19.9); the grid then names it in `holiday` — ⚙️ and
+since 2026-12-31 a day between two periods of work (§8.10).
 
 **Not paginated, on purpose.** The three reports are computed objects whose
 totals must cover every row — a page of a monthly report with totals for the
@@ -4787,7 +4893,11 @@ nothing is kept. **201** — the run:
   were added by hand. **Reported only:** a leaver is terminated in the employee
   screen.
 - A terminated or suspended employee still in the workbook is left untouched:
-  `skipped`, with a warning.
+  `skipped`, with a warning. ⚙️ 2026-12-31: for one who left it points to
+  «إعادة إلى العمل» (§8.10), and one deleted since is not restored either.
+- ⚙️ Someone who returned to work keeps the return date: the workbook has the
+  first one only. When the two differ an `info` issue on `hire_date` says so:
+  «عاد هذا الموظف إلى العمل في 2026-05-10، فلم يُؤخذ تاريخ التعيين من الملف.»
 - `report` becomes `null` an hour after the upload (§18.3); `summary` stays.
 
 ### 18.2 A run, and its report as a file
@@ -7459,6 +7569,8 @@ reports).
   once locked, the date it had at the lock. An approved period is closed: a
   task whose date later falls back into one (a holiday or an excuse removed)
   counts the day after the last approved date, in the next open period.
+  ⚙️ 2026-12-31: one whose date falls between two periods of work of its assignee
+  (§8.10) counts nowhere.
 - `on_time`: done on or before it (dated at the accepted submission);
   `late`: done after it, even after the period; `not_done`: past its date and
   not done. `counted` = the three. `pending_review`: the not-done ones now
@@ -7666,6 +7778,9 @@ template's version and their days. **Later moves change none of it.**
   manager · worked less than the rules' `min_day_share` of their own scheduled
   days (leave and excuses subtract, unexcused absence does not; days before
   hiring count against it).
+- ⚙️ **Someone who left and came back (2026-12-31, §8.10) has one evaluation**,
+  over the days of both periods in the quarter. `employed_from` and `employed_to`
+  are the first and last of them; the days between count as days before hiring do.
 
 «بدأ إدخال التقييمات.» The entry deadline is today plus the rules' `entry_days`.
 If nobody is to be evaluated the cycle is complete at once: «لا أحد يُقيَّم في هذه
@@ -8348,7 +8463,7 @@ read live, with no score** and nothing proposed: it is not an evaluation.
 Readers as §23.18, but by the unit each is in **today** (a manager by the unit they
 manage), and never oneself. Everyone employed any day of the month is on it,
 leavers included, each over **their own days**: from their hire, to their last
-day. Attendance runs to today (`counted_to`); tasks over the whole month, so
+day, and ⚙️ nothing of the days between two periods of work (§8.10). Attendance runs to today (`counted_to`); tasks over the whole month, so
 those still to come show as `upcoming`. A month not yet begun: **422**
 `errors.month` «لا تُعرض لوحة شهر لم يبدأ.».
 

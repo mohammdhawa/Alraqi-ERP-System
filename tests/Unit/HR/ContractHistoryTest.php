@@ -7,6 +7,7 @@ namespace Tests\Unit\HR;
 use App\Modules\HR\Enums\ContractState;
 use App\Modules\HR\Enums\EmploymentType;
 use App\Modules\HR\Models\EmployeeContract;
+use App\Modules\HR\Models\EmployeeSeparation;
 use App\Modules\HR\Support\ContractHistory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -19,6 +20,12 @@ class ContractHistoryTest extends TestCase
     private function contract(string $from, ?string $to): EmployeeContract
     {
         return (new EmployeeContract)->forceFill(['id' => ++self::$id, 'kind' => $to === null ? 4 : 1, 'starts_on' => $from, 'ends_on' => $to]);
+    }
+
+    /** @return list<EmployeeSeparation> periods of work that are over */
+    private function past(string ...$lastDays): array
+    {
+        return array_map(static fn (string $day): EmployeeSeparation => (new EmployeeSeparation)->forceFill(['last_day' => $day]), $lastDays);
     }
 
     public function test_a_contract_ends_on_its_date_or_the_day_before_the_next(): void
@@ -122,5 +129,56 @@ class ContractHistoryTest extends TestCase
         $now = (clone $was)->forceFill(['ends_on' => '2027-03-30']);
 
         $this->assertSame([], (new ContractHistory([$now]))->shortenedFrom(new ContractHistory([$was])));
+    }
+
+    /** Their service ended on 2027-03-31 and they came back (end-of-service design §10). */
+    public function test_the_period_ends_its_contracts(): void
+    {
+        $history = new ContractHistory([
+            $early = $this->contract('2026-01-01', '2026-06-30'),
+            $late = $this->contract('2027-01-01', '2027-12-31'),
+            $new = $this->contract('2027-05-10', '2028-05-09'),
+        ], $this->past('2027-03-31'));
+
+        $this->assertSame(['2026-06-30', '2027-03-31', '2028-05-09'], array_map($history->endOf(...), $history->all()));
+        $this->assertSame($late, $history->inForceOn('2027-03-31'));
+        $this->assertNull($history->inForceOn('2027-04-01'));
+        $this->assertSame($new, $history->inForceOn('2027-05-10'));
+        $this->assertNotSame($early, $history->last());
+
+        $open = new ContractHistory([$this->contract('2020-01-01', null)], $this->past('2027-03-31', '2028-01-31'));
+        $this->assertSame('2027-03-31', $open->endOf($open->all()[0]));
+        $this->assertNull($open->inForceOn('2027-06-01'));
+    }
+
+    public function test_only_contracts_since_the_return_count(): void
+    {
+        $old = $this->contract('2020-01-01', null);
+        $history = new ContractHistory([$old], $this->past('2027-03-31'));
+
+        $this->assertNull($history->last());
+        $this->assertFalse($history->lacksEndFor(EmploymentType::Contracted));
+        $this->assertSame(ContractState::Missing, $history->stateOn('2027-06-01', EmploymentType::Contracted));
+        $this->assertNull($history->stateOn('2027-06-01', EmploymentType::Collective));
+
+        $since = $history->with([$old, $new = $this->contract('2027-05-10', '2028-05-09')]);
+        $this->assertSame($new, $since->last());
+        $this->assertSame(ContractState::Active, $since->stateOn('2027-06-01', EmploymentType::Contracted));
+    }
+
+    public function test_an_old_contract_may_still_be_entered(): void
+    {
+        $before = new ContractHistory([$new = $this->contract('2027-05-10', '2028-05-09')], $this->past('2027-03-31'));
+
+        foreach (['2027-12-31', null] as $signed) {
+            $this->assertSame([], $before->with([$new, $this->contract('2027-01-01', $signed)])->shortenedFrom($before));
+        }
+
+        // Within the old period one still shortens another, from the day that period would have ended it.
+        $first = new ContractHistory([$one = $this->contract('2026-01-01', null)], $this->past('2027-03-31'));
+        $this->assertSame(
+            [['contract' => $one, 'from' => '2027-03-31', 'to' => '2026-12-31']],
+            $first->with([$one, $this->contract('2027-01-01', null)])->shortenedFrom($first),
+        );
     }
 }

@@ -18,6 +18,7 @@ use App\Modules\Attendance\Support\DutyPresence;
 use App\Modules\Attendance\Support\ExpectedShift;
 use App\Modules\Attendance\Support\ShiftPresence;
 use App\Modules\HR\Models\Employee;
+use App\Modules\HR\Support\WorkPeriods;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -73,6 +74,7 @@ class AttendanceDays
         $records = $this->records($ids, $first->subDays(self::RECORD_LOOKBACK_DAYS)->toDateString(), $to);
         $refused = $this->refused($ids, $from, $to);
         $holidays = $this->shifts->holidaysFor($ids, $from, $to);
+        $gaps = WorkPeriods::gapsOf($ids);
         // By person: a search through everyone's for each person's day grows
         // with the square of the company.
         $spans = [];
@@ -84,9 +86,15 @@ class AttendanceDays
         foreach ($employees as $employee) {
             $id = (int) $employee->getKey();
             $mine = $shifts[$id] ?? [];
+            // Between two periods of work nothing is expected. A duty with a day
+            // of theirs in it stays whole, as whoever checks in is dated to its
+            // first day; one with none is no duty, so nobody is late for it.
+            $isOff = static fn (string $date): bool => WorkPeriods::inGap($gaps[$id] ?? [], $date);
             $duties = [];
             foreach (Duty::runs(array_values($mine)) as $duty) {
-                $duties[$duty->shiftDate()] = $duty;
+                if (array_filter($duty->shifts, static fn (ExpectedShift $shift): bool => ! $isOff($shift->date)) !== []) {
+                    $duties[$duty->shiftDate()] = $duty;
+                }
             }
 
             $entries = $this->entries($records->get($id, collect()), $duties, $now);
@@ -94,7 +102,7 @@ class AttendanceDays
 
             for ($day = $first; $day->lte($last); $day = $day->addDay()) {
                 $date = $day->toDateString();
-                $shift = ($ends !== null && $date > $ends) ? null : ($mine[$date] ?? null);
+                $shift = ($ends !== null && $date > $ends) || $isOff($date) ? null : ($mine[$date] ?? null);
                 $out[$id][$date] = $this->facts($date, $shift, $entries[$date] ?? null, $refused[$id][$date] ?? [], $spans[$id] ?? [], $now, $today, $holidays[$id][$date] ?? null);
             }
         }

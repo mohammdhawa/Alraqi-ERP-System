@@ -49,7 +49,7 @@ class EmployeeContractController extends Controller
     public function index(Request $request, Employee $employee): JsonResponse
     {
         $user = $request->user();
-        $history = new ContractHistory($employee->contracts()->with(ContractResource::LOADS)->get());
+        $history = ContractHistory::of($employee, $employee->contracts()->with(ContractResource::LOADS)->get());
         $manages = EmployeeContracts::manages($user, $employee);
 
         $data = [
@@ -118,6 +118,6 @@ class EmployeeContractController extends Controller
     {
         $all = $employee->contracts()->with(ContractResource::LOADS)->get();
 
-        return ContractResource::for($all->find($contract->getKey()), new ContractHistory($all), $employee, $request->user());
+        return ContractResource::for($all->find($contract->getKey()), ContractHistory::of($employee, $all), $employee, $request->user());
     }
 }

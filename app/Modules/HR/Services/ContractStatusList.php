@@ -32,7 +32,7 @@ class ContractStatusList
     {
         $employees = RequestRowScopes::forUser($reader, EmployeeContracts::PERMISSION)->applyTo(Employee::query()->employed())
             ->matchingPeople(array_intersect_key($filters, ['department_id' => 1, 'search' => 1]))
-            ->with(['department', 'jobTitle', 'contracts' => static fn ($contracts) => $contracts->with(ContractResource::LOADS)])
+            ->with(['department', 'jobTitle', 'pastPeriods', 'contracts' => static fn ($contracts) => $contracts->with(ContractResource::LOADS)])
             ->orderBy('first_name')->orderBy('last_name')->orderBy('id')
             ->get();
 
@@ -42,7 +42,7 @@ class ContractStatusList
         $rest = [];
 
         foreach ($employees as $employee) {
-            $history = new ContractHistory($employee->contracts);
+            $history = ContractHistory::of($employee, $employee->contracts);
             $state = $history->stateOn($today, $employee->employment_type);
             $last = $history->last();
 

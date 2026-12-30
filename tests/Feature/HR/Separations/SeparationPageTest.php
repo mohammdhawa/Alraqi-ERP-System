@@ -124,7 +124,10 @@ class SeparationPageTest extends TestCase
                 $this->separationOf($employee, $this->day($n));
                 $this->leaver(['status' => EmployeeStatus::Terminated]);
             }
-            foreach (['approved', 'unrecorded'] as $state) {
+            foreach (range(1, $more) as $n) {
+                $this->returned($this->day(-90), $this->day(-$n));
+            }
+            foreach (['approved', 'closed', 'unrecorded'] as $state) {
                 DB::flushQueryLog();
                 DB::enableQueryLog();
                 $this->getJson("/api/hr/separations?state={$state}")->assertOk()->assertJsonCount($more === 2 ? 2 : 12, 'data');
@@ -133,7 +136,17 @@ class SeparationPageTest extends TestCase
         }
 
         $this->assertSame($counts['approved'][0], $counts['approved'][1]);
+        $this->assertSame($counts['closed'][0], $counts['closed'][1]);
         $this->assertSame($counts['unrecorded'][0], $counts['unrecorded'][1]);
+    }
+
+    public function test_who_has_come_back(): void
+    {
+        $this->returned($this->day(-90), $this->day(-60));
+        $this->leftOn($this->leaver(), $this->day(-95));
+        $this->hr();
+
+        $this->assertSame([$this->day(-60), null], $this->getJson('/api/hr/separations?state=closed')->assertOk()->json('data.*.returned_on'));
     }
 
     public function test_the_contract_of_the_row(): void
@@ -143,13 +156,13 @@ class SeparationPageTest extends TestCase
         $gone = $this->leaver(['status' => EmployeeStatus::Terminated, 'termination_date' => $this->day(-9)]);
 
         $row = $this->getJson('/api/hr/separations?state=approved')->json('data.0');
-        $this->assertSame(['id', 'employee', 'state', 'reason', 'company', 'last_day', 'days_left', 'open'], array_keys($row));
+        $this->assertSame(['id', 'employee', 'state', 'reason', 'company', 'last_day', 'returned_on', 'days_left', 'open'], array_keys($row));
         $this->assertSame(['id', 'full_name', 'employee_number', 'department', 'job_title'], array_keys($row['employee']));
         $this->assertSame(['id' => $employee->department_id, 'name' => $employee->department->name], $row['employee']['department']);
         $this->assertSame([['value' => 2, 'label' => 'معتمد'], ['value' => 4, 'label' => 'نقل إلى شركة شقيقة'], 'أصل', $this->day(5), 5], [$row['state'], $row['reason'], $row['company'], $row['last_day'], $row['days_left']]);
 
         $row = $this->getJson('/api/hr/separations?state=unrecorded')->json('data.0');
-        $this->assertSame(['id', 'employee', 'state', 'reason', 'company', 'last_day', 'days_left', 'open'], array_keys($row));
+        $this->assertSame(['id', 'employee', 'state', 'reason', 'company', 'last_day', 'returned_on', 'days_left', 'open'], array_keys($row));
         $this->assertSame([null, $gone->id, null, null, $this->day(-9), null], [$row['id'], $row['employee']['id'], $row['state'], $row['reason'], $row['last_day'], $row['open']]);
         $this->assertSame(SeparationReason::Resignation->describe(), $this->getJson('/api/hr/separations')->json('reasons.0'));
     }

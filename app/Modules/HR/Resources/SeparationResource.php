@@ -10,6 +10,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeSeparation;
 use App\Modules\HR\Services\EmployeeSeparations;
+use App\Modules\HR\Support\WorkPeriods;
 use Illuminate\Support\Carbon;
 
 /**
@@ -18,7 +19,7 @@ use Illuminate\Support\Carbon;
  */
 final class SeparationResource
 {
-    public const LOADS = ['employee.department', 'employee.jobTitle', 'unit', 'nextManager', 'recorder.employee', 'canceller.employee', 'approval.steps.approver'];
+    public const LOADS = ['employee.department', 'employee.jobTitle', 'employee.pastPeriods', 'unit', 'nextManager', 'recorder.employee', 'canceller.employee', 'approval.steps.approver'];
 
     /**
      * @param  ?array<string, int>  $open  what is still open today; a closed one shows what was at its closing
@@ -27,14 +28,15 @@ final class SeparationResource
     public static function row(EmployeeSeparation $record, string $today, ?array $open): array
     {
         return [
-            'id'        => (int) $record->getKey(),
-            'employee'  => self::employee($record->employee),
-            'state'     => $record->status->toArray(),
-            'reason'    => $record->reason->toArray(),
-            'company'   => $record->company,
-            'last_day'  => $record->last_day->toDateString(),
-            'days_left' => $record->status->isOpen() ? (int) Carbon::parse($today)->diffInDays(Carbon::parse($record->last_day->toDateString())) : null,
-            'open'      => $open ?? self::snapshot($record->handover),
+            'id'          => (int) $record->getKey(),
+            'employee'    => self::employee($record->employee),
+            'state'       => $record->status->toArray(),
+            'reason'      => $record->reason->toArray(),
+            'company'     => $record->company,
+            'last_day'    => $record->last_day->toDateString(),
+            'returned_on' => WorkPeriods::of($record->employee)->after($record),
+            'days_left'   => $record->status->isOpen() ? (int) Carbon::parse($today)->diffInDays(Carbon::parse($record->last_day->toDateString())) : null,
+            'open'        => $open ?? self::snapshot($record->handover),
         ];
     }
 
@@ -42,14 +44,15 @@ final class SeparationResource
     public static function unrecorded(Employee $employee): array
     {
         return [
-            'id'        => null,
-            'employee'  => self::employee($employee),
-            'state'     => null,
-            'reason'    => null,
-            'company'   => null,
-            'last_day'  => $employee->termination_date?->toDateString(),
-            'days_left' => null,
-            'open'      => null,
+            'id'          => null,
+            'employee'    => self::employee($employee),
+            'state'       => null,
+            'reason'      => null,
+            'company'     => null,
+            'last_day'    => $employee->termination_date?->toDateString(),
+            'returned_on' => null,
+            'days_left'   => null,
+            'open'        => null,
         ];
     }
 

@@ -96,6 +96,44 @@ class CorrectSeparationTest extends TestCase
         $this->amend($record, ['reason' => 1])->assertOk()->assertJsonPath('data.company', null)->assertJsonPath('data.note', 'سلّم سيارته');
     }
 
+    /** Each record and posting is of its own period (return-to-work plan R9). */
+    public function test_correcting_the_first_of_two(): void
+    {
+        $employee = $this->returned($this->day(-90), $this->day(-60));
+        $second = $this->leftOn($employee, $this->day(-10));
+        [$first] = $employee->pastPeriods()->get()->all();
+        $postings = static fn (): array => $employee->assignments()->reorder()->orderBy('from_date')->get()->map(static fn ($one): array => [$one->from_date->toDateString(), $one->to_date?->toDateString()])->all();
+        $this->hr();
+
+        $this->amend($first, ['last_day' => $this->day(-100)])->assertOk();
+        $this->assertSame([['2020-01-01', $this->day(-100)], [$this->day(-60), $this->day(-10)]], $postings());
+        $this->assertSame([$this->day(-10), $this->day(-10)], [$employee->fresh()->termination_date->toDateString(), $second->fresh()->last_day->toDateString()]);
+
+        $this->amend($first, ['last_day' => $this->day(-60)])->assertUnprocessable()
+            ->assertJsonValidationErrors(['last_day' => "آخر يوم عمل يجب أن يسبق العودة إلى العمل ({$this->day(-60)})."]);
+        $this->amend($first, ['last_day' => $this->day(-61)])->assertOk();
+
+        $this->amend($second, ['last_day' => $this->day(-61)])->assertUnprocessable();
+        $this->amend($second, ['last_day' => $this->day(-20)])->assertOk();
+        $this->assertSame([['2020-01-01', $this->day(-61)], [$this->day(-60), $this->day(-20)]], $postings());
+        $this->assertSame($this->day(-20), $employee->fresh()->termination_date->toDateString());
+    }
+
+    public function test_correcting_after_a_return(): void
+    {
+        $employee = $this->returned($this->day(-90), $this->day(-60));
+        $record = $employee->pastPeriods()->sole();
+        $this->hr();
+
+        $this->amend($record, ['last_day' => $this->day(-59)])->assertUnprocessable()->assertJsonValidationErrors('last_day');
+        $this->amend($record, ['last_day' => $this->day(-80), 'reason' => 5])->assertOk()->assertJsonPath('data.returned_on', $this->day(-60));
+
+        $employee->refresh();
+        $this->assertSame([EmployeeStatus::Active, null, $this->day(-60)], [$employee->status, $employee->termination_date, $employee->hire_date->toDateString()]);
+        $this->assertSame($this->day(-80), $employee->assignments()->reorder()->orderBy('from_date')->first()->to_date->toDateString());
+        $this->assertNull($employee->currentAssignment()->sole()->to_date);
+    }
+
     public function test_what_a_correction_may_not_say(): void
     {
         $record = $this->closed($this->leaver());

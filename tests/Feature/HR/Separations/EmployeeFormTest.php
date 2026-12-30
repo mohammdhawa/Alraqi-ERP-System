@@ -51,7 +51,7 @@ class EmployeeFormTest extends TestCase
         $gone = $this->leaver(['status' => EmployeeStatus::Terminated]);
         foreach ([1, 2] as $status) {
             $this->save($gone, ['status' => $status])->assertUnprocessable()
-                ->assertJsonValidationErrors(['status' => 'انتهت خدمة هذا الموظف، ولا تُغيَّر حالته من هنا.']);
+                ->assertJsonValidationErrors(['status' => 'يُعاد الموظف إلى العمل من «إعادة إلى العمل» في سجله.']);
         }
         $this->save($gone, ['status' => 3, 'phone' => '0999999999'])->assertOk();
         $this->assertSame(EmployeeStatus::Terminated, $gone->fresh()->status);

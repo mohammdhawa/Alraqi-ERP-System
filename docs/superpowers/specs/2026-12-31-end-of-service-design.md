@@ -1,7 +1,8 @@
 # End of service (إنهاء الخدمة) — design
 
-> **Status: approved by the owner (2026-12-31).** Part 1 of §13, the backend that
-> ends a service, is built on branch `end-of-service`; parts 2 and 3 are not.
+> **Status: approved by the owner (2026-12-31).** Parts 1 and 2 of §13, the backend
+> that ends a service and the return to work, are built on branch
+> `end-of-service`; part 3, the dashboard, is not.
 > Piece 3 of the HR module's ten. Source of the decisions:
 > [`DECISION_ROUND_HR.md`](../../DECISION_ROUND_HR.md) (H13…H17), and the owner's
 > choice of 2026-12-31 that the system closes the service by itself (§3).
@@ -454,3 +455,35 @@ And while building:
   manager while leaving is let through, since the refusal would tell them: closing
   leaves the post empty. Nobody deletes their own employee record. The approval's
   rows in the audit log need `hr.separations.manage` as the record's do.
+
+## 16. Decided while planning and building part 2, the return (2026-12-31)
+
+Approved with the plan; ★ marks what the plan asked to be checked.
+
+- **R1 ★ — What was still theirs is theirs again:** their work schedule, tasks and approvals nobody moved, and approved leave with days after the return. A series that stopped stays stopped. The form names the schedule they would come back to. *Cost if wrong:* a guard is back on the old cycle until HR changes it.
+- **R2 ★ — Days count from the return date, as after a hiring.** With a date in the past, scheduled days without a check-in are absences until HR excuses them, a closing by mistake put right days later included.
+- **R3 ★ — A task that fell due between the two periods counts in no evaluation,** monthly board or task statistic. It stays on the person's list.
+- **R4 ★ — With no contract since the return they show as «بلا عقد»,** not «عقده منتهٍ»; whoever's employment type needs none shows nothing.
+- **R5 ★ — After a return, the first period's first day can no longer be corrected.** If HR counts seniority from the first hiring (H17), piece 10 may need it.
+- **R6 — The unit is required;** title, grade and employment type are kept when left out. The grade needs `hr.employees.viewSalary` over both units, and the new unit must be in the caller's scope.
+- **R7 — `hire_date` may not be emptied after a return,** and stays after the previous period's last day.
+- **R8 — While someone is منتهي الخدمة, correcting `hire_date` moves the record's `starts_on`.** Part 1 left it frozen.
+- **R9 — Correcting an earlier period's last day changes that period alone,** and it stays before the next one begins.
+- **R10 — The import never writes `hire_date` for someone who has returned,** and says so when the workbook's differs.
+- **R11 — Postings past the last day give way to the return.** A late approval can leave them (S11). They are ended on the last day, or removed if they began after it. As planned, the return had to wait until after them, which refused the day after the last day and, for someone entered as already gone, their true return date. *Cost if wrong:* a posting recorded after the last day leaves the list; it stays in the audit log.
+- **R12 — Nobody is notified of a return.** Who did it and when is in the audit log.
+
+And while building:
+
+- Attendance recorded on a day between two periods still shows on its day, but makes
+  nobody late: that day has no shift.
+- Someone who returned and whose record was then deleted counts only for the period
+  that ended: a deletion is no last day, as everywhere else.
+- The import does not restore a deleted employee whose leaving is on record. It
+  would bring them back at work with the ended period running on.
+- **From the independent review (2026-12-31).** A guard back in the middle of a
+  72-hour duty has their check-in dated to its first day, before the return; the
+  duty is read whole, so the days they stood are not absences, and a last duty
+  reads the same after a return as before it. A renewal recorded before the
+  service was closed is of the ended period, though it was to begin later; what
+  tells is when it was recorded. R11 above is as the review changed it.

@@ -50,7 +50,7 @@ class SeparationPage
 
         $status = self::STATES[$state];
         $page = $this->records($reader, $filters)->inState($status)
-            ->with(['employee.department', 'employee.jobTitle'])
+            ->with(['employee.department', 'employee.jobTitle', 'employee.pastPeriods'])
             ->orderBy('last_day', $status->isOpen() ? 'asc' : 'desc')->orderBy('id', $status->isOpen() ? 'asc' : 'desc')
             ->paginate($perPage);
         $open = $status->isOpen() ? $this->handover->countsFor($page->pluck('employee_id')->map(intval(...))->all()) : [];

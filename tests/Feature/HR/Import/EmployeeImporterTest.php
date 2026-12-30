@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Hashing\HashManager;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Tests\Feature\HR\Separations\SeparationFixtures;
 use Tests\TestCase;
 
 /**
@@ -31,6 +32,9 @@ use Tests\TestCase;
 class EmployeeImporterTest extends TestCase
 {
     use RefreshDatabase;
+    use SeparationFixtures;
+
+    private const FORMER = 'انتهت خدمة هذا الموظف في النظام — لم يُحدَّث من الملف. إن عاد إلى العمل فسجّل ذلك من «إعادة إلى العمل» في سجله.';
 
     protected function setUp(): void
     {
@@ -234,15 +238,54 @@ class EmployeeImporterTest extends TestCase
 
     public function test_a_terminated_employee_in_the_workbook_is_left_untouched(): void
     {
-        $this->assertLeftUntouched(EmployeeStatus::Terminated);
+        $this->assertLeftUntouched(EmployeeStatus::Terminated, self::FORMER);
+    }
+
+    /** Deleted since, too: restoring them at work would run their old period on past its end. */
+    public function test_a_deleted_former_employee_is_not_brought_back(): void
+    {
+        $this->import([$this->row()]);
+        $employee = Employee::sole();
+        $this->leftOn($employee, '2026-03-31');
+        $employee->delete();
+
+        $report = $this->import([$this->row()]);
+
+        $this->assertSame([1, EmployeeStatus::Terminated, true], [$report->count('skipped'), $employee->fresh()->status, $employee->fresh()->trashed()]);
+        $this->assertContains(self::FORMER, $this->rowMessages($report));
+    }
+
+    /** The workbook knows their first hire date only (end-of-service design §10). */
+    public function test_a_returner_keeps_the_return_date(): void
+    {
+        $this->import([$this->row()]);
+        $employee = Employee::sole();
+        $this->leftOn($employee, '2026-03-31');
+        $this->backOn($employee, '2026-05-10');
+        $postings = fn (): array => $employee->assignments()->reorder()->orderBy('id')->get()->map(static fn ($one): array => [$one->from_date->toDateString(), $one->to_date?->toDateString()])->all();
+        $before = $postings();
+        $told = 'عاد هذا الموظف إلى العمل في 2026-05-10، فلم يُؤخذ تاريخ التعيين من الملف.';
+
+        $report = $this->import([$this->row(override: ['المدير المباشر بداية التعيين' => 'أبو سعيد', 'المحافظة' => 'إدلب'])]);
+
+        $this->assertSame(1, $report->count('updated'));
+        $this->assertSame('2026-05-10', $employee->fresh()->hire_date->toDateString());
+        $this->assertSame($before, $postings());
+        $this->assertSame('أبو سعيد', $employee->assignments()->reorder()->orderBy('id')->first()->legacy_manager_name);
+        $row = $report->rows()[0];
+        $this->assertSame(['severity' => 'info', 'field' => 'hire_date', 'message' => $told], collect($row['issues'])->firstWhere('field', 'hire_date'));
+        $this->assertNotContains('hire_date', array_column($report->changes()[0]['fields'], 'field'));
+
+        $same = $this->import([$this->row(override: ['تاريخ التعيين' => new DateTimeImmutable('2026-05-10')])]);
+        $this->assertNotContains($told, $this->rowMessages($same));
     }
 
     public function test_a_suspended_employee_is_left_untouched_too(): void
     {
-        $this->assertLeftUntouched(EmployeeStatus::Suspended);
+        $this->assertLeftUntouched(EmployeeStatus::Suspended, 'الموظف ليس على رأس عمله في النظام — لم يُحدَّث من الملف. إن عاد إلى العمل فأعِد حالته من شاشة الموظف.');
     }
 
-    private function assertLeftUntouched(EmployeeStatus $status): void
+    private function assertLeftUntouched(EmployeeStatus $status, string $told): void
     {
         $this->import([$this->row()]);
         Employee::sole()->update(['status' => $status]);
@@ -253,10 +296,7 @@ class EmployeeImporterTest extends TestCase
         $this->assertSame($status, $employee->status);
         $this->assertSame('مهندس معماري', $employee->jobTitle->name);
         $this->assertSame(1, $report->count('skipped'));
-        $this->assertContains(
-            'الموظف ليس على رأس عمله في النظام — لم يُحدَّث من الملف. إن عاد إلى العمل فأعِد حالته من شاشة الموظف.',
-            array_column($report->rows()[0]['issues'], 'message'),
-        );
+        $this->assertContains($told, array_column($report->rows()[0]['issues'], 'message'));
     }
 
     public function test_a_soft_deleted_employee_and_account_are_restored_not_duplicated(): void

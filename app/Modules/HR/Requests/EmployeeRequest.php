@@ -415,7 +415,7 @@ class EmployeeRequest extends FormRequest
 
         if ($employee !== null && $sent !== null && $sent !== $employee->status) {
             if ($employee->status === EmployeeStatus::Terminated) {
-                $validator->errors()->add('status', 'انتهت خدمة هذا الموظف، ولا تُغيَّر حالته من هنا.');
+                $validator->errors()->add('status', 'يُعاد الموظف إلى العمل من «إعادة إلى العمل» في سجله.');
             } elseif ($sent === EmployeeStatus::Terminated) {
                 $validator->errors()->add('status', 'تُنهى الخدمة من «إنهاء الخدمة».');
             }
@@ -473,11 +473,11 @@ class EmployeeRequest extends FormRequest
     {
         $employee = $this->subject();
 
-        if ($validator->errors()->isNotEmpty() || $employee === null || ! $this->filled('hire_date')) {
+        if ($validator->errors()->isNotEmpty() || $employee === null || ! $this->has('hire_date')) {
             return;
         }
 
-        $violation = (new HireDateGuard)->hireDateViolation($employee, Carbon::parse($this->input('hire_date')));
+        $violation = (new HireDateGuard)->hireDateViolation($employee, $this->filled('hire_date') ? Carbon::parse($this->input('hire_date')) : null);
 
         if ($violation !== null) {
             $validator->errors()->add($violation->field, $violation->message);

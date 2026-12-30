@@ -20,7 +20,9 @@ use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeSeparation;
 use App\Modules\HR\Resources\SeparationResource;
 use App\Modules\HR\Support\SeparationDetails;
+use App\Modules\HR\Support\WorkPeriods;
 use App\Shared\Support\RequestRowScopes;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -45,6 +47,7 @@ class EmployeeSeparations
         private readonly SeparationOutcome $outcome,
         private readonly HandoverList $handover,
         private readonly SeparationNotifier $notifier,
+        private readonly EmployeeReturns $returns,
         private readonly AttendanceCalendar $calendar,
     ) {}
 
@@ -105,6 +108,7 @@ class EmployeeSeparations
             'current'   => $open === null ? null : $described[$open->getKey()],
             'records'   => $described->values()->all(),
             'completes' => self::hasLeft($employee) && ! self::isRecorded($employee),
+            'return'    => $this->returns->startsFrom($employee, $reader),
         ];
     }
 
@@ -228,9 +232,14 @@ class EmployeeSeparations
                 throw SeparationException::conflict('لم تُغلق هذه الخدمة بعد.');
             }
             $details = SeparationDetails::from([...SeparationDetails::stored($record), ...$changes]);
-            $this->checkLastDay($record->starts_on, $details->lastDay, hasLeft: true);
-
             $employee = $record->employee;
+            // They may have come back since, and left again: only this period is corrected (return-to-work plan R9).
+            $back = WorkPeriods::of($employee->load('pastPeriods'))->after($record);
+            $this->checkLastDay($record->starts_on, $details->lastDay, hasLeft: true);
+            if ($back !== null && $details->lastDay >= $back) {
+                throw ValidationException::withMessages(['last_day' => "آخر يوم عمل يجب أن يسبق العودة إلى العمل ({$back})."]);
+            }
+
             $before = $record->last_day->toDateString();
             $record->update($details->columns());
 
@@ -238,12 +247,13 @@ class EmployeeSeparations
                 return;
             }
             // The one this ending closed: on the old last day, or on its own first when it began after it.
-            $posting = $employee->assignments()->orderByDesc('from_date')->orderByDesc('id')->first();
+            $posting = $employee->assignments()->when($back, static fn (Builder $query, string $day) => $query->whereDate('from_date', '<', $day))
+                ->reorder()->orderByDesc('from_date')->orderByDesc('id')->first();
             $began = (string) $posting?->from_date?->toDateString();
             if ($posting?->to_date?->toDateString() === max($before, $began)) {
                 $posting->update(['to_date' => max($details->lastDay, $began)]);
             }
-            if (self::hasLeft($employee)) {
+            if ($back === null && self::hasLeft($employee)) {
                 $this->outcome->writeLastDay($record, $details->lastDay);
             }
         });

@@ -67,7 +67,7 @@ class ReadSeparationTest extends TestCase
 
         $data = $this->getJson("/api/hr/separations/{$record->id}")->assertOk()->json('data');
         $this->assertSame([
-            'id', 'employee', 'state', 'reason', 'company', 'last_day', 'days_left', 'open',
+            'id', 'employee', 'state', 'reason', 'company', 'last_day', 'returned_on', 'days_left', 'open',
             'explanation', 'note', 'starts_on', 'unit', 'recorded_by', 'recorded_at', 'approval_id', 'decided_by', 'refusal_note',
             'approved_at', 'closed_at', 'cancelled_by', 'cancel_reason', 'handover', 'can',
         ], array_keys($data));
@@ -112,7 +112,7 @@ class ReadSeparationTest extends TestCase
         $url = "/api/hr/employees/{$employee->id}/separations";
 
         $data = $this->getJson("{$url}?last_day={$this->day(20)}")->assertOk()->json('data');
-        $this->assertSame(['reasons', 'unit', 'handover', 'current', 'records', 'completes'], array_keys($data));
+        $this->assertSame(['reasons', 'unit', 'handover', 'current', 'records', 'completes', 'return'], array_keys($data));
         $this->assertSame(array_map(static fn (SeparationReason $reason): array => $reason->describe(), SeparationReason::cases()), $data['reasons']);
         $this->assertSame(['id' => $unit->id, 'name' => 'إدارة المشاريع'], $data['unit']);
         $this->assertSame([0, []], [$data['handover']['to_settle'], $data['handover']['leave_after']]);

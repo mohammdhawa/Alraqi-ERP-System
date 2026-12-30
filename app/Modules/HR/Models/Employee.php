@@ -412,6 +412,7 @@ class Employee extends Model
             // Hire date first: a correction and a transfer in one save must
             // see the opening posting already on its corrected date.
             $employee->followHireDate();
+            $employee->followHireDateOfWhoLeft();
             $employee->recordPostingChange(created: false);
 
             // Termination disables the account (EMPLOYEE_APP_REQUIREMENTS.md
@@ -464,6 +465,7 @@ class Employee extends Model
             return;
         }
 
+        $this->endPostingsOfThePast();
         $first = HireDateGuard::earliestPosting($this);
 
         if ($first === null || ! HireDateGuard::followsHireDate($first)
@@ -472,6 +474,47 @@ class Employee extends Model
         }
 
         $first->update(['from_date' => $this->hire_date->toDateString()]);
+    }
+
+    /**
+     * The postings of a period that is over end with it. A leaving approved
+     * late, or its last day corrected, leaves some past it (end-of-service plan
+     * S11); once the next period is dated, two would share a day. One that
+     * began past the last day was never worked.
+     */
+    private function endPostingsOfThePast(): void
+    {
+        $ended = HireDateGuard::previousEnd($this);
+        if ($ended === null) {
+            return;
+        }
+
+        $this->assignments()
+            ->when(! $this->isReturning(), fn (Builder $past) => $past->whereDate('from_date', '<', $this->getOriginal('hire_date')))
+            ->where(static fn (Builder $over) => $over->whereNull('to_date')->orWhereDate('to_date', '>', $ended))
+            ->get()
+            ->each(static fn (EmployeeAssignment $posting) => $posting->from_date->toDateString() > $ended
+                ? $posting->delete()
+                : $posting->update(['to_date' => $ended]));
+    }
+
+    /**
+     * The period of someone who has left is on the record that closed it, so a
+     * correction of the hire date is carried there (return-to-work plan R8).
+     */
+    private function followHireDateOfWhoLeft(): void
+    {
+        if ($this->wasChanged('hire_date') && ! $this->wasChanged('status') && $this->status === EmployeeStatus::Terminated) {
+            $this->pastPeriods()->get()->last()?->update(['starts_on' => $this->hire_date?->toDateString()]);
+        }
+    }
+
+    /** Whether this save brings back someone who had left. */
+    public function isReturning(): bool
+    {
+        return $this->isDirty('status')
+            && $this->getOriginal('status') === EmployeeStatus::Terminated
+            && $this->status !== EmployeeStatus::Terminated;
     }
 
     /**
@@ -527,11 +570,19 @@ class Employee extends Model
             ? array_filter(EmployeeAssignment::SYNCED_COLUMNS, fn (string $column): bool => $this->{$column} !== null)
             : array_filter(EmployeeAssignment::SYNCED_COLUMNS, fn (string $column): bool => $this->wasChanged($column));
 
-        if ($changed === []) {
+        // Someone back at work is posted from their return, though nothing
+        // about the posting changed: the one they had ended with them.
+        $isBack = ! $created && $this->isReturning();
+
+        if ($changed === [] && ! $isBack) {
             return;
         }
 
         $open = $this->currentAssignment()->first();
+
+        if ($changed === [] && $open !== null) {
+            return;
+        }
 
         $posting = [
             'department_id'        => $this->department_id,
@@ -712,6 +763,12 @@ class Employee extends Model
         return $this->hasMany(EmployeeSeparation::class);
     }
 
+    /** @return HasMany<EmployeeSeparation, $this> the periods of work that are over, oldest first: `WorkPeriods` reads them */
+    public function pastPeriods(): HasMany
+    {
+        return $this->separations()->inState(SeparationStatus::Closed)->orderBy('last_day')->orderBy('id');
+    }
+
     /** @return HasOne<EmployeeSeparation, $this> the one waiting for a decision or for its last day */
     public function openSeparation(): HasOne
     {
@@ -753,6 +810,25 @@ class Employee extends Model
             static fn (EmployeeStatus $status): int => $status->value,
             array_filter(EmployeeStatus::cases(), static fn (EmployeeStatus $status): bool => $status->isEmployed()),
         ));
+    }
+
+    /**
+     * Who worked here on any day between the two, in whichever period. A
+     * deletion proves no departure — it is also how HR corrects a wrong
+     * number — so someone who left counts only with a last day of work.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeEmployedBetween(Builder $query, string $from, string $to): void
+    {
+        $query->where(static fn (Builder $worked) => $worked
+            ->where(static fn (Builder $now) => $now
+                ->where(static fn (Builder $hired) => $hired->whereNull('hire_date')->orWhereDate('hire_date', '<=', $to))
+                ->where(static fn (Builder $kept) => $kept->whereDate('termination_date', '>=', $from)
+                    ->orWhere(static fn (Builder $still) => $still->whereNull('termination_date')->whereNull('deleted_at')
+                        ->where('status', '!=', EmployeeStatus::Terminated))))
+            ->orWhereHas('pastPeriods', static fn (Builder $past) => $past->whereDate('last_day', '>=', $from)
+                ->where(static fn (Builder $begun) => $begun->whereNull('starts_on')->orWhereDate('starts_on', '<=', $to))));
     }
 
     /** @param  Builder<self>  $query  but those whose leaving is approved: nothing is planned for them past it */

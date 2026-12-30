@@ -8,6 +8,7 @@ use App\Modules\HR\Controllers\EmployeeAssignmentController;
 use App\Modules\HR\Controllers\EmployeeContractController;
 use App\Modules\HR\Controllers\EmployeeController;
 use App\Modules\HR\Controllers\EmployeeImportController;
+use App\Modules\HR\Controllers\EmployeePeriodController;
 use App\Modules\HR\Controllers\EmployeeSeparationController;
 use App\Modules\HR\Controllers\EmployeeWarningController;
 use App\Modules\HR\Controllers\FiledDocumentController;
@@ -210,10 +211,15 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
             Route::post('employees/{employee}/contracts/{contract}/copy', [EmployeeContractController::class, 'copy'])->name('contracts.copy');
         });
 
+        // فترات العمل — when they worked here (end-of-service design §10).
+        Route::get('employees/{employee}/periods', [EmployeePeriodController::class, 'index'])
+            ->middleware(['permission:hr.employees.view', 'can:view,employee'])->name('periods.index');
+
         // إنهاء الخدمة — one person's leaving (its design §12). Never one's own.
         Route::middleware(['permission:hr.separations.manage', 'can:manageSeparations,employee'])->group(function () {
             Route::get('employees/{employee}/separations', [EmployeeSeparationController::class, 'index'])->name('separations.index');
             Route::post('employees/{employee}/separations', [EmployeeSeparationController::class, 'store'])->name('separations.store');
+            Route::post('employees/{employee}/return', [EmployeePeriodController::class, 'store'])->name('return');
         });
 
         // جدول الدوام — a person's schedule spans (work shifts spec §9.2): HR
