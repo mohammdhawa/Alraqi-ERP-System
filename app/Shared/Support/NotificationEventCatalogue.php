@@ -175,6 +175,14 @@ final class NotificationEventCatalogue
 
     public const PAPERS_WAITING = 'papers.waiting';
 
+    public const CONTRACT_EXPIRING = 'contract.expiring';
+
+    public const CONTRACT_OPINION_WANTED = 'contract.opinion_wanted';
+
+    public const CONTRACT_RENEWED = 'contract.renewed';
+
+    public const CONTRACTS_EXPIRING = 'contracts.expiring';
+
     /**
      * Arabic display labels — the `type_label` a client shows verbatim (C20).
      *
@@ -240,6 +248,10 @@ final class NotificationEventCatalogue
         self::PAPER_EXPIRED                => 'انتهاء صلاحية ورقة',
         self::PAPERS_EXPIRING              => 'أوراق موظفين تنتهي',
         self::PAPERS_WAITING               => 'أوراق تنتظر المراجعة',
+        self::CONTRACT_EXPIRING            => 'عقدك يقترب من الانتهاء',
+        self::CONTRACT_OPINION_WANTED      => 'رأيك في تجديد عقد',
+        self::CONTRACT_RENEWED             => 'جُدّد عقدك',
+        self::CONTRACTS_EXPIRING           => 'عقود موظفين تنتهي',
     ];
 
     /**

@@ -34,6 +34,7 @@ use App\Modules\HR\Import\OpenSpoutWorkbookReader;
 use App\Modules\HR\Import\WorkbookReader;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeAssignment;
+use App\Modules\HR\Models\EmployeeContract;
 use App\Modules\HR\Models\EmployeeDocument;
 use App\Modules\HR\Models\EmployeePaperRequirement;
 use App\Modules\HR\Models\EmployeePaperUpload;
@@ -208,6 +209,7 @@ class AppServiceProvider extends ServiceProvider
             'employee_document'   => EmployeeDocument::class,
             'employee_paper_upload'      => EmployeePaperUpload::class,
             'employee_paper_requirement' => EmployeePaperRequirement::class,
+            'employee_contract'   => EmployeeContract::class,
             'employee_warning'    => EmployeeWarning::class,
             'warning_type'        => WarningType::class,
             'job_title'           => JobTitle::class,

@@ -66,6 +66,9 @@ final class PermissionReach
         // the waiting list and the status page filtered on the builder. The
         // required list is written only through a company-wide grant.
         'hr.papers.manage',
+        // Contracts (2026-12-30): EmployeePolicy per row on the record, the
+        // page filtered on the builder.
+        'hr.contracts.manage',
         'auth.roles.assign',
         // Attendance (2026-10-16): AttendanceRecordPolicy per row, through the
         // employee's current unit; the records list filtered on the builder.

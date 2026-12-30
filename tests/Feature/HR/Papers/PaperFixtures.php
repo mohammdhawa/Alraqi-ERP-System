@@ -8,6 +8,10 @@ use App\Modules\Attendance\Support\AttendanceCalendar;
 use App\Modules\Auth\Enums\ScopeType;
 use App\Modules\Auth\Models\User;
 use App\Modules\Departments\Models\Department;
+use App\Modules\Documents\Enums\DocumentKind;
+use App\Modules\Documents\Enums\DocumentOrigin;
+use App\Modules\Documents\Enums\DocumentStatus;
+use App\Modules\Documents\Models\Document;
 use App\Modules\HR\Enums\EmployeeDocumentType;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeDocument;
@@ -66,6 +70,21 @@ trait PaperFixtures
             'mime_type'   => 'application/pdf',
             ...$extra,
         ])->refresh();
+    }
+
+    /** A document sent to this employee, to stand behind the paper it filed. */
+    protected function sentTo(Employee $employee, EmployeeDocumentType $type, DocumentStatus $status): Document
+    {
+        $sender = Employee::factory()->create();
+        $unit = $this->unit('وحدة '.uniqid());
+
+        return Document::create([
+            'kind' => DocumentKind::ToEmployee, 'origin' => DocumentOrigin::Uploaded, 'title' => $type->label(),
+            'creator_id' => $sender->id, 'creator_unit_id' => $unit->id, 'register_unit_id' => $unit->id,
+            'created_by' => User::factory()->create(['employee_id' => $sender->id])->id,
+            'status' => $status, 'recipient_id' => $employee->id, 'filing_type' => $type,
+            'sent_at' => now(), 'folder' => 'f-'.uniqid(), 'original_path' => 'documents/x/original.pdf',
+        ]);
     }
 
     /** HR requires these of everyone. */

@@ -62,3 +62,9 @@ Schedule::command('performance:daily')
 Schedule::command('hr:papers-daily')
     ->timezone($attendance->timezone())
     ->dailyAt('08:00');
+
+// Contracts (contracts design §6): HR at 60 and 30 days and once one has
+// ended, the direct manager and the employee once at 30 days.
+Schedule::command('hr:contracts-daily')
+    ->timezone($attendance->timezone())
+    ->dailyAt('08:00');

@@ -69,9 +69,10 @@ class PermissionSeederTest extends TestCase
      * `performance.evaluations.view`; its reports' (2026-12-21):
      * `performance.reports.view`.
      *
-     * The employee file added one (2026-12-30): `hr.papers.manage`.
+     * The employee file added one (2026-12-30): `hr.papers.manage`; contracts
+     * one (2026-12-30): `hr.contracts.manage`.
      */
-    private const TOTAL = 59;
+    private const TOTAL = 60;
 
     public function test_it_seeds_exactly_the_expected_catalogue(): void
     {
@@ -89,6 +90,7 @@ class PermissionSeederTest extends TestCase
             'documents.templates.manage', 'documents.view',
             'holidays.manage',
             'hr.assignments.create', 'hr.assignments.view',
+            'hr.contracts.manage',
             'hr.employees.create', 'hr.employees.delete', 'hr.employees.import', 'hr.employees.update', 'hr.employees.view',
             'hr.employees.viewIdentity', 'hr.employees.viewSalary',
             'hr.job_titles.create', 'hr.job_titles.delete', 'hr.job_titles.update', 'hr.job_titles.view',

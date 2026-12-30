@@ -683,6 +683,12 @@ class Employee extends Model
         return $this->hasMany(EmployeePaperUpload::class);
     }
 
+    /** @return HasMany<EmployeeContract, $this> every one recorded; `ContractHistory` says which is in force */
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(EmployeeContract::class);
+    }
+
     /**
      * The personal photo (الصورة الشخصية) — the newest live one. An upload
      * replaces the previous one (work order §4.8, 2026-10-19), so there is

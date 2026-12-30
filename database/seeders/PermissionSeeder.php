@@ -59,6 +59,10 @@ class PermissionSeeder extends Seeder
             // design.md §8): adds and reviews papers. Seeded into no role; its
             // holders also need hr.employees.view, and two of them at least.
             'hr.papers.manage',
+            // Contracts (docs/superpowers/specs/2026-12-30-contracts-design.md
+            // §8). Seeded into no role; nobody records their own, so two
+            // holders at least, with hr.employees.view.
+            'hr.contracts.manage',
         ],
         // Auth module.
         //
@@ -197,6 +201,7 @@ class PermissionSeeder extends Seeder
         'hr.warnings.delete'        => 'حذف إنذار',
         'hr.warning_types.manage'   => 'إدارة أنواع الإنذارات',
         'hr.papers.manage'          => 'إدارة أوراق الموظفين',
+        'hr.contracts.manage'       => 'إدارة عقود الموظفين',
         'auth.users.view'           => 'عرض المستخدمين',
         'auth.users.create'         => 'إنشاء مستخدم',
         'auth.users.update'         => 'تعديل مستخدم',

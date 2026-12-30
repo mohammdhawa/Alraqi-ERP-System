@@ -11,6 +11,8 @@ use App\Modules\Leave\Controllers\LeaveBalanceController;
 use App\Modules\Leave\Controllers\MyLeaveController;
 use App\Modules\Me\Controllers\DeviceTokenController;
 use App\Modules\Me\Controllers\MyAttendanceDaysController;
+use App\Modules\Me\Controllers\MyContractRenewalsController;
+use App\Modules\Me\Controllers\MyContractsController;
 use App\Modules\Me\Controllers\MyPapersController;
 use App\Modules\Me\Controllers\MyPhotoController;
 use App\Modules\Me\Controllers\MyProfileController;
@@ -66,6 +68,18 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
         Route::post('/uploads', [MyPapersController::class, 'send'])->name('uploads.store');
         Route::get('/uploads/{upload}/file', [MyPapersController::class, 'uploadFile'])->whereNumber('upload')->name('uploads.file');
         Route::post('/uploads/{upload}/withdraw', [MyPapersController::class, 'withdraw'])->whereNumber('upload')->name('uploads.withdraw');
+    });
+
+    // The caller's own contracts (contracts design §8, §10.3): kinds, dates and
+    // the signed copy, read through /papers. Never HR's note or the opinion.
+    Route::get('/contracts', [MyContractsController::class, 'index'])->name('me.contracts.index');
+
+    // The contracts of the people the caller manages, from 30 days before they
+    // end until renewed (contracts design §7). Who that is, is worked out on
+    // every call; another's contract is a 404.
+    Route::prefix('/contract-renewals')->name('me.contract-renewals.')->group(function () {
+        Route::get('/', [MyContractRenewalsController::class, 'index'])->name('index');
+        Route::put('/{contract}', [MyContractRenewalsController::class, 'update'])->whereNumber('contract')->name('update');
     });
 
     // The caller's own signature (documents design §10.1): drawn once, the
