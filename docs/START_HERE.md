@@ -76,7 +76,7 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 
 | | |
 |---|---|
-| **Branch** | ⚙️ (2026-12-30) Everything built is on `main` in all three repositories but the app's «أوراقي» (its pull request 12, open): the tasks module, the performance evaluation, and the backend and dashboard of the employee file and the contracts included. `fcd6b81` here (pull request 33), `6e9f468` in `../erp-dashboard` (its pull request 15), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks, the evaluation, the employee file and the contracts are not deployed.** The branches §10 names are history: cut new work from `main` |
+| **Branch** | ⚙️ (2026-12-30) Everything built is on `main` in all three repositories but the app's «أوراقي» (its pull request 12, open) and, on top of it, its part of the contracts (branch `contracts-app`, not merged): the tasks module, the performance evaluation, and the backend and dashboard of the employee file and the contracts included. `fcd6b81` here (pull request 33), `6e9f468` in `../erp-dashboard` (its pull request 15), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks, the evaluation, the employee file and the contracts are not deployed.** The branches §10 names are history: cut new work from `main` |
 | **Test suite** | ⚙️ On those commits, 2026-12-30: **2818 passing, 1 skipped**, Pint clean; the dashboard 774; the app 2468, 14 skipped (2026-12-29). On real databases (2026-12-29, before the contracts, whose own tests pass on both), 1,181 HR, Documents, Auth and Me tests were run too: 8 older ones fail on MySQL 8.0 and 5 on MariaDB 10.4, because they compare SQLite's own quoting or JSON format, not because of what they test. No repository runs its tests on GitHub |
 | **API** | ⚙️ 286 routes under `/api`, 60 permissions (2026-12-30) |
 | **Working tree** | ⚙️ Everything is committed and pushed. The development database has every migration and permission (2026-12-30), the contracts' table and `hr.contracts.manage` among them. No role holds `hr.contracts.manage`, `hr.papers.manage` or `hr.employees.viewIdentity` yet |
@@ -93,7 +93,7 @@ work shifts backend core (2026-11-09) and one-off changes and duty exchanges
 document approvals, the tasks module and the performance evaluation — §10 item 0.
 
 **Not done:** ⚙️ deploying the tasks, the evaluation, the employee file and the contracts; the runs on a real
-phone, work shifts' included; the HR module's other pieces (payroll among them), and the app's part of the contracts; Batch 4, the real import; the app's slice 8; the
+phone, work shifts' included; the HR module's other pieces (payroll among them); merging the app's «أوراقي» and its part of the contracts; Batch 4, the real import; the app's slice 8; the
 pilot; the legacy documents moved across; the Stage 3 parallel month.
 
 **Next:** §10. The pilot's 2026-11-01 date has passed and stopped being binding on
@@ -1671,8 +1671,17 @@ of the second is not built:
   database. The dashboard's §18.9 says what was walked. ⚠️ **Deploy the backend and
   the dashboard together:** the server now refuses an expiry date on a paper of
   type عقد العمل, and the dashboard before this sends one.
-  **Next:** «أوراقي» on real phones, then the app's part of the contracts, «العقد»
-  and «تجديد العقود».
+  **The app's part, «العقد» and «تجديد العقود» (API §17.6, §17.7), is built** on
+  the app's branch `contracts-app` (2026-12-30; its suite there 2672, 20 skipped), cut from
+  `my-papers-app`, not merged: plan
+  `alraqi-erp-app/docs/superpowers/plans/2026-12-30-contracts-app.md`. Its run
+  sheet, `docs/manual-test-scenarios/contracts-app.md` there, has not been run on
+  a device. With it goes a small change here, branch `contracts-new-manager`, not
+  merged (suite 2819, 1 skipped): a contract only the manager before answered now counts as
+  waiting for the new one (owner, 2026-12-30; design §16). The dashboard groups it
+  so too, on its own branch `contracts-new-manager`, not merged (its suite 774).
+  **Next:** both on real phones, then merged, «أوراقي» first; then the HR module's
+  next piece.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

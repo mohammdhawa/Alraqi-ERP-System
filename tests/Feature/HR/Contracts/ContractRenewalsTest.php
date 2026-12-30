@@ -199,6 +199,25 @@ class ContractRenewalsTest extends TestCase
         $this->assertSame([$contract->id], $this->listed());
     }
 
+    /** The home is their only way to it: the reminder went to the manager before. */
+    public function test_one_the_manager_before_answered_waits_for_the_new_one(): void
+    {
+        $contract = $this->ending(5);
+        $this->putJson(self::URL."/{$contract->id}", ['advice' => 2, 'note' => 'كثير الغياب'])->assertOk();
+        $this->assertSame(0, $this->waiting());
+
+        $new = $this->accountOf($this->needless());
+        $this->unit->update(['manager_id' => $new->employee_id]);
+        $this->assertSame(0, $this->waiting());
+
+        Sanctum::actingAs($new);
+        $this->assertSame(1, $this->waiting());
+        $this->assertSame(RenewalAdvice::DoNotRenew, $contract->fresh()->advice);
+
+        $this->putJson(self::URL."/{$contract->id}", ['advice' => 1])->assertOk();
+        $this->assertSame(0, $this->waiting());
+    }
+
     public function test_the_summary_counts_what_waits(): void
     {
         $contract = $this->ending(5);

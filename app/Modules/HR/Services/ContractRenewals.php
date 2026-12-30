@@ -46,10 +46,15 @@ class ContractRenewals
         return $contracts->filter(static fn (EmployeeContract $contract): bool => $managers[$contract->employee_id]?->is($manager) === true)->values();
     }
 
-    /** Those with no opinion yet, whoever gave it. */
+    /**
+     * Those without this manager's own opinion. One the manager before gave
+     * stands until theirs, but nothing else tells them it is now theirs to give.
+     */
     public function waitingCount(Employee $manager, string $today): int
     {
-        return $this->openFor($manager, $today)->whereNull('advice')->count();
+        return $this->openFor($manager, $today)
+            ->reject(static fn (EmployeeContract $contract): bool => $contract->advice !== null && $contract->adviser?->is($manager) === true)
+            ->count();
     }
 
     /**

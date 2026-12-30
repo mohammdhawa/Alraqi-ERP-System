@@ -4140,7 +4140,8 @@ One object of **cards, each `null` until its module can answer** (requirements
   task yet among those I may read (`empty_plans`, as `plans?state=empty`), and
   my own results I have not acknowledged (`unacknowledged`). Never `null`.
 - ⚙️ `contract_renewals` — **new 2026-12-30** (§17.7): the contracts of people I
-  manage that nobody has given an opinion on. `0` for whoever manages nobody.
+  manage that I have not given an opinion on; one only the manager before me
+  answered is counted. `0` for whoever manages nobody.
 
 
 ### 17.4 My days — the month calendar
@@ -4450,6 +4451,9 @@ PUT /api/me/contract-renewals/{contract}
 ```
 
 The soonest to end first; `opinion` is §8.9's object once someone has answered.
+It may be the manager before's: such a row still waits for the caller, and
+§17.3's `contract_renewals` counts it, so show it among those that wait
+(`opinion.by.id` against `/auth/me`'s `employee_id`).
 Never the signed copy, the pay or HR's note.
 
 **`PUT`** takes `advice` (`1` أنصح بالتجديد · `2` لا أنصح بالتجديد) and `note`
