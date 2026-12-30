@@ -1,7 +1,7 @@
 # Contracts (العقود) — design
 
 > **Status: approved by the owner (2026-12-30).** The backend (§14) and the
-> dashboard (§15) are built the same day; the app is not.
+> dashboard (§15) were built and merged the same day; the app is not built.
 > Piece 2 of the HR module's ten. Source of the decisions:
 > [`DECISION_ROUND_HR.md`](../../DECISION_ROUND_HR.md) (H9…H12, and "the round
 > §ل"), and the owner's choice of 2026-12-30 that HR records a contract (§3).
