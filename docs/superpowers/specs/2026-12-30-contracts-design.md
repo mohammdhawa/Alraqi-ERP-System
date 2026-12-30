@@ -1,7 +1,8 @@
 # Contracts (العقود) — design
 
 > **Status: approved by the owner (2026-12-30).** The backend (§14) and the
-> dashboard (§15) were built and merged the same day; the app is not built.
+> dashboard (§15) were built and merged the same day; the app (§16) was built
+> after them, on its branch `contracts-app`, and is not merged.
 > Piece 2 of the HR module's ten. Source of the decisions:
 > [`DECISION_ROUND_HR.md`](../../DECISION_ROUND_HR.md) (H9…H12, and "the round
 > §ل"), and the owner's choice of 2026-12-30 that HR records a contract (§3).
@@ -304,9 +305,9 @@ their opinion, then what they answered.
 
 ### 11.2 The employee app
 
-- **«العقد»** in «الملف الوظيفي» opens. The row says «ينتهي 2027-06-30»,
-  «مفتوح», «انتهى» or «لم يُسجَّل بعد». Inside: the current contract with «عرض
-  النسخة», one that has not started, then the earlier ones. When it has ended:
+- **«العقد»** in «الملف الوظيفي» opens. The row says «ينتهي 30 حزيران 2027»,
+  «مفتوح», «انتهى …» or «لم يُسجَّل بعد» (the rest is in §16). Inside: the current
+  contract with «عرض النسخة», one that has not started, then the earlier ones. When it has ended:
   «انتهى عقدك في … راجع الموارد البشرية.»
 - **For managers, «تجديد العقود»:** a line on the home screen while any waits,
   and the notification, both open the list. Answering needs a connection.
@@ -427,3 +428,33 @@ Plan `erp-dashboard/docs/superpowers/plans/2026-12-30-contracts-dashboard.md`.
 - **A manager's form never starts from another manager's opinion.** The card
   shows whose it is; saving puts the reader's own in its place.
 - **What the reader may not see is not mentioned at all,** not even as missing.
+
+---
+
+## 16. What building the app settled
+
+Plan `alraqi-erp-app/docs/superpowers/plans/2026-12-30-contracts-app.md`.
+
+- **A renewal already recorded is on the row too:** «ينتهي …، ويليه عقد آخر». The
+  end alone would worry someone whose next contract is ready.
+- **Someone who needs no contract and has none has nothing on the row,** and reads
+  «لا عقد مسجَّل لك.» inside: «لم يُسجَّل بعد» would say one is owed.
+- **The one day an ordinary renewal takes off the older contract is not shown to
+  the employee.** One cut short by more says «انتهى فعلياً في … لبدء العقد
+  التالي.».
+- **The signed copy opens as any of the employee's papers does (API §17.5),** in the
+  app, with no sharing.
+- **A manager's form starts from their own earlier opinion only,** as on the
+  dashboard. The app reads whose it is from `employee_id` in `/auth/me`; a phone
+  that has not read it yet starts empty.
+- **An opinion whose answer was lost may be saved again,** since the call replaces
+  the one before. If the contract has left the list meanwhile the form closes and
+  says «لم يعد هذا العقد ينتظر رأيك.».
+- **The home's line goes once every opinion is given.** The manager then changes
+  one from the notification or on the dashboard.
+- **A contract only the manager before answered waits for the new one** (owner,
+  2026-12-30). The reminder went to the one before, so the new manager had no way
+  to it on the phone. The home's count, and the lists of the app and the
+  dashboard, now have it among those that wait, with the earlier opinion as
+  «رأي سابق: …»; HR goes on seeing that one until the new manager answers. No
+  second notification is sent.
