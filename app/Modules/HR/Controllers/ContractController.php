@@ -6,6 +6,7 @@ namespace App\Modules\HR\Controllers;
 
 use App\Modules\Attendance\Support\AttendanceCalendar;
 use App\Modules\Auth\Models\User;
+use App\Modules\HR\Enums\ContractKind;
 use App\Modules\HR\Enums\ContractState;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Requests\ContractsIndexRequest;
@@ -58,7 +59,7 @@ class ContractController extends Controller
                 ['path' => LengthAwarePaginator::resolveCurrentPath()],
             )),
             message: 'تم جلب العقود.',
-            extra: ['counts' => $this->list->counts($all)],
+            extra: ['counts' => $this->list->counts($all), 'kinds' => ContractKind::describeAll()],
         );
     }
 

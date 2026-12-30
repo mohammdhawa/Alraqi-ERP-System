@@ -1,7 +1,7 @@
 # Contracts (العقود) — design
 
-> **Status: approved by the owner (2026-12-30).** The backend is built the same
-> day (§14); the dashboard and the app are not.
+> **Status: approved by the owner (2026-12-30).** The backend (§14) and the
+> dashboard (§15) are built the same day; the app is not.
 > Piece 2 of the HR module's ten. Source of the decisions:
 > [`DECISION_ROUND_HR.md`](../../DECISION_ROUND_HR.md) (H9…H12, and "the round
 > §ل"), and the owner's choice of 2026-12-30 that HR records a contract (§3).
@@ -403,3 +403,27 @@ What the tests must prove, beyond the ordinary paths:
   message:** a failure loses that one alone, and never repeats it every morning.
 - **A message that fails after a renewal is recorded takes nothing back:** the
   contract and its signed copy stay.
+
+---
+
+## 15. What building the dashboard settled
+
+Plan `erp-dashboard/docs/superpowers/plans/2026-12-30-contracts-dashboard.md`.
+
+- **One form records, renews and corrects,** and reads the record when it opens:
+  with a contract already there it proposes the renewal and names the last
+  contract, so one a colleague has just recorded is seen.
+- **The server gives the list of kinds with the page, and the hire date with a
+  record's contracts,** so the dashboard keeps no list of its own.
+- **The last day is proposed until someone types one.** The length always
+  shows; a gap, a start before the hire date and a first contract
+  that has not begun yet are pointed out, never refused.
+- **A yes to shortening covers the dates it was given for.** Changing the kind or
+  a date asks again.
+- **«بلا عقد» goes on to the next person,** or past one with «التالي دون حفظ»,
+  through every page, whoever a colleague's saving has moved included.
+- **«تجديد العقود» follows whoever manages an active unit,** as the tasks' and
+  the evaluation's screens do; the server lists whose manager they are.
+- **A manager's form never starts from another manager's opinion.** The card
+  shows whose it is; saving puts the reader's own in its place.
+- **What the reader may not see is not mentioned at all,** not even as missing.

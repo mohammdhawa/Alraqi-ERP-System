@@ -93,7 +93,7 @@ work shifts backend core (2026-11-09) and one-off changes and duty exchanges
 document approvals, the tasks module and the performance evaluation — §10 item 0.
 
 **Not done:** ⚙️ deploying the tasks, the evaluation and the employee file; the runs on a real
-phone, work shifts' included; the HR module's other pieces (payroll among them; the contracts' backend is built on its branch, 2026-12-30, its dashboard and app parts are not); Batch 4, the real import; the app's slice 8; the
+phone, work shifts' included; the HR module's other pieces (payroll among them; the contracts' backend and dashboard are built on their branches, 2026-12-30, the app's part is not); Batch 4, the real import; the app's slice 8; the
 pilot; the legacy documents moved across; the Stage 3 parallel month.
 
 **Next:** §10. The pilot's 2026-11-01 date has passed and stopped being binding on
@@ -1359,7 +1359,7 @@ until all three are built. Each needs its scope decided with the owner first,
 as work shifts did. ⚙️ **Where they stand, 2026-12-29:** document approvals are
 built and merged; the evaluation is built, with the tasks module it reads, and
 both are merged (2026-12-29); the HR module's list is decided, and its first piece is built and merged here and in the dashboard. The second, the contracts
-([design](superpowers/specs/2026-12-30-contracts-design.md)), has its backend built on the branch `contracts` (2026-12-30), not merged and not on the development database:
+([design](superpowers/specs/2026-12-30-contracts-design.md)), has its backend built on the branch `contracts` and its screens on the dashboard's `contracts-dashboard` (2026-12-30), neither merged, and the backend not on the development database. The two go live together: the server refuses the expiry date that the dashboard before this sends for عقد العمل:
 
 - **The HR module with all its functionalities.** ⚙️ **Ten pieces, and the pilot
   waits for all of them** (owner, 2026-12-29): the employee file, contracts,

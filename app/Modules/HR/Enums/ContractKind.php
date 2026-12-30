@@ -58,4 +58,10 @@ enum ContractKind: int
     {
         return [...$this->toArray(), 'ends_on' => $this->endsOn(), 'proposed_months' => $this->proposedMonths()];
     }
+
+    /** @return list<array{value: int, label: string, ends_on: string, proposed_months: ?int}> */
+    public static function describeAll(): array
+    {
+        return array_map(static fn (self $kind): array => $kind->describe(), self::cases());
+    }
 }

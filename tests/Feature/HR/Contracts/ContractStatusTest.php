@@ -200,4 +200,13 @@ class ContractStatusTest extends TestCase
 
         $this->assertSame($three, $count());
     }
+
+    /** For its filter: the clients keep no list of the kinds. */
+    public function test_the_page_serves_the_kinds(): void
+    {
+        $this->contractsUser();
+
+        $this->getJson(self::URL)->assertOk()->assertJsonCount(4, 'kinds')
+            ->assertJsonPath('kinds.0', ['value' => 1, 'label' => 'قصير', 'ends_on' => 'required', 'proposed_months' => 3]);
+    }
 }

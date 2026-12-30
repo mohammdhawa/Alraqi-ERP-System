@@ -2065,6 +2065,7 @@ The first needs `hr.employees.view` over the employee; the rest need
   }],
   "state": { "value": "ending", "label": "ينتهي قريباً" }, "lacks_end": false, "manageable": true,
   "kinds": [{ "value": 1, "label": "قصير", "ends_on": "required", "proposed_months": 3 }],
+  "hire_date": "2024-03-01",
   "copies": [{ "id": 4, "title": "عقد العمل", "issued_at": null, "original_name": "قديم.pdf" }]
 }
 ```
@@ -2153,11 +2154,12 @@ day; the rest by name.
     "manager": { "id": 1, "full_name": "…", "employee_number": "1001" }
   }],
   "meta": { "…": "…" },
-  "counts": { "ending": 4, "ended": 2, "missing": 9, "upcoming": 0, "active": 61, "all": 76 }
+  "counts": { "ending": 4, "ended": 2, "missing": 9, "upcoming": 0, "active": 61, "all": 76 },
+  "kinds": [{ "value": 1, "label": "قصير", "ends_on": "required", "proposed_months": 3 }]
 }
 ```
 
-`counts` obeys every filter **but `state`**, for tabs. `days_left` is `0` on the
+`counts` obeys every filter **but `state`**, for tabs; `kinds` is the record's list. `days_left` is `0` on the
 last day, negative once ended, `null` with no last day. `manager` is who is asked
 for an opinion, `null` for whoever has nobody above them. `without_copy=1` leaves
 those whose last contract has no signed copy; `kind` is the last contract's;

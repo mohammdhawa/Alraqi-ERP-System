@@ -62,7 +62,8 @@ class EmployeeContractController extends Controller
                 : null,
             'lacks_end'  => $history->lacksEndFor($employee->employment_type),
             'manageable' => $manages,
-            'kinds'      => array_map(static fn (ContractKind $kind): array => $kind->describe(), ContractKind::cases()),
+            'kinds'      => ContractKind::describeAll(),
+            'hire_date'  => $employee->hire_date?->toDateString(),
         ];
 
         if ($manages && PaperReach::mayRead($user, EmployeeDocumentType::Contract, $employee)) {

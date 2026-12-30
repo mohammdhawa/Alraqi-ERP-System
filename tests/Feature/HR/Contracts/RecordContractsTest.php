@@ -306,4 +306,13 @@ class RecordContractsTest extends TestCase
         $this->assertSame('أُدخل بالخطأ', EmployeeContract::withTrashed()->find($contract->id)->removal_reason);
         $this->patchJson($this->url($contract), ['note' => 'x'])->assertNotFound();
     }
+
+    /** The form points out a contract that starts before it. */
+    public function test_the_hire_date_comes_with_them(): void
+    {
+        $this->contractsUser();
+        $employee = $this->contracted(['hire_date' => '2024-03-01']);
+
+        $this->getJson("/api/hr/employees/{$employee->id}/contracts")->assertOk()->assertJsonPath('data.hire_date', '2024-03-01');
+    }
 }
