@@ -29,7 +29,9 @@ final class PaperRules
             'title'      => [$chosen?->needsTitle() ? 'required' : 'nullable', 'string', 'max:255'],
             'issuer'     => ['nullable', 'string', 'max:255'],
             'issued_at'  => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.app(AttendanceCalendar::class)->today()],
-            'expires_at' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:issued_at'],
+            'expires_at' => $chosen?->hasExpiry() === false
+                ? ['prohibited']
+                : ['nullable', 'date_format:Y-m-d', 'after_or_equal:issued_at'],
         ];
     }
 
@@ -50,6 +52,7 @@ final class PaperRules
             'issued_at.before_or_equal' => 'تاريخ الإصدار لا يمكن أن يكون في المستقبل.',
             'expires_at.date_format'    => 'تاريخ الانتهاء غير صالح.',
             'expires_at.after_or_equal' => 'تاريخ الانتهاء لا يمكن أن يسبق تاريخ الإصدار.',
+            'expires_at.prohibited'     => 'تاريخ نهاية العقد يُسجَّل في العقود، لا على الورقة.',
             'file.required'             => 'الملف مطلوب.',
             'file.file'                 => 'المرفق يجب أن يكون ملفاً.',
             'file.uploaded'             => 'تعذّر رفع الملف. حجمه يجب ألا يتجاوز 10 ميغابايت.',

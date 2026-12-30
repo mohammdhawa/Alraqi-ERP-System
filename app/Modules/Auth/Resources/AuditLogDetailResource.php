@@ -135,6 +135,11 @@ class AuditLogDetailResource extends AuditLogResource
         'employee_document'          => ['hr.employees.view', 'hr.employees.viewSalary', 'hr.employees.viewIdentity'],
         'employee_paper_upload'      => ['hr.employees.view', 'hr.employees.viewSalary', 'hr.employees.viewIdentity'],
         'employee_paper_requirement' => ['auth.audit.view'],
+        // A contract's kind and dates, which the record shows with the same
+        // permission. HR's note is redacted and the manager's opinion left out before
+        // storage: whoever works in HR could otherwise read here what was said
+        // of them (contracts design §7, §8).
+        'employee_contract'   => ['hr.employees.view'],
         'employee_warning'    => ['hr.warnings.view'],
         'job_title'           => ['hr.job_titles.view'],
         'department'          => ['departments.view'],

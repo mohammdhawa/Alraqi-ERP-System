@@ -357,6 +357,7 @@ Permission string format: `{module}.{resource}.{action}`.
 | HR – Assignments  | `hr.assignments.view`, `hr.assignments.create` — **no update or delete**, see [§8.3](#83-posting-history--سجل-التعيين) |
 | HR – Warnings     | `hr.warnings.view`, `hr.warnings.create`, `hr.warnings.update`, `hr.warnings.delete`; `hr.warning_types.manage` — ⚙️ 2026-12-16, **company-only**, HR's list of types ([§8.4](#84-warnings--الإنذارات)) |
 | HR – Papers       | `hr.papers.manage` — ⚙️ 2026-12-29, **row-scoped**, no seeded role: add, correct and remove an employee's papers, review what employees send, the required papers and who is missing what ([§8.6–§8.8](#86-filed-documents--وثائق-الموظف)) |
+| HR – Contracts    | `hr.contracts.manage` — ⚙️ 2026-12-30, **row-scoped**, no seeded role: record, correct and remove an employee's contracts, and read where everyone stands ([§8.9](#89-contracts--عقود-الموظفين)). Nobody writes their own, so give it to two people at least, with `hr.employees.view` |
 | Auth – Users      | `auth.users.view`, `auth.users.create`, `auth.users.update`, `auth.users.delete`             |
 | Auth – Roles      | `auth.roles.view`, `auth.roles.create`, `auth.roles.update`, `auth.roles.delete`, `auth.roles.assign` — **`update` edits a role's definition; `assign` grants roles to users** (split 2026-09-26) |
 | Auth – Audit      | `auth.audit.view` — **no create/update/delete**, see [§9](#9-audit-log--سجل-التدقيق); `auth.audit.viewValues` — **field-level**, see below |
@@ -972,7 +973,7 @@ absent from `/auth/me`, and a route requiring it answers the ordinary **403**.
 
 | From any grant (scope applied where it means something) | Only from a company-wide grant |
 | --- | --- |
-| `hr.employees.*` (incl. `viewSalary` / `viewIdentity`), `hr.assignments.*`, `hr.warnings.*`, `hr.papers.manage` — **row-scoped** (§8.1) | `departments.create` / `update` / `delete` |
+| `hr.employees.*` (incl. `viewSalary` / `viewIdentity`), `hr.assignments.*`, `hr.warnings.*`, `hr.papers.manage`, `hr.contracts.manage` — **row-scoped** (§8.1) | `departments.create` / `update` / `delete` |
 | `auth.roles.assign` — **bounded by the assigner's reach and by what they hold** (above) | `hr.job_titles.create` / `update` / `delete` |
 | `departments.view`, `hr.job_titles.view`, `auth.roles.view` — **company catalogues**, readable from any grant so a scoped user's pickers work | `auth.users.*`, `auth.roles.create` / `update` / `delete`, `auth.audit.view` / `viewValues` |
 
@@ -1062,6 +1063,9 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `paper.expiring`, `paper.expired` (2026-12-29) | the employee whose paper it is, each once (§8.8) | the paper (`employee_document`) | the full text | «أوراقي» |
 | `papers.expiring` (2026-12-29) | holders of `hr.papers.manage`, on a morning something they read was reminded | — | who is missing what (`GET /api/hr/paper-status`, §8.8) | the full text |
 | `papers.waiting` (2026-12-29) | holders of `hr.papers.manage`, every morning papers wait for them | — | the review list (`GET /api/hr/paper-uploads`, §8.7) | the full text |
+| `contract.expiring`, `contract.renewed` (2026-12-30) | the employee: once at 30 days, and when it is renewed after that (§8.9) | their contract, the new one for a renewal (`employee_contract`) | the full text | «العقد» (`GET /api/me/contracts`, §17.6) |
+| `contract.opinion_wanted` (2026-12-30) | the employee's direct manager, once at 30 days | the contract (`employee_contract`) | «تجديد العقود» (`GET /api/me/contract-renewals`, §17.7) | the same; it is no longer there once renewed |
+| `contracts.expiring` (2026-12-30) | holders of `hr.contracts.manage`, on the mornings one in their scope comes to 60 or 30 days or has just ended | — | the contracts page (`GET /api/hr/contracts`, §8.9) | the full text |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
@@ -1871,15 +1875,16 @@ reading for the paper's type.
 | `title` | at most 255; **required** for `3`, `8`, `14`, `15`, otherwise the type's name is used |
 | `issuer` | optional, at most 255 |
 | `issued_at` | optional, `YYYY-MM-DD`, not in the future |
-| `expires_at` | optional, `YYYY-MM-DD`, not before `issued_at`; a past one is accepted |
+| `expires_at` | optional, `YYYY-MM-DD`, not before `issued_at`; a past one is accepted. ⚙️ 2026-12-30 **refused for `7`** عقد العمل (`has_expiry: false`, §8.8): when a contract ends is said in §8.9 |
 | `replaces_id` | `POST` only, optional: a current paper of the same type and employee that this one renews. Ignored for the types below |
 
 - **One current copy** for `1`, `2`, `4`, `6`, `13`: a new paper replaces the
   current one by itself. The replaced one becomes a previous copy.
 - **`PATCH`** changes only the keys sent; `null` clears one. The file is never
   changed: add the right one and remove the wrong one. When `type` changes, a
-  title that is only the old type's name counts as not given. A new `expires_at`
-  starts its reminders again (§8.8).
+  title that is only the old type's name counts as not given, and a date the new
+  type does not take is cleared unless sent. A new `expires_at` starts its
+  reminders again (§8.8).
 - **`DELETE`** takes `reason` (5–1000 characters). The paper leaves the record,
   its file is kept, and the paper it had replaced is current again.
 
@@ -1891,7 +1896,8 @@ reading for the paper's type.
 | **403** «أوراقك ترسلها من تطبيق الموظف، ويراجعها شخص آخر.» | the caller's own record, **the administrator's own included** |
 | **403** «لا تملك صلاحية على هذا النوع من الأوراق.» | a type the caller does not read, the current or the new one |
 | **422** «لا تُعدَّل هذه الورقة من هنا.» | not `manageable` |
-| **422** on `type` | «لا تُضاف ورقة من هذا النوع هنا.» · «لا يُغيَّر نوع ورقة لها نسخ سابقة أو أحدث.» · «في الملف ورقة حالية من هذا النوع. أزلها أولاً.» |
+| **422** on `type` | «لا تُضاف ورقة من هذا النوع هنا.» · «لا يُغيَّر نوع ورقة لها نسخ سابقة أو أحدث.» · «في الملف ورقة حالية من هذا النوع. أزلها أولاً.» · «هذه نسخة عقد مسجَّل. غيّر نسخة العقد أولاً.» |
+| **422** on `expires_at` | «تاريخ نهاية العقد يُسجَّل في العقود، لا على الورقة.» |
 | **422** on `title`, `replaces_id` | «اكتب عنواناً يبيّن ما هي الورقة.» · «الورقة المستبدلة يجب أن تكون ورقة حالية من النوع نفسه في ملف الموظف.» |
 | **409** «أُزيلت هذه الورقة من الملف.» | someone removed it meanwhile |
 | **500** «تعذّر حفظ الملف. حاول مرة أخرى.» | the server could not write the file; nothing changed. §17.5's send too |
@@ -1967,12 +1973,13 @@ the list is everyone's: **403** «تعديل الأوراق المطلوبة ي�
     { "type": { "value": 8, "label": "أخرى" }, "for_everyone": false, "job_titles": [{ "id": 4, "name": "سائق" }] },
     { "type": { "value": 13, "label": "جواز السفر" }, "for_everyone": true, "job_titles": [] }
   ],
-  "types": [{ "value": 1, "label": "صورة الهوية - الوجه", "needs_title": false, "one_copy": true, "hr_adds": true, "needs": "hr.employees.viewIdentity" }],
+  "types": [{ "value": 1, "label": "صورة الهوية - الوجه", "needs_title": false, "one_copy": true, "has_expiry": true, "hr_adds": true, "needs": "hr.employees.viewIdentity" }],
   "editable": true
 }
 ```
 
-`types` is every type there is. `needs_title` and `one_copy` are §8.6's rules;
+`types` is every type there is. `needs_title`, `one_copy` and ⚙️ `has_expiry`
+(2026-12-30: false for one that takes no `expires_at`) are §8.6's rules;
 `hr_adds` is false for one HR never adds or accepts (the personal photo);
 `needs` is the permission that reads the type besides this one, or `null`. It is
 for the form: which rows and types a caller reaches is still decided per row.
@@ -2025,6 +2032,145 @@ that stands as `paper-status` shows it (`papers.expiring`), and every morning
 papers wait for them (`papers.waiting`). Nobody is reminded of a previous copy, a
 removed paper, or someone who has left. No message names a number or a file.
 
+### 8.9 Contracts — عقود الموظفين
+
+⚙️ **New 2026-12-30.** HR records each contract; who ends soon, has ended or has
+none is worked out from them when read. **Nothing here stops anyone's work:** a
+contract that ends changes no status, no account and no attendance.
+
+```
+GET    /api/hr/employees/{employee}/contracts
+POST   /api/hr/employees/{employee}/contracts
+PATCH  /api/hr/employees/{employee}/contracts/{contract}
+DELETE /api/hr/employees/{employee}/contracts/{contract}
+POST   /api/hr/employees/{employee}/contracts/{contract}/copy
+GET    /api/hr/contracts?state=&department_id=&kind=&without_copy=&search=&page=&per_page=
+```
+
+The first needs `hr.employees.view` over the employee; the rest need
+`hr.contracts.manage`, over the employee or within its scope.
+
+**One employee's**, newest first and not paginated:
+
+```json
+{
+  "contracts": [{
+    "id": 2, "kind": { "value": 1, "label": "قصير" },
+    "starts_on": "2026-10-20", "ends_on": "2027-01-20", "counts_until": "2027-01-20",
+    "in_force": true, "recorded_at": "2026-12-30T10:00:00+03:00", "has_copy": true,
+    "copy": { "id": 1, "original_name": "عقد.pdf", "mime_type": "application/pdf" },
+    "note": "نسخة موقعة لدى المالية",
+    "opinion": { "advice": { "value": 2, "label": "لا أنصح بالتجديد" }, "note": "انتهى المشروع",
+                 "by": { "id": 1, "full_name": "…", "employee_number": "1001" }, "at": "2026-12-30T10:00:00+03:00" }
+  }],
+  "state": { "value": "ending", "label": "ينتهي قريباً" }, "lacks_end": false, "manageable": true,
+  "kinds": [{ "value": 1, "label": "قصير", "ends_on": "required", "proposed_months": 3 }],
+  "copies": [{ "id": 4, "title": "عقد العمل", "issued_at": null, "original_name": "قديم.pdf" }]
+}
+```
+
+- `ends_on` is the date signed, `null` when open. **`counts_until` is the day it
+  really ends**: `ends_on`, or the day before the next contract starts, whichever
+  is sooner. Two are never in force on one day.
+- `copy` is `null` with no signed copy, and **absent** for a caller without
+  `hr.employees.viewSalary` over the employee, who still reads `has_copy`. Its
+  file is §8.6's `…/filed-documents/{id}/file`.
+- `note` (HR's) and `opinion` (the direct manager's, §17.7; `null` before one)
+  are **absent** without `hr.contracts.manage`, and always **on the caller's own
+  contracts**, the administrator's included.
+- `manageable` says whether the caller may write here: never on their own.
+- `kinds` is every kind and what it asks of `ends_on`: `required`, `optional` or
+  `none`. `proposed_months` is what a form proposes, or `null`. Build the form
+  from it.
+- `copies` are the papers that may be linked: the employee's current papers of
+  type `7` on no contract, but one they refused to sign. **Absent** when the
+  caller may not attach.
+- `state` is `null` for someone who has left, or who needs no contract and has
+  none. `lacks_end` is «عقده بلا تاريخ نهاية ونوع توظيفه متعاقد».
+
+| `state` | |
+|---|---|
+| `active` سارٍ | in force |
+| `ending` ينتهي قريباً | in force, 60 days or less to its last day, and none after it |
+| `ended` عقده منتهٍ | the last has ended |
+| `upcoming` لم يبدأ بعد | none is in force and the next has not started |
+| `missing` بلا عقد | needed and none: `متعاقد`, `مثبت`, or no employment type recorded. Also a `متعاقد` whose contract has no last day (`lacks_end`) |
+
+**Record** — JSON, or `multipart/form-data` with a file:
+
+| Field | Rule |
+|---|---|
+| `kind` | required, one of `kinds` |
+| `starts_on` | required, `YYYY-MM-DD`; one contract a day for a person |
+| `ends_on` | by the kind; not before `starts_on`. A `متعاقد` needs one on their **latest** contract, whatever the kind |
+| `note` | optional, at most 1000, for HR alone |
+| `file` **or** `employee_document_id` | optional: a scan (PDF, JPG or PNG, at most 10 MB), which becomes a paper of type `7` on the record, or one of `copies` |
+| `confirm_shortening` | `true` (`1` in a form) once HR has agreed, below |
+
+**A renewal is the next contract**: record it with the old last day as its first
+day. **201** «تم تسجيل العقد.» with the contract.
+
+⚠️ **When a contract would end another sooner by more than one day**, or give an
+open one an end, the answer is **422** on `confirm_shortening`, and nothing is
+saved: «سينتهي العقد الذي بدأ في 2027-01-01 في 2027-03-14 بدل 2027-06-30. أكّد
+ذلك للمتابعة.» Show it, and send the same request again with
+`confirm_shortening`, which in a form is `1`: the text `true` is refused on the
+same key. Removing the newer contract gives the older its last day back.
+
+⚠️ **Only the form can catch a date that is too late.** A gap between two
+contracts, and a start before the employee's hire date, are both accepted: say so
+before sending, or a renewal typed 2037 for 2027 is saved as it is.
+
+**`PATCH`** changes only the keys sent, by the same rules (no file), but that
+making it مفتوح clears `ends_on`: **200** «تم حفظ التعديل.» A new `ends_on` starts its reminders again. **`DELETE`** takes
+`reason` (5–1000 characters): **200** «أُزيل العقد.» Its paper stays on the
+record. **`POST …/copy`** takes `file` or `employee_document_id` and replaces the
+link, never the paper: **200** «أُرفقت نسخة العقد.»
+
+| Refusal | |
+|---|---|
+| **403** «عقدك يسجّله شخص آخر.» | the caller's own, **the administrator's included** |
+| **403** «لا تملك صلاحية على هذا النوع من الأوراق.» | a copy, without `viewSalary` over the employee. The dates alone may still be recorded |
+| **403** «هذا الموظف خارج نطاق صلاحياتك.» | out of scope |
+| **422** on `ends_on` | «آخر يوم في العقد مطلوب لهذا النوع.» · «العقد المفتوح بلا تاريخ نهاية.» · «آخر يوم في العقد لا يمكن أن يسبق أوله.» · «الموظف متعاقد، فلعقده تاريخ نهاية.» |
+| **422** on `starts_on` | «لهذا الموظف عقد آخر يبدأ في هذا اليوم.» |
+| **422** on `employee_document_id` | «اختر عقد عمل حالياً في ملف الموظف، غير مرتبط بعقد آخر.» · «اختر ملفاً أو ورقة من ملف الموظف، لا الاثنين.» |
+| **409** «أُزيل هذا العقد.» | someone removed it meanwhile |
+| **404** | no such contract, or another employee's |
+
+**The page** is one row a current employee in the caller's scope, the suspended
+included, but those with no `state`. Those ending and ended come first, by last
+day; the rest by name.
+
+```json
+{
+  "data": [{
+    "employee": { "id": 5, "full_name": "…", "employee_number": "1042", "department": { "id": 3, "name": "إدارة المشاريع" },
+                  "job_title": null, "employment_type": { "value": 1, "label": "متعاقد" } },
+    "state": { "value": "ending", "label": "ينتهي قريباً" }, "lacks_end": false,
+    "contract": { "id": 2, "…": "as above, the employee's last, or null" },
+    "days_left": 21,
+    "manager": { "id": 1, "full_name": "…", "employee_number": "1001" }
+  }],
+  "meta": { "…": "…" },
+  "counts": { "ending": 4, "ended": 2, "missing": 9, "upcoming": 0, "active": 61, "all": 76 }
+}
+```
+
+`counts` obeys every filter **but `state`**, for tabs. `days_left` is `0` on the
+last day, negative once ended, `null` with no last day. `manager` is who is asked
+for an opinion, `null` for whoever has nobody above them. `without_copy=1` leaves
+those whose last contract has no signed copy; `kind` is the last contract's;
+`department_id` includes the units under it; `search` reads names and the number.
+
+**The morning** (`hr:contracts-daily`, 08:00 company time), over each current
+employee's last contract once it has started. HR (`contracts.expiring`) on the
+mornings one in their scope comes to 60 days, to 30, or has just ended, with what
+the page counts. The employee (`contract.expiring`) and their direct manager
+(`contract.opinion_wanted`) once each, at 30 days or less. A missed morning is
+made up; one entered after it ended is told to HR alone. A renewal stops them,
+and tells an employee who had been warned (`contract.renewed`).
+
 ---
 
 ## 9. Audit log — سجل التدقيق
@@ -2058,7 +2204,7 @@ exist.
 | `actor_type` | `user` \| `system` | `system` selects rows with no authenticated actor — a seeder, console command or queued job. Composes with `user_id` rather than replacing it |
 | `event` | CSV of event keys | `created,updated,deleted`. An unknown key is a **422**, and so is an empty list |
 | `event_group` | CSV of `model` \| `auth` \| `request` | `request` is the `api_request` firehose. Same empty-list rule as `event` |
-| `auditable_type` | short key | `employee` · `employee_assignment` · `employee_document` · `employee_paper_upload` · `employee_paper_requirement` · `employee_warning` · `job_title` · `department` · `user` · `role` · `permission`. **Never a PHP class name** |
+| `auditable_type` | short key | `employee` · `employee_assignment` · `employee_document` · `employee_paper_upload` · `employee_paper_requirement` · `employee_contract` · `employee_warning` · `job_title` · `department` · `user` · `role` · `permission`. **Never a PHP class name** |
 | `auditable_id` | int | Requires `auditable_type` — **422** without it |
 | `request_id` | string (≤64) | The correlation drill-down; the column is indexed, so this is cheap |
 | `ip_address` | string (≤45) | |
@@ -2135,6 +2281,12 @@ without reading the grade.
 permissions since 2026-12-29:** `hr.employees.viewSalary` **and**
 `hr.employees.viewIdentity`. Its values name the paper's type, dates and file,
 and any of them may be of an identity or a pay paper (§8.6).
+
+⚙️ **An `employee_contract` row (2026-12-30) needs `hr.employees.view`.** HR's
+note (`hr_note`) is redacted before storage. The manager's opinion (`advice`,
+`advice_note`) is not in the trail at all, not even in `changed_fields`: an
+opinion given shows as `advised_by` and `advised_at`. The reader may be the
+employee it is about (§8.9).
 
 ⚙️ **Since 2026-09-24 (GAP-3), the module permissions must be held
 COMPANY-WIDE.** A role grant now carries a scope (§5.4), and the trail is not
@@ -2405,6 +2557,15 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzxn| POST     | `/api/me/papers/uploads` | bearer | — (self-scoped, §17.5) |
 | 18zzzxo| GET      | `/api/me/papers/uploads/{upload}/file` | bearer | — (self-scoped, §17.5) |
 | 18zzzxp| POST     | `/api/me/papers/uploads/{upload}/withdraw` | bearer | — (self-scoped, §17.5) |
+| 18zzzxq| GET      | `/api/hr/employees/{employee}/contracts` | bearer | `hr.employees.view` + row scope (§8.9) |
+| 18zzzxr| POST     | `/api/hr/employees/{employee}/contracts` | bearer | `hr.contracts.manage` + row scope (§8.9) |
+| 18zzzxs| PATCH    | `/api/hr/employees/{employee}/contracts/{contract}` | bearer | `hr.contracts.manage` + row scope (§8.9) |
+| 18zzzxt| DELETE   | `/api/hr/employees/{employee}/contracts/{contract}` | bearer | `hr.contracts.manage` + row scope (§8.9) |
+| 18zzzxu| POST     | `/api/hr/employees/{employee}/contracts/{contract}/copy` | bearer | `hr.contracts.manage` + row scope, and `hr.employees.viewSalary` (§8.9) |
+| 18zzzxv| GET      | `/api/hr/contracts` | bearer | `hr.contracts.manage`; own scope (§8.9) |
+| 18zzzxw| GET      | `/api/me/contracts` | bearer | — (self-scoped, §17.6) |
+| 18zzzxx| GET      | `/api/me/contract-renewals` | bearer | — (self-scoped, §17.7) |
+| 18zzzxy| PUT      | `/api/me/contract-renewals/{contract}` | bearer | — (the employee's direct manager, §17.7) |
 | 18zzzy| POST     | `/api/announcements`                         | bearer   | the system administrator or the HR manager (§21.1) |
 | 18zzzz| GET      | `/api/announcements`                         | bearer   | the same; own, or all for the administrator (§21.2) |
 | 18zzzza| GET     | `/api/announcements/{announcement}`          | bearer   | its sender or the administrator (§21.2) |
@@ -3917,6 +4078,7 @@ One object of **cards, each `null` until its module can answer** (requirements
   "leave_requests": { "pending_count": 1 },
   "tasks": { "due_today": 1, "overdue": 0, "awaiting_my_review": 2 },
   "performance": { "to_enter": 3, "manager_to_enter": 3, "awaiting_me": 1, "batches": 0, "empty_plans": 0, "unacknowledged": 1 },
+  "contract_renewals": { "waiting_count": 1 },
   "salary": null
 }
 ```
@@ -3975,6 +4137,8 @@ One object of **cards, each `null` until its module can answer** (requirements
   المدير العام (`batches`, 0 for everyone else), the improvement plans with no
   task yet among those I may read (`empty_plans`, as `plans?state=empty`), and
   my own results I have not acknowledged (`unacknowledged`). Never `null`.
+- ⚙️ `contract_renewals` — **new 2026-12-30** (§17.7): the contracts of people I
+  manage that nobody has given an opinion on. `0` for whoever manages nobody.
 
 
 ### 17.4 My days — the month calendar
@@ -4213,7 +4377,7 @@ POST /api/me/papers/uploads/{upload}/withdraw
                  "original_name": "passport.pdf", "mime_type": "application/pdf", "size_bytes": 48211,
                  "has_file": true, "sent_at": "2026-12-29T09:00:00+03:00" }],
   "required": [{ "type": { "value": 13, "label": "جواز السفر" }, "state": { "value": "missing", "label": "ناقصة" } }],
-  "types":    [{ "value": 1, "label": "صورة الهوية - الوجه", "needs_title": false, "one_copy": true }]
+  "types":    [{ "value": 1, "label": "صورة الهوية - الوجه", "needs_title": false, "one_copy": true, "has_expiry": true }]
 }
 ```
 
@@ -4238,6 +4402,60 @@ dates' messages.
 
 **Files** stream inline and are never cached. Another person's paper or upload,
 a previous copy, and a file that is gone are all **404**.
+
+
+### 17.6 My contracts — العقد
+
+⚙️ **New 2026-12-30.** `GET /api/me/contracts`: the caller's own, newest first.
+No permission is asked. HR's note, and that their manager was asked for an
+opinion, are not here.
+
+```json
+{
+  "state": { "value": "ending", "label": "ينتهي قريباً" },
+  "contracts": [
+    { "id": 2, "kind": { "value": 1, "label": "قصير" }, "starts_on": "2026-10-20", "ends_on": "2027-01-20",
+      "counts_until": "2027-01-20", "standing": "current",
+      "copy": { "id": 1, "original_name": "عقد.pdf", "mime_type": "application/pdf" } },
+    { "id": 1, "kind": { "value": 1, "label": "قصير" }, "starts_on": "2026-07-20", "ends_on": "2026-10-20",
+      "counts_until": "2026-10-19", "standing": "past", "copy": null }
+  ]
+}
+```
+
+`standing` is `current`, `upcoming` or `past`. `state` is §8.9's, or `null`;
+`contracts` is empty when none is recorded. The copy is a paper of theirs: read
+it at `GET /api/me/papers/{copy.id}/file` (§17.5).
+
+### 17.7 Contract renewals — تجديد العقود
+
+⚙️ **New 2026-12-30.** For whoever manages people: the contracts of those they
+are the direct manager of today, from **30 days before the last day** until a
+renewal is recorded or the employee leaves. Anyone else gets an empty list.
+
+```
+GET /api/me/contract-renewals
+PUT /api/me/contract-renewals/{contract}
+```
+
+```json
+[{
+  "id": 2,
+  "employee": { "id": 5, "full_name": "…", "employee_number": "1042", "department": { "id": 3, "name": "إدارة المشاريع" }, "job_title": null },
+  "kind": { "value": 1, "label": "قصير" }, "starts_on": "2026-10-20", "ends_on": "2027-01-20", "days_left": 21,
+  "opinion": null
+}]
+```
+
+The soonest to end first; `opinion` is §8.9's object once someone has answered.
+Never the signed copy, the pay or HR's note.
+
+**`PUT`** takes `advice` (`1` أنصح بالتجديد · `2` لا أنصح بالتجديد) and `note`
+(at most 1000, **required with `2`**). It is advice: HR decides. It may be changed
+until the renewal, and the last answer stands with its author. **200** «تم حفظ
+رأيك.» with the row. **422** «اختر رأيك.» · «اكتب لماذا لا تنصح بالتجديد.» ·
+**409** «جُدّد هذا العقد.» · **404** not the caller's to answer, or no longer:
+read the list again.
 
 
 ## 18. HR — employee import by upload

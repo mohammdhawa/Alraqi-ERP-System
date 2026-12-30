@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Modules\Documents\Controllers\EmployeeSignatureController;
+use App\Modules\HR\Controllers\ContractController;
 use App\Modules\HR\Controllers\EmployeeAssignmentController;
+use App\Modules\HR\Controllers\EmployeeContractController;
 use App\Modules\HR\Controllers\EmployeeController;
 use App\Modules\HR\Controllers\EmployeeImportController;
 use App\Modules\HR\Controllers\EmployeeWarningController;
@@ -111,6 +113,10 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
             ->middleware('can:managePapers,employee')->name('employees.required-papers.index');
     });
 
+    // العقود — who needs a decision on their contract (contracts design §10.1).
+    Route::get('contracts', [ContractController::class, 'index'])
+        ->middleware('permission:hr.contracts.manage')->name('contracts.index');
+
     // The employee file: what employees sent, until HR decides (design §5).
     Route::prefix('paper-uploads')->name('paper-uploads.')->middleware('permission:hr.papers.manage')->group(function () {
         Route::get('/', [PaperUploadController::class, 'index'])->name('index');
@@ -177,6 +183,17 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
                 ->whereNumber('document')->name('filed-documents.update');
             Route::delete('employees/{employee}/filed-documents/{document}', [FiledDocumentController::class, 'destroy'])
                 ->whereNumber('document')->name('filed-documents.destroy');
+        });
+
+        // العقود — one person's contracts (contracts design §8). Kinds and dates
+        // read with the record; writing is its own permission, never on one's own.
+        Route::get('employees/{employee}/contracts', [EmployeeContractController::class, 'index'])
+            ->middleware(['permission:hr.employees.view', 'can:view,employee'])->name('contracts.index');
+        Route::middleware(['permission:hr.contracts.manage', 'can:manageContracts,employee'])->scopeBindings()->whereNumber('contract')->group(function () {
+            Route::post('employees/{employee}/contracts', [EmployeeContractController::class, 'store'])->name('contracts.store');
+            Route::patch('employees/{employee}/contracts/{contract}', [EmployeeContractController::class, 'update'])->name('contracts.update');
+            Route::delete('employees/{employee}/contracts/{contract}', [EmployeeContractController::class, 'destroy'])->name('contracts.destroy');
+            Route::post('employees/{employee}/contracts/{contract}/copy', [EmployeeContractController::class, 'copy'])->name('contracts.copy');
         });
 
         // جدول الدوام — a person's schedule spans (work shifts spec §9.2): HR

@@ -14,7 +14,8 @@
 > the pilot have not happened.
 > **§2 and §10 item 0 were brought up to 2026-12-29**, when the tasks module and
 > the performance evaluation were merged in all three repositories, not deployed,
-> and the employee file (HR piece 1) in the backend and the dashboard.
+> and the employee file (HR piece 1) in the backend and the dashboard; the
+> contracts (HR piece 2) were added on 2026-12-30.
 > When you change the system, update the sections marked ⚙️ — they state facts
 > about the code and go stale if ignored.
 
@@ -77,7 +78,7 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 |---|---|
 | **Branch** | ⚙️ (2026-12-29) Everything built is on `main` in all three repositories, the tasks module, the performance evaluation and the employee file's backend and dashboard included: `73ab027` here (pull request 31), `5349d58` in `../erp-dashboard` (its pull request 14), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks, the evaluation and the employee file are not deployed.** The branches §10 names are history: cut new work from `main` |
 | **Test suite** | ⚙️ On those commits, 2026-12-29: **2725 passing, 1 skipped**, Pint clean; the dashboard 745; the app 2468, 14 skipped. On real databases, 1,181 HR, Documents, Auth and Me tests were run too: 8 older ones fail on MySQL 8.0 and 5 on MariaDB 10.4, because they compare SQLite's own quoting or JSON format, not because of what they test. No repository runs its tests on GitHub |
-| **API** | ⚙️ 277 routes under `/api`, 59 permissions (2026-12-29) |
+| **API** | ⚙️ 277 routes under `/api`, 59 permissions on `main` (2026-12-29); 286 and 60 with the contracts' branch |
 | **Working tree** | ⚙️ Everything is committed and pushed. The development database has every migration and permission (2026-12-29); the employee file's three migrations and `hr.papers.manage` among them. No role holds `hr.papers.manage` or `hr.employees.viewIdentity` yet |
 | **Open gaps** | none — `API_BUILD_STANDARD.md` §12 (the last, GAP-20, closed 2026-10-16) |
 | **Production data** | none — the real import has not run. The work order records "no real employee on a production server" as an assumption (§8, 2026-10-24) |
@@ -92,7 +93,7 @@ work shifts backend core (2026-11-09) and one-off changes and duty exchanges
 document approvals, the tasks module and the performance evaluation — §10 item 0.
 
 **Not done:** ⚙️ deploying the tasks, the evaluation and the employee file; the runs on a real
-phone, work shifts' included; the HR module's ten pieces (payroll among them); Batch 4, the real import; the app's slice 8; the
+phone, work shifts' included; the HR module's other pieces (payroll among them; the contracts' backend is built on its branch, 2026-12-30, its dashboard and app parts are not); Batch 4, the real import; the app's slice 8; the
 pilot; the legacy documents moved across; the Stage 3 parallel month.
 
 **Next:** §10. The pilot's 2026-11-01 date has passed and stopped being binding on
@@ -603,6 +604,11 @@ index, which MySQL does not have, so it lives in the model's `saving` hook.
 importing photos on 2026-10-14. Upload and download of the other types belong to
 the Documents module. ⚠️ Its `ShamCash` type is a payment account and must read
 through `hr.employees.viewSalary` when those endpoints are built.
+
+`employee_contracts` — ⚙️ new 2026-12-30 (HR piece 2, API §8.9): one row a
+contract, with its kind, first and last day, signed copy (an `employee_documents`
+row), HR's note, the manager's opinion, and when each reminder went. Nothing
+stores a state: who ends soon, has ended or has none is worked out from the rows.
 
 `employee_warnings` — `type`, `number`, `issued_on`, `issued_by`, `notes`. Rows,
 not the workbook's three columns, which let an employee hold exactly one warning
@@ -1352,7 +1358,8 @@ owner withdrew the calendar on 2026-10-16.
 until all three are built. Each needs its scope decided with the owner first,
 as work shifts did. ⚙️ **Where they stand, 2026-12-29:** document approvals are
 built and merged; the evaluation is built, with the tasks module it reads, and
-both are merged (2026-12-29); the HR module's list is decided, and its first piece is built and merged here and in the dashboard:
+both are merged (2026-12-29); the HR module's list is decided, and its first piece is built and merged here and in the dashboard. The second, the contracts
+([design](superpowers/specs/2026-12-30-contracts-design.md)), has its backend built on the branch `contracts` (2026-12-30), not merged and not on the development database:
 
 - **The HR module with all its functionalities.** ⚙️ **Ten pieces, and the pilot
   waits for all of them** (owner, 2026-12-29): the employee file, contracts,

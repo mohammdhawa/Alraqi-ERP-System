@@ -117,13 +117,26 @@ class EmployeeDocument extends Model
     }
 
     /**
+     * Of the types with a last day of their own: a date left on another means nothing.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeExpiring(Builder $query): void
+    {
+        $query->whereNotIn($query->qualifyColumn('type'), array_filter(
+            EmployeeDocumentType::cases(),
+            static fn (EmployeeDocumentType $type): bool => ! $type->hasExpiry(),
+        ));
+    }
+
+    /**
      * `expired` from the day after its expiry date, through which it is valid;
      * `expiring` for the 30 days up to and including that date; else null. A
-     * previous copy is neither.
+     * previous copy is neither, nor a type with no last day of its own.
      */
     public function expiryOn(string $today): ?string
     {
-        if ($this->expires_at === null || $this->replaced_by_id !== null) {
+        if ($this->expires_at === null || $this->replaced_by_id !== null || ! $this->type->hasExpiry()) {
             return null;
         }
 

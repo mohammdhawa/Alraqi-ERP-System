@@ -8,6 +8,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\HR\Enums\EmployeeDocumentType;
 use App\Modules\HR\Exceptions\PaperException;
 use App\Modules\HR\Models\Employee;
+use App\Modules\HR\Models\EmployeeContract;
 use App\Modules\HR\Models\EmployeeDocument;
 use App\Modules\HR\Support\PaperDetails;
 use App\Modules\HR\Support\PaperReach;
@@ -68,6 +69,7 @@ class EmployeePapers
         ]);
 
         $replaced->each->update(['replaced_by_id' => $paper->getKey()]);
+        $this->moveContract($replaced->pluck('id')->all(), (int) $paper->getKey());
 
         return $paper;
     }
@@ -106,7 +108,9 @@ class EmployeePapers
             $this->lock($paper->employee);
             $this->reread($paper);
 
-            $paper->replaces()->get()->each->update(['replaced_by_id' => $paper->replaced_by_id]);
+            $before = $paper->replaces()->orderByDesc('id')->get();
+            $this->moveContract([$paper->getKey()], $paper->replaced_by_id ?? $before->first()?->getKey());
+            $before->each->update(['replaced_by_id' => $paper->replaced_by_id]);
             $paper->update(['removal_reason' => $reason]);
             $paper->delete();
         });
@@ -151,11 +155,22 @@ class EmployeePapers
         }
     }
 
+    /**
+     * A contract whose signed copy these were points at this one, or at none (contracts design §4.3).
+     *
+     * @param  array<int, mixed>  $from
+     */
+    private function moveContract(array $from, ?int $to): void
+    {
+        EmployeeContract::query()->whereIn('employee_document_id', $from)->get()->each->update(['employee_document_id' => $to]);
+    }
+
     private function refuseTypeChange(EmployeeDocument $paper, EmployeeDocumentType $to): void
     {
         $message = match (true) {
             $paper->replaced_by_id !== null || $paper->replaces()->exists()            => 'لا يُغيَّر نوع ورقة لها نسخ سابقة أو أحدث.',
             $to->hasOneCopy() && $this->currentOf($paper->employee, $to)->exists()     => 'في الملف ورقة حالية من هذا النوع. أزلها أولاً.',
+            EmployeeContract::query()->where('employee_document_id', $paper->getKey())->exists() => 'هذه نسخة عقد مسجَّل. غيّر نسخة العقد أولاً.',
             default                                                                    => null,
         };
 

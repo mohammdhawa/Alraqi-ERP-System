@@ -81,7 +81,7 @@ class PaperStatusList
     {
         $scope = RequestRowScopes::forUser($reader, PaperUploads::PERMISSION);
 
-        return PaperReach::readable(EmployeeDocument::query()->current(), $reader)
+        return PaperReach::readable(EmployeeDocument::query()->current()->expiring(), $reader)
             ->whereHas('employee', static fn (Builder $employee) => $scope->applyTo($employee->employed()))
             ->whereDate('expires_at', '<=', Carbon::parse($today)->addDays(EmployeeDocument::EXPIRING_DAYS)->toDateString())
             ->orderBy('expires_at')->orderBy('id');

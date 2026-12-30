@@ -157,9 +157,20 @@ class AuditLogService
             'salary',
             'agreed_salary',
             'sham_cash_account',
+            // HR's note on a contract (contracts design §7): not for the
+            // employee it is about, and the trail does not know whose record a
+            // row is.
+            'hr_note',
         ];
 
+        // The manager's opinion on renewing a contract, for the same reason,
+        // and not even by name: `changed_fields` is read with less than the
+        // values are, and a reason is asked of «لا أنصح» alone, so the names
+        // would tell which it was. `advised_by` and `advised_at` stay.
+        $unnamedFields = ['advice', 'advice_note'];
+
         return collect($data)
+            ->except($unnamedFields)
             ->map(function ($value, $key) use ($sensitiveFields) {
                 if (in_array($key, $sensitiveFields, true)) {
                     return '***REDACTED***';

@@ -159,6 +159,12 @@ class EmployeePolicy
         return $this->ensure($user, $employee, 'hr.papers.manage');
     }
 
+    /** Their contracts (contracts design §8). Nobody's own, whatever they hold: `EmployeeContracts`. */
+    public function manageContracts(User $user, Employee $employee): Response
+    {
+        return $this->ensure($user, $employee, 'hr.contracts.manage');
+    }
+
     /**
      * May this user put an employee INTO this unit — on create, on a transfer
      * through update, or on a recorded posting?

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\HR\Services;
 
-use App\Modules\Auth\Models\User;
 use App\Modules\HR\Enums\PaperUploadStatus;
 use App\Modules\HR\Models\EmployeeDocument;
 use App\Modules\HR\Models\EmployeePaperUpload;
+use App\Modules\HR\Support\PermissionHolders;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -56,7 +56,7 @@ class PaperReminders
     /** @return Builder<EmployeeDocument> current papers of whoever works here, not yet told */
     private function due(string $column): Builder
     {
-        return EmployeeDocument::query()->current()->whereNull($column)
+        return EmployeeDocument::query()->current()->expiring()->whereNull($column)
             ->whereHas('employee', static fn (Builder $employee) => $employee->employed())->orderBy('id');
     }
 
@@ -77,7 +77,7 @@ class PaperReminders
     {
         $told = 0;
 
-        foreach ($this->holders() as $holder) {
+        foreach (PermissionHolders::of(PaperUploads::PERMISSION) as $holder) {
             $dated = $new === [] ? new Collection : $this->status->datedFor($holder, $today)->get();
 
             if ($dated->contains(static fn (EmployeeDocument $paper): bool => in_array($paper->getKey(), $new, true))) {
@@ -94,17 +94,6 @@ class PaperReminders
         }
 
         return $told;
-    }
-
-    /** @return Collection<int, User> active employees' accounts that hold the permission; the administrator's bypass is not a grant */
-    private function holders(): Collection
-    {
-        return User::query()
-            ->where('is_active', true)
-            ->whereHas('employee')
-            ->whereHas('roles.permissions', static fn (Builder $query) => $query->where('name', PaperUploads::PERMISSION))
-            ->orderBy('id')->get()
-            ->filter(static fn (User $user): bool => ! $user->isSuperAdmin() && $user->hasPermission(PaperUploads::PERMISSION));
     }
 
     /** The row and its reason stay. A file any paper on the record points at, removed ones included, is never deleted. */

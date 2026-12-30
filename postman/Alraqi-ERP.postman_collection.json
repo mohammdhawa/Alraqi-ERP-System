@@ -1566,6 +1566,598 @@
 			]
 		},
 		{
+			"name": "HR - Contracts",
+			"description": "§8.9, §17.6 and §17.7 — employees' contracts, who needs a decision, and the direct manager's opinion on renewing.",
+			"item": [
+				{
+					"name": "Contracts of an employee",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/contracts",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"contracts"
+							]
+						},
+						"description": "§8.9 — hr.employees.view over the employee: kinds and dates, newest first, and kinds, which the form is built from. copy is absent without viewSalary; note and opinion without hr.contracts.manage, and always on one's own."
+					},
+					"response": [
+						{
+							"name": "One contract",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/contracts",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										"{{employeeId}}",
+										"contracts"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"تم جلب عقود الموظف.\",\n    \"data\": {\n        \"contracts\": [\n            {\n                \"id\": 2,\n                \"kind\": {\n                    \"value\": 1,\n                    \"label\": \"قصير\"\n                },\n                \"starts_on\": \"2026-10-20\",\n                \"ends_on\": \"2027-01-20\",\n                \"counts_until\": \"2027-01-20\",\n                \"in_force\": true,\n                \"recorded_at\": \"2026-12-30T10:00:00+03:00\",\n                \"has_copy\": true,\n                \"copy\": {\n                    \"id\": 1,\n                    \"original_name\": \"عقد.pdf\",\n                    \"mime_type\": \"application/pdf\"\n                },\n                \"note\": null,\n                \"opinion\": null\n            }\n        ],\n        \"state\": {\n            \"value\": \"ending\",\n            \"label\": \"ينتهي قريباً\"\n        },\n        \"lacks_end\": false,\n        \"manageable\": true,\n        \"kinds\": [\n            {\n                \"value\": 1,\n                \"label\": \"قصير\",\n                \"ends_on\": \"required\",\n                \"proposed_months\": 3\n            }\n        ],\n        \"copies\": []\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Record a contract or a renewal",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/contracts",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"contracts"
+							]
+						},
+						"description": "§8.9 — hr.contracts.manage over the employee. A renewal is the next contract, with the old last day as its first day. ends_on: required for 1 and 2, optional for 3, refused for 4; required on the latest contract of someone متعاقد. When it would end another sooner by more than one day: 422 on confirm_shortening until sent again with it true.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"kind\": 2,\n    \"starts_on\": \"2027-01-01\",\n    \"ends_on\": \"2028-01-01\",\n    \"note\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "It would end another sooner",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/contracts",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										"{{employeeId}}",
+										"contracts"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"kind\": 2,\n    \"starts_on\": \"2027-01-01\",\n    \"ends_on\": \"2028-01-01\",\n    \"note\": null\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"فشل التحقق من البيانات المُدخلة.\",\n    \"errors\": {\n        \"confirm_shortening\": [\n            \"سينتهي العقد الذي بدأ في 2026-10-20 في 2026-12-31 بدل 2027-01-20. أكّد ذلك للمتابعة.\"\n        ]\n    }\n}"
+						},
+						{
+							"name": "One's own contract",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/contracts",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										"{{employeeId}}",
+										"contracts"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"kind\": 2,\n    \"starts_on\": \"2027-01-01\",\n    \"ends_on\": \"2028-01-01\",\n    \"note\": null\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"عقدك يسجّله شخص آخر.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Record a contract with its scan",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/contracts",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"contracts"
+							]
+						},
+						"description": "§8.9 — the same as multipart. The scan becomes a paper of type 7 on the record; needs hr.employees.viewSalary over the employee too. employee_document_id instead of file links a paper already there.",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "kind",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "starts_on",
+									"value": "2027-01-20",
+									"type": "text"
+								},
+								{
+									"key": "ends_on",
+									"value": "2027-04-20",
+									"type": "text"
+								},
+								{
+									"key": "file",
+									"type": "file",
+									"src": []
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Correct a contract",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/contracts/:contract",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"contracts",
+								":contract"
+							],
+							"variable": [
+								{
+									"key": "contract",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§8.9 — only the keys sent change, by the rules of recording. A new ends_on starts the reminders again. 409 when it was removed meanwhile.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"ends_on\": \"2027-02-20\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Remove a contract",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/contracts/:contract",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"contracts",
+								":contract"
+							],
+							"variable": [
+								{
+									"key": "contract",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§8.9 — reason required, 5-1000 characters. Soft; the signed copy stays on the record, and the contract before gets its last day back.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"أُدخل بالخطأ\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Attach the signed copy",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/contracts/:contract/copy",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"contracts",
+								":contract",
+								"copy"
+							],
+							"variable": [
+								{
+									"key": "contract",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§8.9 — employee_document_id, one of copies, or a file as multipart. Needs hr.employees.viewSalary over the employee.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"employee_document_id\": 4\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Who needs a decision",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/contracts?state=ending&page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"contracts"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "ending"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§8.9 — hr.contracts.manage, in its scope. state: ending, ended, missing, upcoming, active; counts obeys every filter but state. Optional filters: department_id, kind, without_copy=1, search."
+					},
+					"response": []
+				},
+				{
+					"name": "My contracts",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/contracts",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"contracts"
+							]
+						},
+						"description": "§17.6 — the caller's own. The copy is read at /api/me/papers/{id}/file."
+					},
+					"response": []
+				},
+				{
+					"name": "Renewals waiting for my opinion",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/contract-renewals",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"contract-renewals"
+							]
+						},
+						"description": "§17.7 — of the people the caller is the direct manager of today, from 30 days before the last day until renewed. An empty list for anyone else."
+					},
+					"response": []
+				},
+				{
+					"name": "Give my opinion on a renewal",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/contract-renewals/:contract",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"contract-renewals",
+								":contract"
+							],
+							"variable": [
+								{
+									"key": "contract",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§17.7 — advice 1 renew, 2 do not; note required with 2. Changeable until the renewal. 404 when it is not the caller's to answer.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"advice\": 2,\n    \"note\": \"انتهى المشروع\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Renewed meanwhile",
+							"originalRequest": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/me/contract-renewals/:contract",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"me",
+										"contract-renewals",
+										":contract"
+									],
+									"variable": [
+										{
+											"key": "contract",
+											"value": "1"
+										}
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"advice\": 2,\n    \"note\": \"انتهى المشروع\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"جُدّد هذا العقد.\"\n}"
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "Scheduling - Work shifts",
 			"description": "Work shifts (API_DOCUMENTATION.md §19). HR only: `scheduling.view` reads, `scheduling.manage` writes; both company-only.",
 			"item": [

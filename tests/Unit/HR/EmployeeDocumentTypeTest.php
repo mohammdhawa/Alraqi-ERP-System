@@ -46,6 +46,8 @@ class EmployeeDocumentTypeTest extends TestCase
         $this->assertEqualsCanonicalizing([1, 2, 3, 4, 6, 8, 13, 14, 15], $values(EmployeeDocumentType::fromEmployee()));
         $this->assertNotContains(5, $values(EmployeeDocumentType::fromHr()));
         $this->assertCount(14, EmployeeDocumentType::fromHr());
+        // When a contract ends is said by the contract, not by its scan (contracts design §4.3).
+        $this->assertSame(array_values(array_diff(range(1, 15), [7])), $where('hasExpiry'));
     }
 
     public function test_the_salary_types(): void

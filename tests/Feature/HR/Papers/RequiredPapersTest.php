@@ -6,10 +6,7 @@ namespace Tests\Feature\HR\Papers;
 
 use App\Modules\Auth\Enums\ScopeType;
 use App\Modules\Auth\Models\User;
-use App\Modules\Documents\Enums\DocumentKind;
-use App\Modules\Documents\Enums\DocumentOrigin;
 use App\Modules\Documents\Enums\DocumentStatus;
-use App\Modules\Documents\Models\Document;
 use App\Modules\HR\Enums\EmployeeDocumentType;
 use App\Modules\HR\Enums\EmployeeStatus;
 use App\Modules\HR\Models\Employee;
@@ -45,20 +42,6 @@ class RequiredPapersTest extends TestCase
         $rows = $this->getJson('/api/hr/employees/'.($employee ?? $this->employee)->id.'/required-papers')->assertOk()->json('data');
 
         return array_combine(array_column(array_column($rows, 'type'), 'value'), array_column(array_column($rows, 'state'), 'value'));
-    }
-
-    private function filedFrom(DocumentStatus $status): Document
-    {
-        $sender = Employee::factory()->create();
-        $unit = $this->unit('وحدة '.uniqid());
-
-        return Document::create([
-            'kind' => DocumentKind::ToEmployee, 'origin' => DocumentOrigin::Uploaded, 'title' => 'شهادة',
-            'creator_id' => $sender->id, 'creator_unit_id' => $unit->id, 'register_unit_id' => $unit->id,
-            'created_by' => User::factory()->create(['employee_id' => $sender->id])->id,
-            'status' => $status, 'recipient_id' => $this->employee->id, 'filing_type' => EmployeeDocumentType::WorkCertificate,
-            'sent_at' => now(), 'folder' => 'f-'.uniqid(), 'original_path' => 'documents/x/original.pdf',
-        ]);
     }
 
     public function test_nothing_is_required_at_first(): void
@@ -112,11 +95,11 @@ class RequiredPapersTest extends TestCase
     {
         $this->requirePapers(EmployeeDocumentType::WorkCertificate, EmployeeDocumentType::Cv);
         $this->papersUser();
-        $this->paper($this->employee, EmployeeDocumentType::WorkCertificate, ['document_id' => $this->filedFrom(DocumentStatus::Refused)->id]);
+        $this->paper($this->employee, EmployeeDocumentType::WorkCertificate, ['document_id' => $this->sentTo($this->employee, EmployeeDocumentType::WorkCertificate, DocumentStatus::Refused)->id]);
         $this->paper($this->employee, EmployeeDocumentType::Cv)->delete();
         $this->assertSame([6 => 'missing', 11 => 'missing'], $this->states());
 
-        $this->paper($this->employee, EmployeeDocumentType::WorkCertificate, ['document_id' => $this->filedFrom(DocumentStatus::Signed)->id]);
+        $this->paper($this->employee, EmployeeDocumentType::WorkCertificate, ['document_id' => $this->sentTo($this->employee, EmployeeDocumentType::WorkCertificate, DocumentStatus::Signed)->id]);
         $this->assertSame('present', $this->states()[11]);
     }
 
@@ -211,6 +194,6 @@ class RequiredPapersTest extends TestCase
         $this->getJson('/api/me/papers')->assertOk()
             ->assertJsonPath('data.required', [['type' => ['value' => 13, 'label' => 'جواز السفر'], 'state' => ['value' => 'missing', 'label' => 'ناقصة']]])
             ->assertJsonCount(9, 'data.types')
-            ->assertJsonPath('data.types.0', ['value' => 1, 'label' => 'صورة الهوية - الوجه', 'needs_title' => false, 'one_copy' => true]);
+            ->assertJsonPath('data.types.0', ['value' => 1, 'label' => 'صورة الهوية - الوجه', 'needs_title' => false, 'one_copy' => true, 'has_expiry' => true]);
     }
 }

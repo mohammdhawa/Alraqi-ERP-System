@@ -13,6 +13,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Services\NotificationService;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Resources\EmployeeStub;
+use App\Modules\HR\Services\ContractRenewals;
 use App\Modules\HR\Services\EmployeeService;
 use App\Modules\Leave\Enums\LeaveStatus;
 use App\Modules\Leave\Models\LeaveRequest;
@@ -50,6 +51,7 @@ final class MySummary
         private readonly MyDuty $duty,
         private readonly TaskQueries $tasks,
         private readonly PerformanceCard $performance,
+        private readonly ContractRenewals $renewals,
     ) {}
 
     /**
@@ -79,6 +81,8 @@ final class MySummary
             'tasks'            => $this->tasks->cardFor($employee),
             // What the evaluation waits on me for (evaluation design §14).
             'performance'      => $this->performance->for($user),
+            // The contracts my opinion is wanted on (contracts design §7).
+            'contract_renewals' => ['waiting_count' => $this->renewals->waitingCount($employee, $today)],
             // Stage 4: no payroll exists to read from.
             'salary'           => null,
         ];

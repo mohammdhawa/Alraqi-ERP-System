@@ -116,6 +116,12 @@ enum EmployeeDocumentType: int
         };
     }
 
+    /** Whether it has a last day of its own. When a contract ends is said by `EmployeeContract` (contracts design §4.3). */
+    public function hasExpiry(): bool
+    {
+        return $this !== self::Contract;
+    }
+
     /**
      * What an employee may send: what they hold themselves. What the company
      * issues, HR adds; the personal photo has its own way (`ProfilePhotos`).
@@ -174,18 +180,18 @@ enum EmployeeDocumentType: int
      * For a form: which types there are and what each asks, so that a new one
      * reaches the clients without a release of theirs.
      *
-     * @return array{value: int, label: string, needs_title: bool, one_copy: bool}
+     * @return array{value: int, label: string, needs_title: bool, one_copy: bool, has_expiry: bool}
      */
     public function describe(): array
     {
-        return [...$this->toArray(), 'needs_title' => $this->needsTitle(), 'one_copy' => $this->hasOneCopy()];
+        return [...$this->toArray(), 'needs_title' => $this->needsTitle(), 'one_copy' => $this->hasOneCopy(), 'has_expiry' => $this->hasExpiry()];
     }
 
     /**
      * For HR's forms, which also need to know what they may add and which
      * permission reads it, so the dashboard keeps no list of its own.
      *
-     * @return array{value: int, label: string, needs_title: bool, one_copy: bool, hr_adds: bool, needs: ?string}
+     * @return array{value: int, label: string, needs_title: bool, one_copy: bool, has_expiry: bool, hr_adds: bool, needs: ?string}
      */
     public function describeForHr(): array
     {

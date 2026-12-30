@@ -34,7 +34,8 @@ final readonly class PaperDetails
     /**
      * What a request that changes some of a paper's details asks for in full:
      * what it does not send is as the paper has it. A paper untitled when it
-     * was sent carries its type's name, which is no title once the type changes.
+     * was sent carries its type's name, which is no title once the type changes,
+     * and a date it has is none once its type takes no date.
      *
      * @param  array<string, mixed>  $sent
      * @return array<string, mixed> not validated yet
@@ -45,6 +46,12 @@ final readonly class PaperDetails
 
         if (is_numeric($input['type']) && (int) $input['type'] !== $paper->type->value && $input['title'] === $paper->type->label()) {
             $input['title'] = null;
+        }
+
+        $type = is_numeric($input['type']) ? EmployeeDocumentType::tryFrom((int) $input['type']) : null;
+
+        if ($type?->hasExpiry() === false && ! array_key_exists('expires_at', $sent)) {
+            $input['expires_at'] = null;
         }
 
         return $input;
