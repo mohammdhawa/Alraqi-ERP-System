@@ -2,7 +2,8 @@
 
 > **Status: approved by the owner (2026-12-31).** Parts 1 and 2 of §13, the backend
 > that ends a service and the return to work, are built on branch
-> `end-of-service`; part 3, the dashboard, is not.
+> `end-of-service`; part 3, the dashboard, on `end-of-service-dashboard` in
+> `../erp-dashboard`. None is merged.
 > Piece 3 of the HR module's ten. Source of the decisions:
 > [`DECISION_ROUND_HR.md`](../../DECISION_ROUND_HR.md) (H13…H17), and the owner's
 > choice of 2026-12-31 that the system closes the service by itself (§3).
@@ -487,3 +488,32 @@ And while building:
   reads the same after a return as before it. A renewal recorded before the
   service was closed is of the ended period, though it was to begin later; what
   tells is when it was recorded. R11 above is as the review changed it.
+
+---
+
+## 17. Decided while planning and building part 3, the dashboard (2026-12-31)
+
+Plan: `docs/superpowers/plans/2026-12-31-end-of-service-dashboard.md` in
+`../erp-dashboard`. The first six were approved with it.
+
+- **D1 — A record has a page of its own.** المدير العام may not open an employee's
+  file. The approval, the notifications, the audit log and HR's list all open it.
+- **D2 — «فترات العمل» holds the periods and the records.** It shows once there is
+  a second period, and to HR once there is any record: a refused or cancelled one
+  is read there.
+- **D3 — The form says what saving will do** before it is saved: sent, approved at
+  once, or ended now.
+- **D4 — HR stops one with «إلغاء إنهاء الخدمة» alone.** The approval's own «سحب»
+  would do the same and is not drawn.
+- **D5 — The employee form offers منتهي الخدمة only when adding someone** who had
+  already left. A last day left by the old form can be cleared, not changed.
+- **D6 — After a return the window stays,** to say that the account is still
+  disabled, with a link to it for whoever may enable it.
+- **D7 — The employee form sends the status only when it was changed.** A service
+  that closed behind an open form is not undone, and the save is not refused.
+- **D8 — A leftover last day does not start a new ending.** The form opens with no
+  day for someone at work, and with the day known for someone who has left.
+- **D9 — A period of work is told in years, months and days, its last day
+  counted.** A contract's length is told in months, as HR writes it.
+- **D10 — A failure to read someone's end of service is said on their file,** with
+  a retry; a refusal is not, since most readers may not know why.

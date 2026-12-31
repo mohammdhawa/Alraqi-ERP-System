@@ -1681,7 +1681,7 @@ of the second is not built:
   waiting for the new one (owner, 2026-12-30; design §16). The dashboard groups it
   so too, merged the same day (`cd309b6`; its suite 774).
   **Next:** both on real phones, then merged, «أوراقي» first.
-  ⚙️ **Piece 3, the end of service: its backend is built here** (2026-12-31) on
+  ⚙️ **Piece 3, the end of service, is built** (2026-12-31): the backend here on
   branch `end-of-service`, not merged: design
   `docs/superpowers/specs/2026-12-31-end-of-service-design.md`, plans
   `docs/superpowers/plans/2026-12-31-end-of-service-backend.md` and
@@ -1691,9 +1691,12 @@ of the second is not built:
   `hr:separations-daily` (08:00) reminds HR. One migration and one new permission,
   `hr.separations.manage`, which at least two people need with
   `hr.employees.view`. Neither is on the development database yet.
-  ⚠️ **Not to be deployed alone:** the employee form no longer ends a service, and
-  the dashboard still sends it. One part is left, with its own plan: the
-  dashboard's screens.
+  **Its dashboard part** is on `end-of-service-dashboard` in `../erp-dashboard`,
+  cut from its `main`, not merged: plan
+  `docs/superpowers/plans/2026-12-31-end-of-service-dashboard.md` there; its §18.10
+  says what was walked; its suite 806. The app needs nothing.
+  ⚠️ **The backend and the dashboard are deployed together:** the employee form no
+  longer ends a service, and the dashboard before this one still sends it.
   **Returning to work** is the same record with a second period: a closed
   `employee_separations` row is a finished period, and the present one is
   `hire_date` to `termination_date`. ⚠️ `hire_date` is therefore the return date
