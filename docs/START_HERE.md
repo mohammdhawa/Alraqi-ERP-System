@@ -12,10 +12,10 @@
 > built and merged in all three repositories, and the Flutter app has slices
 > 0–7 of 0–8 merged. The real import and
 > the pilot have not happened.
-> **§2 and §10 item 0 were brought up to 2026-12-30.** The tasks module and the
-> performance evaluation are merged in all three repositories; the employee file
-> and the contracts (HR pieces 1 and 2) in the backend and the dashboard. None of
-> these is deployed.
+> **§2 and §10 item 0 were brought up to 2026-12-31.** The tasks module and the
+> performance evaluation are merged in all three repositories; the employee file,
+> the contracts and the end of service (HR pieces 1 to 3) in the backend and the
+> dashboard. None of these is deployed.
 > When you change the system, update the sections marked ⚙️ — they state facts
 > about the code and go stale if ignored.
 
@@ -76,10 +76,10 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 
 | | |
 |---|---|
-| **Branch** | ⚙️ (2026-12-30) Everything built is on `main` in all three repositories but the app's «أوراقي» (its pull request 12, open) and, on top of it, its part of the contracts (branch `contracts-app`, not merged): the tasks module, the performance evaluation, and the backend and dashboard of the employee file and the contracts included. `fcd6b81` here (pull request 33), `6e9f468` in `../erp-dashboard` (its pull request 15), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks, the evaluation, the employee file and the contracts are not deployed.** The branches §10 names are history: cut new work from `main` |
-| **Test suite** | ⚙️ On those commits, 2026-12-30: **2818 passing, 1 skipped**, Pint clean; the dashboard 774; the app 2468, 14 skipped (2026-12-29). On real databases (2026-12-29, before the contracts, whose own tests pass on both), 1,181 HR, Documents, Auth and Me tests were run too: 8 older ones fail on MySQL 8.0 and 5 on MariaDB 10.4, because they compare SQLite's own quoting or JSON format, not because of what they test. No repository runs its tests on GitHub |
-| **API** | ⚙️ 286 routes under `/api`, 60 permissions (2026-12-30). With the branch `end-of-service` (2026-12-31, not merged): 294 and 61 |
-| **Working tree** | ⚙️ Everything is committed and pushed. The development database has every migration and permission (2026-12-30), the contracts' table and `hr.contracts.manage` among them. No role holds `hr.contracts.manage`, `hr.papers.manage` or `hr.employees.viewIdentity` yet |
+| **Branch** | ⚙️ (2026-12-31) Everything built is on `main` in all three repositories but the app's «أوراقي» (its pull request 12, open) and, on top of it, its part of the contracts (branch `contracts-app`, its pull request 13, open): the tasks module, the performance evaluation, and the backend and dashboard of the employee file, the contracts and the end of service included. `3101692` here (pull request 36), `84f7786` in `../erp-dashboard` (its pull request 17), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks, the evaluation, the employee file, the contracts and the end of service are not deployed.** The branches §10 names are history: cut new work from `main` |
+| **Test suite** | ⚙️ On those commits, 2026-12-31: **2990 passing, 1 skipped**, Pint clean; the dashboard 806; the app 2468, 14 skipped (2026-12-29). On real databases (2026-12-29, before the contracts and the end of service, whose own tests pass on both), 1,181 HR, Documents, Auth and Me tests were run too: 8 older ones fail on MySQL 8.0 and 5 on MariaDB 10.4, because they compare SQLite's own quoting or JSON format, not because of what they test. No repository runs its tests on GitHub |
+| **API** | ⚙️ 294 routes under `/api`, 61 permissions (2026-12-31) |
+| **Working tree** | ⚙️ Everything is committed and pushed. The development database has every migration and permission (2026-12-31), `employee_separations` and `hr.separations.manage` among them. No role holds `hr.separations.manage`, `hr.contracts.manage`, `hr.papers.manage` or `hr.employees.viewIdentity` yet |
 | **Open gaps** | none — `API_BUILD_STANDARD.md` §12 (the last, GAP-20, closed 2026-10-16) |
 | **Production data** | none — the real import has not run. The work order records "no real employee on a production server" as an assumption (§8, 2026-10-24) |
 | **Flutter app** | ⚙️ `../alraqi-erp-app`: slices 0–7 of the 0–8 plan, work shifts piece 4, the documents', the tasks' and the evaluation's screens are on its `main` (`df9b855`). The tasks' and the evaluation's phone checks are not recorded as run (`docs/manual-test-scenarios/` there). Slice 8, pilot hardening, waits for §10 item 0 |
@@ -1356,12 +1356,12 @@ owner withdrew the calendar on 2026-10-16.
 ⚙️ **0. Before any release: HR, document approvals, performance evaluation**
 (owner's ruling, 2026-11-21; work order §8). The pilot (item 3) is not released
 until all three are built. Each needs its scope decided with the owner first,
-as work shifts did. ⚙️ **Where they stand, 2026-12-30:** document approvals are
+as work shifts did. ⚙️ **Where they stand, 2026-12-31:** document approvals are
 built and merged; the evaluation is built, with the tasks module it reads, and
 both are merged (2026-12-29); the HR module's list is decided, and its
-first two pieces, the employee file and the contracts, are built and merged here
-and in the dashboard; the app's part of the first waits for its phone checks, and
-of the second is not built:
+first three pieces, the employee file, the contracts and the end of service, are
+built and merged here and in the dashboard; the app's parts of the first two wait
+for their phone checks, and the third needs none:
 
 - **The HR module with all its functionalities.** ⚙️ **Ten pieces, and the pilot
   waits for all of them** (owner, 2026-12-29): the employee file, contracts,
@@ -1681,8 +1681,8 @@ of the second is not built:
   waiting for the new one (owner, 2026-12-30; design §16). The dashboard groups it
   so too, merged the same day (`cd309b6`; its suite 774).
   **Next:** both on real phones, then merged, «أوراقي» first.
-  ⚙️ **Piece 3, the end of service, is built** (2026-12-31): the backend here on
-  branch `end-of-service`, not merged: design
+  ⚙️ **Piece 3, the end of service, is built and merged** (2026-12-31;
+  pull request 36 here, 17 in the dashboard): design
   `docs/superpowers/specs/2026-12-31-end-of-service-design.md`, plans
   `docs/superpowers/plans/2026-12-31-end-of-service-backend.md` and
   `…/2026-12-31-return-to-work-backend.md`, API §8.10. HR
@@ -1690,11 +1690,10 @@ of the second is not built:
   `hr:separations-close` (hourly) ends the service once the last day is over;
   `hr:separations-daily` (08:00) reminds HR. One migration and one new permission,
   `hr.separations.manage`, which at least two people need with
-  `hr.employees.view`. Neither is on the development database yet.
-  **Its dashboard part** is on `end-of-service-dashboard` in `../erp-dashboard`,
-  cut from its `main`, not merged: plan
-  `docs/superpowers/plans/2026-12-31-end-of-service-dashboard.md` there; its §18.10
-  says what was walked; its suite 806. The app needs nothing.
+  `hr.employees.view`. Both are on the development database (2026-12-31).
+  **Its dashboard part:** plan
+  `docs/superpowers/plans/2026-12-31-end-of-service-dashboard.md` in
+  `../erp-dashboard`; its §18.10 says what was walked; its suite 806. The app needs nothing.
   ⚠️ **The backend and the dashboard are deployed together:** the employee form no
   longer ends a service, and the dashboard before this one still sends it.
   **Returning to work** is the same record with a second period: a closed
@@ -1705,6 +1704,8 @@ of the second is not built:
   skipped; its own tests pass on MySQL 8.0 and MariaDB 10.4 too.
   Before deploying, run `departments:managers-of-several`: closing hands over one
   unit, so an old row with two would leave the second with the manager who left.
+  The development database has none (2026-12-31).
+  **Next:** the design of piece 4, the requests.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

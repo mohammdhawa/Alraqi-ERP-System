@@ -1,9 +1,8 @@
 # End of service (إنهاء الخدمة) — design
 
 > **Status: approved by the owner (2026-12-31).** Parts 1 and 2 of §13, the backend
-> that ends a service and the return to work, are built on branch
-> `end-of-service`; part 3, the dashboard, on `end-of-service-dashboard` in
-> `../erp-dashboard`. None is merged.
+> that ends a service and the return to work, and part 3, the dashboard, are built
+> and merged (2026-12-31; pull request 36 here, 17 in `../erp-dashboard`).
 > Piece 3 of the HR module's ten. Source of the decisions:
 > [`DECISION_ROUND_HR.md`](../../DECISION_ROUND_HR.md) (H13…H17), and the owner's
 > choice of 2026-12-31 that the system closes the service by itself (§3).
