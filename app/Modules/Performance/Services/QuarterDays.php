@@ -14,7 +14,6 @@ use App\Modules\Performance\Support\AttendanceFigures;
 use App\Modules\Performance\Support\CyclePerson;
 use App\Modules\Performance\Support\Quarter;
 use App\Modules\Performance\Support\QuarterFigures;
-use Carbon\CarbonImmutable;
 use Generator;
 use Illuminate\Support\Collection;
 
@@ -200,7 +199,7 @@ class QuarterDays
         return new QuarterFigures(
             scheduled: $scheduled,
             leave: $leave,
-            employedDays: (int) CarbonImmutable::parse($person->from)->diffInDays(CarbonImmutable::parse($person->to)) + 1,
+            employedDays: $person->days,
             quarterDays: $quarterDays,
             missingCheckouts: count($open),
         );

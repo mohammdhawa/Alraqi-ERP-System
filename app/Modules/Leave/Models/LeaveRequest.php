@@ -8,7 +8,9 @@ use App\Modules\Approvals\Contracts\Approvable;
 use App\Modules\Approvals\Contracts\FiltersApprovals;
 use App\Modules\Approvals\Enums\ApprovalStatus;
 use App\Modules\Approvals\Enums\ApproverNotice;
+use App\Modules\Approvals\Enums\SkipReason;
 use App\Modules\Approvals\Models\Approval;
+use App\Modules\Approvals\Models\ApprovalStep;
 use App\Modules\Approvals\Support\ApprovalSummary;
 use App\Modules\Approvals\Support\ApproverMessage;
 use App\Modules\Auth\Models\User;
@@ -201,6 +203,7 @@ class LeaveRequest extends Model implements Approvable, FiltersApprovals
     {
         $account = User::query()->where('employee_id', $this->employee_id)->value('id');
         $withdrawn = $approval->status === ApprovalStatus::Cancelled;
+        $requesterLeft = $approval->steps->contains(static fn (ApprovalStep $step): bool => $step->skip_reason === SkipReason::RequesterLeft);
 
         $this->update([
             'status' => match ($approval->status) {
@@ -214,8 +217,9 @@ class LeaveRequest extends Model implements Approvable, FiltersApprovals
             // nobody else — stamped as HR's cancellations are, so the
             // approver who opens it from an earlier notification reads who
             // withdrew it and when (owner, 2026-10-20, parity audit C-5).
-            // Nobody is notified.
-            ...($withdrawn ? ['cancelled_at' => $approval->decided_at, 'cancelled_by' => $account] : []),
+            // Nobody is notified. One the system closed because its requester
+            // left names nobody (end-of-service design §6).
+            ...($withdrawn ? ['cancelled_at' => $approval->decided_at, 'cancelled_by' => $requesterLeft ? null : $account] : []),
         ]);
 
         $span = "من {$this->start_date->toDateString()} إلى {$this->end_date->toDateString()}";

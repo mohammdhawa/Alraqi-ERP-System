@@ -15,6 +15,8 @@ use App\Modules\HR\Models\EmployeeAssignment;
 use App\Modules\HR\Models\EmployeeImportSource;
 use App\Modules\HR\Models\JobTitle;
 use App\Shared\Exceptions\DomainException;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -272,9 +274,13 @@ final class EmployeeImporter
         // bring them back to duty without the account their termination
         // disabled — and leavers are ended by hand in the ERP (U3), while
         // nobody acts on an employee who is not on duty (C-3). The row is still
-        // remembered, so the report does not also list them as missing.
-        if ($existing !== null && ! $existing->trashed() && ! $existing->isOnDuty()) {
-            $issues[] = $this->issue('warning', 'status', 'الموظف ليس على رأس عمله في النظام — لم يُحدَّث من الملف. إن عاد إلى العمل فأعِد حالته من شاشة الموظف.');
+        // remembered, so the report does not also list them as missing. A
+        // deleted one whose leaving is recorded stays so too: coming back is
+        // recorded, never imported (end-of-service design §10).
+        if ($existing !== null && ! $existing->isOnDuty() && (! $existing->trashed() || $existing->pastPeriods->isNotEmpty())) {
+            $issues[] = $this->issue('warning', 'status', $existing->status === EmployeeStatus::Terminated
+                ? 'انتهت خدمة هذا الموظف في النظام — لم يُحدَّث من الملف. إن عاد إلى العمل فسجّل ذلك من «إعادة إلى العمل» في سجله.'
+                : 'الموظف ليس على رأس عمله في النظام — لم يُحدَّث من الملف. إن عاد إلى العمل فأعِد حالته من شاشة الموظف.');
             $this->rememberSource($mapped, $existing, $sourceFile, $sourceSheet, $rowNumber);
 
             return ['skipped', $existing, null, []];
@@ -292,6 +298,7 @@ final class EmployeeImporter
                     unset($attributes[$kept]);
                 }
             }
+            $attributes = $this->keepReturnDate($existing, $attributes, $issues);
         }
         $attributes = $this->dropTakenUniques($attributes, $existing?->getKey(), $issues);
 
@@ -319,6 +326,30 @@ final class EmployeeImporter
         }
 
         return [$outcome, $employee, $this->ensureAccount($employee), $changes];
+    }
+
+    /**
+     * The workbook has one hire date, the first; whoever has returned keeps
+     * the date they returned on (end-of-service design §10).
+     *
+     * @param  array<string, mixed>  $attributes
+     * @param  array<int, array{severity: string, field: ?string, message: string}>  $issues
+     * @return array<string, mixed>
+     */
+    private function keepReturnDate(Employee $existing, array $attributes, array &$issues): array
+    {
+        if ($existing->pastPeriods->isEmpty()) {
+            return $attributes;
+        }
+
+        $returned = $existing->hire_date?->toDateString();
+        $theirs = $attributes['hire_date'] ?? null;
+
+        if ($theirs !== null && Carbon::parse($theirs)->toDateString() !== $returned) {
+            $issues[] = $this->issue('info', 'hire_date', "عاد هذا الموظف إلى العمل في {$returned}، فلم يُؤخذ تاريخ التعيين من الملف.");
+        }
+
+        return Arr::except($attributes, 'hire_date');
     }
 
     private function rememberSource(MappedRow $mapped, Employee $employee, string $sourceFile, string $sourceSheet, int $rowNumber): void

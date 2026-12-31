@@ -32,7 +32,7 @@ class MyContractsController extends Controller
     {
         $employee = $this->self->of($request->user());
         $today = $this->calendar->today();
-        $history = new ContractHistory($employee->contracts()->with('copy')->get());
+        $history = ContractHistory::of($employee, $employee->contracts()->with('copy')->get());
         $current = $history->inForceOn($today);
 
         return $this->success(data: [

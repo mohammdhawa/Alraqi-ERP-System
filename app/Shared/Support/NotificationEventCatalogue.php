@@ -183,6 +183,17 @@ final class NotificationEventCatalogue
 
     public const CONTRACTS_EXPIRING = 'contracts.expiring';
 
+    /** The end of service (its design §8). The person it is about gets none of them. */
+    public const SEPARATION_DECIDED = 'separation.decided';
+
+    public const SEPARATION_APPROVED = 'separation.approved';
+
+    public const SEPARATION_CANCELLED = 'separation.cancelled';
+
+    public const SEPARATIONS_ATTENTION = 'separations.attention';
+
+    public const UNIT_MANAGER_ASSIGNED = 'unit.manager_assigned';
+
     /**
      * Arabic display labels — the `type_label` a client shows verbatim (C20).
      *
@@ -252,6 +263,11 @@ final class NotificationEventCatalogue
         self::CONTRACT_OPINION_WANTED      => 'رأيك في تجديد عقد',
         self::CONTRACT_RENEWED             => 'جُدّد عقدك',
         self::CONTRACTS_EXPIRING           => 'عقود موظفين تنتهي',
+        self::SEPARATION_DECIDED           => 'قرار في إنهاء خدمة',
+        self::SEPARATION_APPROVED          => 'موظف لديك تنتهي خدمته',
+        self::SEPARATION_CANCELLED         => 'أُلغي إنهاء خدمة',
+        self::SEPARATIONS_ATTENTION        => 'إنهاء خدمة يحتاج متابعة',
+        self::UNIT_MANAGER_ASSIGNED        => 'أصبحت مديراً لوحدة',
     ];
 
     /**

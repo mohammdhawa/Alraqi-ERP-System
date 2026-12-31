@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\HR\Controllers;
 
+use App\Modules\HR\Exceptions\SeparationException;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Policies\EmployeePolicy;
 use App\Modules\HR\Requests\EmployeeIndexRequest;
 use App\Modules\HR\Requests\EmployeeRequest;
 use App\Modules\HR\Resources\EmployeeResource;
+use App\Modules\HR\Services\EmployeeSeparations;
 use App\Modules\HR\Services\EmployeeService;
 use App\Shared\Support\RequestRowScopes;
 use App\Shared\Traits\ApiRespond;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
 /**
@@ -136,8 +139,12 @@ class EmployeeController extends Controller
         );
     }
 
-    public function destroy(Employee $employee): JsonResponse
+    /** One's own is refused, a leaving on record or not: the other refusal would tell them (end-of-service design §9). */
+    public function destroy(Request $request, Employee $employee): JsonResponse
     {
+        if (EmployeeSeparations::isOwn($request->user(), (int) $employee->getKey())) {
+            throw SeparationException::forbidden('لا يمكنك حذف سجلك.');
+        }
         $this->employeeService->delete($employee);
 
         // 200 with a message, never 204 — Symfony strips a 204 body and the

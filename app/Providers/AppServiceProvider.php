@@ -38,6 +38,7 @@ use App\Modules\HR\Models\EmployeeContract;
 use App\Modules\HR\Models\EmployeeDocument;
 use App\Modules\HR\Models\EmployeePaperRequirement;
 use App\Modules\HR\Models\EmployeePaperUpload;
+use App\Modules\HR\Models\EmployeeSeparation;
 use App\Modules\HR\Models\EmployeeWarning;
 use App\Modules\HR\Models\JobTitle;
 use App\Modules\HR\Models\WarningType;
@@ -210,6 +211,7 @@ class AppServiceProvider extends ServiceProvider
             'employee_paper_upload'      => EmployeePaperUpload::class,
             'employee_paper_requirement' => EmployeePaperRequirement::class,
             'employee_contract'   => EmployeeContract::class,
+            'employee_separation' => EmployeeSeparation::class,
             'employee_warning'    => EmployeeWarning::class,
             'warning_type'        => WarningType::class,
             'job_title'           => JobTitle::class,

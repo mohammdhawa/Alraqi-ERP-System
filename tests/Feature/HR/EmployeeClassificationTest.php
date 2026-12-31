@@ -217,6 +217,7 @@ class EmployeeClassificationTest extends TestCase
         ]))->assertCreated();
     }
 
+    /** Nor on any other day: a last day is recorded with its reason (end-of-service design §4.2). */
     public function test_a_person_cannot_leave_before_they_arrived(): void
     {
         $this->actingAsAdmin();

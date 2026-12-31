@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\HR\Resources;
 
+use App\Modules\HR\Services\EmployeeSeparations;
 use App\Shared\Support\RequestRowScopes;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -216,7 +217,12 @@ class EmployeeResource extends JsonResource
             'employment_type_label' => $this->employment_type?->label(),
             'workplace'             => $this->workplace,
             'hire_date'             => $this->hire_date?->toDateString(),
-            'termination_date'      => $this->termination_date?->toDateString(),
+            // Not in one's own: nobody learns of their last day from here
+            // (end-of-service design §8).
+            'termination_date'      => $this->when(
+                ! EmployeeSeparations::isOwn($request->user(), (int) $this->id),
+                fn (): ?string => $this->termination_date?->toDateString(),
+            ),
             'status'                => $this->status?->value,
             'status_label'          => $this->status?->label(),
 

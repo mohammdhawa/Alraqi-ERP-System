@@ -6,7 +6,10 @@ namespace App\Modules\HR\Support;
 
 use App\Modules\HR\Enums\ContractState;
 use App\Modules\HR\Enums\EmploymentType;
+use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeContract;
+use App\Modules\HR\Models\EmployeeSeparation;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 
 /**
@@ -16,6 +19,11 @@ use Illuminate\Support\Carbon;
  * the day before the next one starts, whichever comes first. That, and the
  * state it gives, is worked out here and stored nowhere, so removing a renewal
  * gives the one before it its last day back. It asks the database nothing.
+ *
+ * A PERIOD OF WORK ENDS ITS CONTRACTS (end-of-service design §10): one begun
+ * before someone's last day ends on it at the latest, whatever it was signed
+ * for, and says nothing of where they stand once they are back. A renewal
+ * recorded before they left, to begin after it, never counted.
  */
 final class ContractHistory
 {
@@ -28,13 +36,36 @@ final class ContractHistory
     /** @var list<EmployeeContract> */
     private readonly array $contracts;
 
-    /** @param  iterable<EmployeeContract>  $contracts  one person's, in any order */
-    public function __construct(iterable $contracts)
+    /**
+     * @param  iterable<EmployeeContract>  $contracts  one person's, in any order
+     * @param  iterable<EmployeeSeparation>  $past  their periods of work that are over, oldest first
+     */
+    public function __construct(iterable $contracts, private readonly iterable $past = [])
     {
         $all = [...$contracts];
         usort($all, static fn (EmployeeContract $a, EmployeeContract $b): int => $a->starts_on <=> $b->starts_on);
 
         $this->contracts = $all;
+    }
+
+    /**
+     * Reads `pastPeriods`: load it with the employees when there are many.
+     *
+     * @param  iterable<EmployeeContract>  $contracts
+     */
+    public static function of(Employee $employee, iterable $contracts): self
+    {
+        return new self($contracts, $employee->pastPeriods);
+    }
+
+    /**
+     * The same person's, were these their contracts.
+     *
+     * @param  iterable<EmployeeContract>  $contracts
+     */
+    public function with(iterable $contracts): self
+    {
+        return new self($contracts, $this->past);
     }
 
     /** @return list<EmployeeContract> the oldest first */
@@ -43,15 +74,16 @@ final class ContractHistory
         return $this->contracts;
     }
 
+    /** The one that says where they stand; null when they have none since their last period of work ended. */
     public function last(): ?EmployeeContract
     {
-        return $this->contracts[count($this->contracts) - 1] ?? null;
+        return Arr::last($this->contracts, fn (EmployeeContract $one): bool => $this->periodEndOf($one) === null);
     }
 
     /** Its real last day; null while it is open. */
     public function endOf(EmployeeContract $contract): ?string
     {
-        $signed = $contract->ends_on?->toDateString();
+        $signed = $this->ownEndOf($contract);
         $next = $this->after($contract);
 
         if ($next === null) {
@@ -119,7 +151,7 @@ final class ContractHistory
             $signed = $contract->ends_on?->toDateString();
             $to = $this->endOf($contract);
             $was = $before->find($contract);
-            $from = $was !== null && $was->ends_on?->toDateString() === $signed ? $before->endOf($was) : $signed;
+            $from = $was !== null && $was->ends_on?->toDateString() === $signed ? $before->endOf($was) : $this->ownEndOf($contract);
 
             if ($to !== null && ($from === null || Carbon::parse($to)->addDay()->toDateString() < $from)) {
                 $shortened[] = ['contract' => $contract, 'from' => $from, 'to' => $to];
@@ -146,11 +178,42 @@ final class ContractHistory
         return Carbon::parse($today)->addDays(self::ENDING_DAYS)->toDateString();
     }
 
+    /** Its last day but for the contracts after it: as signed, or its period's. */
+    private function ownEndOf(EmployeeContract $contract): ?string
+    {
+        $signed = $contract->ends_on?->toDateString();
+        $period = $this->periodEndOf($contract);
+
+        return $signed === null || $period === null ? $signed ?? $period : min($signed, $period);
+    }
+
+    /** The last day of the period it was of; null when that one goes on. */
+    private function periodEndOf(EmployeeContract $contract): ?string
+    {
+        foreach ($this->past as $period) {
+            if ($contract->starts_on->lte($period->last_day) || self::isBefore($contract, $period)) {
+                return $period->last_day->toDateString();
+            }
+        }
+
+        return null;
+    }
+
+    /** Recorded while that period went on; `EmployeeContract::scopeOfThisPeriod()` asks the same. */
+    private static function isBefore(EmployeeContract $contract, EmployeeSeparation $period): bool
+    {
+        return $contract->created_at !== null && $period->closed_at !== null && $contract->created_at->lt($period->closed_at);
+    }
+
+    /** The next one, but for those that never counted. */
     private function after(EmployeeContract $contract): ?EmployeeContract
     {
         $at = array_search($contract, $this->contracts, true);
 
-        return $at === false ? null : ($this->contracts[$at + 1] ?? null);
+        return $at === false ? null : Arr::first(
+            array_slice($this->contracts, $at + 1),
+            fn (EmployeeContract $next): bool => ($end = $this->periodEndOf($next)) === null || $next->starts_on->toDateString() <= $end,
+        );
     }
 
     private function find(EmployeeContract $contract): ?EmployeeContract

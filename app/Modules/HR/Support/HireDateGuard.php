@@ -42,6 +42,11 @@ use Illuminate\Support\Carbon;
  * تعيين. A first posting recorded under another reason — someone hired with no
  * unit and placed later by a transfer — started on its own date, not the hire,
  * and does not move.
+ *
+ * SOMEONE WHO RETURNED has a period behind them (end-of-service design §10):
+ * the hire date is the present period's, it stays after the last day of the
+ * one before, and the opening posting is the present period's too. Nothing
+ * here ever moves the first period's.
  */
 final class HireDateGuard
 {
@@ -49,11 +54,23 @@ final class HireDateGuard
      * Would changing this employee's hire date to `$newHireDate` break the
      * history? Null when it would not — including for a new employee, whose
      * opening posting is written from the hire date anyway, and for a cleared
-     * date, which constrains nothing.
+     * date in a first period, which constrains nothing.
      */
     public function hireDateViolation(Employee $employee, ?CarbonInterface $newHireDate): ?ClassificationViolation
     {
-        if (! $employee->exists || $newHireDate === null) {
+        if (! $employee->exists) {
+            return null;
+        }
+
+        $before = self::previousEnd($employee);
+
+        if ($before !== null && $newHireDate === null) {
+            return new ClassificationViolation('hire_date', 'تاريخ العودة إلى العمل مطلوب.');
+        }
+        if ($before !== null && $newHireDate->toDateString() <= $before) {
+            return new ClassificationViolation('hire_date', "تاريخ التعيين يجب أن يكون بعد آخر يوم من فترة العمل السابقة ({$before}).");
+        }
+        if ($newHireDate === null) {
             return null;
         }
 
@@ -119,14 +136,35 @@ final class HireDateGuard
     }
 
     /**
-     * The first posting by date; the id breaks a tie deterministically.
+     * The first posting of the present period, by date; the id breaks a tie
+     * deterministically. Null while the employee is being returned: theirs is
+     * not written yet.
      *
      * reorder(), because the relation itself sorts newest first — an appended
      * orderBy() would only break ties and return the LATEST posting.
      */
     public static function earliestPosting(Employee $employee): ?EmployeeAssignment
     {
-        return $employee->assignments()->reorder()->orderBy('from_date')->orderBy('id')->first();
+        $postings = $employee->assignments()->reorder()->orderBy('from_date')->orderBy('id');
+
+        if (self::previousEnd($employee) !== null) {
+            if ($employee->isReturning()) {
+                return null;
+            }
+            // No posting starts before the hire, so those before it are of an earlier period.
+            $postings->whereDate('from_date', '>=', $employee->getOriginal('hire_date'));
+        }
+
+        return $postings->first();
+    }
+
+    /**
+     * The last day of the period before the present one. Read again each time:
+     * a record may have been closed since the employee was loaded.
+     */
+    public static function previousEnd(Employee $employee): ?string
+    {
+        return WorkPeriods::of($employee->load('pastPeriods'))->previousEnd();
     }
 
     /**

@@ -85,7 +85,8 @@ class TerminationDisablesAccountTest extends TestCase
         ]);
     }
 
-    public function test_terminating_through_the_api_disables_the_account_too(): void
+    /** The form ends nobody's service since 2026-12-31 (end-of-service design §4.2). */
+    public function test_the_form_does_not_terminate(): void
     {
         [$employee, $user] = $this->employeeWithAccount();
         $this->actingAsAdmin();
@@ -93,9 +94,9 @@ class TerminationDisablesAccountTest extends TestCase
         $this->putJson("/api/hr/employees/{$employee->id}", [
             'status'           => EmployeeStatus::Terminated->value,
             'termination_date' => now()->toDateString(),
-        ])->assertOk();
+        ])->assertUnprocessable()->assertJsonValidationErrors(['status', 'termination_date']);
 
-        $this->assertFalse($user->fresh()->is_active);
+        $this->assertTrue($user->fresh()->is_active);
     }
 
     public function test_rehiring_does_not_re_enable_the_account(): void

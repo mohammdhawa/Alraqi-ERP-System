@@ -165,6 +165,12 @@ class EmployeePolicy
         return $this->ensure($user, $employee, 'hr.contracts.manage');
     }
 
+    /** The end of their service (its design §9). Nobody's own, whatever they hold: `EmployeeSeparations`. */
+    public function manageSeparations(User $user, Employee $employee): Response
+    {
+        return $this->ensure($user, $employee, 'hr.separations.manage');
+    }
+
     /**
      * May this user put an employee INTO this unit — on create, on a transfer
      * through update, or on a recorded posting?

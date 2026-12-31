@@ -71,6 +71,7 @@ class ApprovalResource extends JsonResource
                 && $employeeId === (int) $this->requested_by
                 && ! $this->steps->contains(static fn (ApprovalStep $step): bool => $step->status->isDecision()),
             'can_reassign' => $this->isPending()
+                && ! $this->isDecidedInPerson()
                 && $user !== null
                 && RequestRowScopes::for($request, 'approvals.reassign')->covers($unit === null ? null : (int) $unit),
 

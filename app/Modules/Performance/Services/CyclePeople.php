@@ -10,10 +10,10 @@ use App\Modules\Documents\Services\UnitManagers;
 use App\Modules\HR\Enums\EmployeeStatus;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeAssignment;
+use App\Modules\HR\Support\WorkPeriods;
 use App\Modules\Performance\Models\PerformanceCycle;
 use App\Modules\Performance\Support\CyclePerson;
 use App\Shared\Services\ManagementChain;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -50,16 +50,19 @@ class CyclePeople
         $asking = new EloquentCollection;
 
         foreach ($this->employedBetween($starts, $ends) as $employee) {
-            $from = max($starts, $employee->hire_date?->toDateString() ?? $starts);
-            $to = min($ends, $employee->termination_date?->toDateString() ?? $ends);
-            $posting = $this->postingOn($employee, $to);
+            // Someone who left and came back is evaluated once, over both.
+            $worked = WorkPeriods::of($employee)->within($starts, $ends);
+            if ($worked === null) {
+                continue;
+            }
+            $posting = $this->postingOn($employee, $worked['to']);
             $unit = $units[$this->placement($employee, $posting, $managed)] ?? null;
 
-            if ($from > $to || ($covered !== null && ! isset($covered[$unit?->id]))) {
+            if ($covered !== null && ! isset($covered[$unit?->id])) {
                 continue;
             }
 
-            $people[$employee->id] = [$employee, $from, $to, $unit, $posting?->job_title_id ?? $employee->job_title_id];
+            $people[$employee->id] = [$employee, $worked, $unit, $posting?->job_title_id ?? $employee->job_title_id];
 
             // The chain reads the employee's own unit. It is asked about a
             // copy standing where they count; the employee is never changed.
@@ -75,14 +78,15 @@ class CyclePeople
 
         return collect($people)->map(fn (array $row, int $id): CyclePerson => new CyclePerson(
             employee: $row[0],
-            from: $row[1],
-            to: $row[2],
-            departmentId: $row[3]?->id,
-            divisionId: $this->divisionOf($row[3], $units)?->id,
-            jobTitleId: $row[4],
-            evaluatorId: $this->pastTheBoard(($evaluators[$id] ?? null)?->id, $row[3], $units),
-            asManager: $row[3] !== null && ($managed[$id] ?? null) === $row[3]->id,
-            boardOnly: $this->isBoard($row[3]),
+            from: $row[1]['from'],
+            to: $row[1]['to'],
+            days: $row[1]['days'],
+            departmentId: $row[2]?->id,
+            divisionId: $this->divisionOf($row[2], $units)?->id,
+            jobTitleId: $row[3],
+            evaluatorId: $this->pastTheBoard(($evaluators[$id] ?? null)?->id, $row[2], $units),
+            asManager: $row[2] !== null && ($managed[$id] ?? null) === $row[2]->id,
+            boardOnly: $this->isBoard($row[2]),
         ));
     }
 
@@ -111,8 +115,7 @@ class CyclePeople
 
     /**
      * Everyone who worked any day of the period but المدير العام, whom nobody
-     * evaluates. A deletion proves no departure — it is also how HR corrects a
-     * wrong number — so someone who left counts only with a last day of work.
+     * evaluates.
      *
      * @return EloquentCollection<int, Employee> with the postings begun by its end
      */
@@ -120,12 +123,8 @@ class CyclePeople
     {
         return Employee::withTrashed()
             ->whereKeyNot($this->managers->generalManager()?->id ?? 0)
-            ->where(static fn (Builder $query) => $query->whereNull('hire_date')->orWhereDate('hire_date', '<=', $ends))
-            ->where(static fn (Builder $query) => $query
-                ->whereDate('termination_date', '>=', $starts)
-                ->orWhere(static fn (Builder $still) => $still->whereNull('termination_date')->whereNull('deleted_at')
-                    ->where('status', '!=', EmployeeStatus::Terminated)))
-            ->with(['assignments' => static fn ($query) => $query->whereDate('from_date', '<=', $ends)])
+            ->employedBetween($starts, $ends)
+            ->with(['pastPeriods', 'assignments' => static fn ($query) => $query->whereDate('from_date', '<=', $ends)])
             ->orderBy('id')->get();
     }
 

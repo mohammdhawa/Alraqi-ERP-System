@@ -70,7 +70,7 @@ class ReportChoices
         $this->reach->assertAny($user);
 
         $managing = $this->managers->unitsOfAll(Department::query()->get()->keyBy('id'));
-        $placed = MonthlyBoard::employed($this->reach->employees($user), MonthlyBoard::FIRST_MONTH.'-01', $this->calendar->today())->toBase()->pluck('department_id', 'id')
+        $placed = $this->reach->employees($user)->employedBetween(MonthlyBoard::FIRST_MONTH.'-01', $this->calendar->today())->toBase()->pluck('department_id', 'id')
             ->map(static fn (mixed $filed, int $employeeId): int => $managing[$employeeId] ?? (int) $filed);
 
         return ['units' => $this->tree($user, $placed->unique()->values()->all())];

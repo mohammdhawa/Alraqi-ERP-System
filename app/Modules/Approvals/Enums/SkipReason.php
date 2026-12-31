@@ -13,6 +13,8 @@ namespace App\Modules\Approvals\Enums;
  * refused. ClosedByAdministrator closes the steps behind the system
  * administrator's cancellation of a stuck document (documents design §7.8,
  * the owner's ruling of 2026-11-23); leave and swaps never use it.
+ * RequesterLeft closes what someone had asked when their service ended
+ * (end-of-service design §6).
  */
 enum SkipReason: int
 {
@@ -22,6 +24,7 @@ enum SkipReason: int
     case ClosedByCancellation  = 4;
     case TopOfTree             = 5;
     case ClosedByAdministrator = 6;
+    case RequesterLeft         = 7;
 
     public function label(): string
     {
@@ -32,6 +35,7 @@ enum SkipReason: int
             self::ClosedByCancellation  => 'أُغلقت بسحب الطلب',
             self::TopOfTree             => 'لا يوجد مدير أعلى من مقدِّم الطلب',
             self::ClosedByAdministrator => 'أُغلقت بقرار مدير النظام',
+            self::RequesterLeft         => 'أُغلقت بانتهاء خدمة مقدِّم الطلب',
         };
     }
 }

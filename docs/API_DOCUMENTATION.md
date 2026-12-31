@@ -358,6 +358,7 @@ Permission string format: `{module}.{resource}.{action}`.
 | HR – Warnings     | `hr.warnings.view`, `hr.warnings.create`, `hr.warnings.update`, `hr.warnings.delete`; `hr.warning_types.manage` — ⚙️ 2026-12-16, **company-only**, HR's list of types ([§8.4](#84-warnings--الإنذارات)) |
 | HR – Papers       | `hr.papers.manage` — ⚙️ 2026-12-29, **row-scoped**, no seeded role: add, correct and remove an employee's papers, review what employees send, the required papers and who is missing what ([§8.6–§8.8](#86-filed-documents--وثائق-الموظف)) |
 | HR – Contracts    | `hr.contracts.manage` — ⚙️ 2026-12-30, **row-scoped**, no seeded role: record, correct and remove an employee's contracts, and read where everyone stands ([§8.9](#89-contracts--عقود-الموظفين)). Nobody writes their own, so give it to two people at least, with `hr.employees.view` |
+| HR – End of service | `hr.separations.manage` — ⚙️ 2026-12-31, **row-scoped**, no seeded role: record, cancel and correct the end of an employee's service, and read why ([§8.10](#810-end-of-service--إنهاء-الخدمة)). Nobody records or reads their own, so give it to two people at least, with `hr.employees.view` |
 | Auth – Users      | `auth.users.view`, `auth.users.create`, `auth.users.update`, `auth.users.delete`             |
 | Auth – Roles      | `auth.roles.view`, `auth.roles.create`, `auth.roles.update`, `auth.roles.delete`, `auth.roles.assign` — **`update` edits a role's definition; `assign` grants roles to users** (split 2026-09-26) |
 | Auth – Audit      | `auth.audit.view` — **no create/update/delete**, see [§9](#9-audit-log--سجل-التدقيق); `auth.audit.viewValues` — **field-level**, see below |
@@ -973,7 +974,7 @@ absent from `/auth/me`, and a route requiring it answers the ordinary **403**.
 
 | From any grant (scope applied where it means something) | Only from a company-wide grant |
 | --- | --- |
-| `hr.employees.*` (incl. `viewSalary` / `viewIdentity`), `hr.assignments.*`, `hr.warnings.*`, `hr.papers.manage`, `hr.contracts.manage` — **row-scoped** (§8.1) | `departments.create` / `update` / `delete` |
+| `hr.employees.*` (incl. `viewSalary` / `viewIdentity`), `hr.assignments.*`, `hr.warnings.*`, `hr.papers.manage`, `hr.contracts.manage`, `hr.separations.manage` — **row-scoped** (§8.1) | `departments.create` / `update` / `delete` |
 | `auth.roles.assign` — **bounded by the assigner's reach and by what they hold** (above) | `hr.job_titles.create` / `update` / `delete` |
 | `departments.view`, `hr.job_titles.view`, `auth.roles.view` — **company catalogues**, readable from any grant so a scoped user's pickers work | `auth.users.*`, `auth.roles.create` / `update` / `delete`, `auth.audit.view` / `viewValues` |
 
@@ -1066,6 +1067,11 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `contract.expiring`, `contract.renewed` (2026-12-30) | the employee: once at 30 days, and when it is renewed after that (§8.9) | their contract, the new one for a renewal (`employee_contract`) | the full text | «العقد» (`GET /api/me/contracts`, §17.6) |
 | `contract.opinion_wanted` (2026-12-30) | the employee's direct manager, once at 30 days | the contract (`employee_contract`) | «تجديد العقود» (`GET /api/me/contract-renewals`, §17.7) | the same; it is no longer there once renewed |
 | `contracts.expiring` (2026-12-30) | holders of `hr.contracts.manage`, on the mornings one in their scope comes to 60 or 30 days or has just ended | — | the contracts page (`GET /api/hr/contracts`, §8.9) | the full text |
+| `separation.decided` (2026-12-31) | whoever recorded the end of a service, once المدير العام has decided (§8.10) | the record (`employee_separation`) | the record | the full text |
+| `separation.approved` (2026-12-31) | the direct manager of whoever is leaving, unless they approved or recorded it: the name and the last day, never the reason | **none**: they may not read the record | the full text | the same |
+| `separation.cancelled` (2026-12-31) | المدير العام and the direct manager, when one already approved is cancelled; never whoever cancelled it | the record, for who decided it; otherwise **none** | the record, or the full text | the full text |
+| `separations.attention` (2026-12-31) | holders of `hr.separations.manage` over the employee: a week and a day before the last day; when it passes with no decision; when the service is closed, or could not be | the record (`employee_separation`) | the record | the full text |
+| `unit.manager_assigned` (2026-12-31) | the new manager of a unit whose manager has left | **none** | the full text | the same |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
@@ -1094,6 +1100,8 @@ otherwise (`ATTENDANCE_BUILD.md` §4). A client should still handle them.
 > | `permission` | a permission |
 > | `employee_document` | a paper on an employee's record (2026-12-29) |
 > | `employee_paper_upload` | a paper an employee sent (2026-12-29) |
+> | `employee_contract` | an employee's contract (2026-12-30) |
+> | `employee_separation` | the end of an employee's service (2026-12-31) |
 >
 > **If you were switching on the class name, switch on the alias instead.** The
 > aliases are deliberately decoupled from PHP namespaces, so a model moving
@@ -1271,6 +1279,7 @@ The API therefore returns a **resolved** value: a section reads back
 - `422` — field/hierarchy violations, e.g. missing name `اسم الوحدة التنظيمية مطلوب.` · second root `يوجد بالفعل وحدة جذر (الإدارة العامة) في هيكل الشركة، ولا يمكن إنشاء أكثر من جذر واحد.` · wrong child tier `الوحدة التابعة لـ… يجب أن تكون … (المستوى …).` (under a division both allowed tiers are named: `… قسم (المستوى 3) أو مكتب (المستوى 4).`) · ⚙️ 2026-12-08, a level change that strands the units under it `لا يمكن تغيير مستوى الوحدة إلى … لأن تحتها وحدات من مستوى …، ولا تتبع هذه الوحداتُ ….` · nothing under the deepest tier `لا يمكن إضافة وحدات فرعية تحت مكتب لأنها أدنى مستوى في هيكل الشركة.` · sector on a non‑division `الجهة تُحدَّد على مستوى إدارة (المستوى 2) فقط؛ الوحدات الأدنى ترث جهتها من الوحدة الأعلى.` · deleted/missing parent `الوحدة التنظيمية الأصل غير موجودة أو تم حذفها.` · cycle `لا يمكن نقل الوحدة التنظيمية لتصبح تابعة لإحدى الوحدات الفرعية التابعة لها.` · unknown manager `المدير المحدد غير موجود.` · ⚙️ 2026-11-22, **one unit per manager** (documents round D27.1): naming as manager someone who already manages another unit, active or not, `هذا الموظف مدير لوحدة «…» بالفعل، ولا يدير الموظف أكثر من وحدة واحدة.` (the unit they manage is named). Only a naming is checked: a unit already breaking the rule, from before it, saves its other edits. `php artisan departments:managers-of-several` lists such people
 - `409` — deleting the **root**: `لا يمكن حذف الإدارة العامة، فهي الوحدة الجذر لهيكل الشركة.`
 - `409` — deleting a unit that still has live children: `لا يمكن حذف وحدة تنظيمية تحتوي على وحدات فرعية. الرجاء نقل أو حذف الوحدات الفرعية أولًا.`
+- `422` on `manager_id` ⚙️ 2026-12-31 — an employee whose service is ending: `لا يمكن تعيين هذا الموظف مديراً لوحدة الآن. راجع الموارد البشرية.` It never says why; show it as it is. And one who has left: `انتهت خدمة هذا الموظف، فلا يُعيَّن مديراً لوحدة.` A deleted unit restored after its manager left comes back with none.
 
 > Deletes are **soft**: the unit disappears from all lists but its row (and audit history) survives. A soft‑deleted unit cannot be a parent, cannot be assigned to employees, and its `code` is freed for reuse.
 
@@ -1517,12 +1526,34 @@ required; required applies on create only.
 | `job_title_id` | int | optional, nullable, existing **non-deleted** title |
 | `employment_type` | int | optional, nullable, `1` متعاقد · `2` يحتاج تثبيت · `3` جماعة · `4` مثبت |
 | `workplace` | string | optional, nullable, max 255 |
-| `hire_date` / `termination_date` | date | optional, nullable — termination may not precede hire. **Correcting `hire_date` moves the opening تعيين posting with it** (see below) |
-| `status` | int | optional, 1–3 |
+| `hire_date` | date | optional, nullable. **Correcting it moves the opening تعيين posting with it** (see below) |
+| `termination_date` | date | ⚙️ **2026-12-31, read here and written under §8.10.** Its present value is accepted, so a client may send the whole record back; any other is a **422** (see below) |
+| `status` | int | optional, 1–3. ⚙️ 2026-12-31: on update neither to nor from `3` منتهي الخدمة (see below); on create `3` is still accepted, for an old employee |
 | `sham_cash_account` | string | optional, nullable, **exactly 16 digits**, unique |
 | `payroll_location` | string | optional, nullable, max 150 — مكان الراتب, the payroll cost centre (`الآليات الثقيلة`, `مكتب رئيسي - هندسي`, a project site). Added 2026-10-14. **Read and write need `hr.employees.viewSalary`** |
 | `salary_mode` | int | optional, `1` نظام رواتب (default) · `2` إتفاق |
 | `agreed_salary` | numeric | **required when `salary_mode` = 2, must be absent/null when = 1** |
+
+⚠️ **⚙️ Changed 2026-12-31: a service no longer ends from this form** (§8.10). A
+client that offers `3` منتهي الخدمة among the statuses, or lets the last day be
+edited, must stop doing so. What it gets otherwise:
+
+| Sent | **422** |
+| --- | --- |
+| `status: 3` for someone who has not left | `status`: `تُنهى الخدمة من «إنهاء الخدمة».` |
+| `status` `1` or `2` for someone who has | `status`: `يُعاد الموظف إلى العمل من «إعادة إلى العمل» في سجله.` (§8.10) |
+| another `termination_date`, on create too | `termination_date`: `يُسجَّل آخر يوم عمل من «إنهاء الخدمة».` |
+
+One exception: `termination_date: null` clears a last day the old form left on
+someone who is still employed, unless an approved end of service wrote it.
+
+⚠️ **`termination_date` is absent from one's own record**, here and in
+`GET /api/me/profile`, for everyone and the administrator too. Read a missing key
+as «not shown», not as `null`; and leave it out when saving, since on one's own
+record any value but `null` is refused.
+
+⚙️ **`DELETE` on one's own record is 403** «لا يمكنك حذف سجلك.» (2026-12-31), and
+**409** «أُلغِ إنهاء خدمته أولاً، ثم احذف السجل.» on someone whose service is ending.
 
 **`hire_date` and the posting history (2026-09-28, GAP-19).** The opening
 تعيين posting is dated from the hire, so a corrected `hire_date` **moves that
@@ -1535,6 +1566,13 @@ cannot follow:
   history: `لا يمكن نقل تاريخ التعيين إلى ما بعد نهاية التعيين الأول (…)…`
 - the first posting is not a تعيين (hired with no unit, placed later) and the
   new date falls after it: `لا يمكن أن يكون تاريخ التعيين بعد بداية أول تعيين مسجّل للموظف (…).`
+
+⚙️ **After a return to work (§8.10) `hire_date` is the return date**, and the
+posting that follows it is the return's; the first period no longer changes from
+here. It stays after that period's last day — `تاريخ التعيين يجب أن يكون بعد آخر يوم من فترة العمل السابقة (2026-03-31).`
+— and may not be emptied: `تاريخ العودة إلى العمل مطلوب.` The first hire date is
+`first_hired_on` of `GET …/periods`. For someone who has left, a corrected
+`hire_date` moves the `starts_on` of the record that closed their service.
 
 **Cross-field rules (422).** These are enforced for every writer, not just HTTP:
 
@@ -2072,7 +2110,15 @@ The first needs `hr.employees.view` over the employee; the rest need
 
 - `ends_on` is the date signed, `null` when open. **`counts_until` is the day it
   really ends**: `ends_on`, or the day before the next contract starts, whichever
-  is sooner. Two are never in force on one day.
+  is sooner. Two are never in force on one day. ⚙️ **A contract also ends with the
+  service**: on the last day of the period of work it began in (§8.10), whatever
+  it was signed for.
+- ⚙️ After a return to work only contracts begun since that last day count: with
+  none, `state` is `missing` for whoever needs one, `null` for the rest, and the
+  old one brings no reminder and no question to the manager. A renewal recorded
+  **before** the service was closed is of the old period too, though it was to
+  begin later: it never counted, and its `counts_until` is that last day, which is
+  before its own `starts_on`.
 - `copy` is `null` with no signed copy, and **absent** for a caller without
   `hr.employees.viewSalary` over the employee, who still reads `has_copy`. Its
   file is §8.6's `…/filed-documents/{id}/file`.
@@ -2175,6 +2221,280 @@ and tells an employee who had been warned (`contract.renewed`).
 
 ---
 
+### 8.10 End of service — إنهاء الخدمة
+
+⚙️ **New 2026-12-31.** HR records why and when someone leaves; المدير العام
+approves; the system closes the service once the last day is over: the status, the
+account, the posting, the unit they managed and what they had asked for, all
+together. **Before approval nothing changes for the employee, and the system tells
+them nothing at any point.**
+
+```
+GET    /api/hr/employees/{employee}/separations?last_day=
+POST   /api/hr/employees/{employee}/separations
+POST   /api/hr/employees/{employee}/return
+GET    /api/hr/employees/{employee}/periods
+GET    /api/hr/separations?state=&reason=&department_id=&from=&to=&search=&page=&per_page=
+GET    /api/hr/separations/{separation}
+PATCH  /api/hr/separations/{separation}
+POST   /api/hr/separations/{separation}/cancel
+```
+
+All need `hr.separations.manage` over the employee, or within its scope for the
+page, but two: **`GET /api/hr/separations/{separation}` is also open to whoever
+its approval was sent to**, before and after deciding, with no permission; and
+`GET …/periods` needs `hr.employees.view`.
+
+⚠️ **One's own is hidden, from the administrator too.** The page and its counts
+leave it out; the record, its approval and its endpoints are **404**, and
+recording one is **403** «إنهاء خدمتك يسجّله شخص آخر.» Nor does anyone return
+themself: **403** «إعادتك إلى العمل يسجّلها شخص آخر.»
+
+| `state` | | |
+|---|---|---|
+| `1` بانتظار الاعتماد | with المدير العام | `pending` |
+| `2` معتمد | the last day is not over | `approved` |
+| `3` مغلق | the service has ended | `closed` |
+| `4` مرفوض | nothing changed | `rejected` |
+| `5` ملغى | nothing changed, or put back as it was | `cancelled` |
+
+The last column is what the page's `state` filter takes.
+
+**Before the form is sent**, `GET …/employees/{employee}/separations`:
+
+```json
+{
+  "reasons": [
+    { "value": 1, "label": "استقالة", "asks": null, "needs_approval": true },
+    { "value": 4, "label": "نقل إلى شركة شقيقة", "asks": "company", "needs_approval": false },
+    { "value": 7, "label": "أخرى", "asks": "explanation", "needs_approval": true }
+  ],
+  "unit": { "id": 3, "name": "إدارة المشاريع" },
+  "handover": {
+    "tasks": { "count": 2, "titles": ["تسليم مخططات الموقع", "جرد المستودع"] },
+    "series": 1, "approvals": 1, "documents": 0, "evaluations": 3,
+    "own_requests": { "leaves": 1, "swaps": 0 },
+    "leave_after": [{ "from": "2027-02-03", "to": "2027-02-05" }],
+    "leave_left": 9, "to_settle": 6
+  },
+  "current": null,
+  "records": [],
+  "completes": false,
+  "return": null
+}
+```
+
+- `reasons` is every reason (seven; `2` إنهاء من الشركة, `3` انتهاء عقد,
+  `5` تقاعد and `6` وفاة too), what field it `asks` for, and whether المدير العام
+  is asked. Build the form from it.
+- `unit` is the unit they manage, or `null`. With one, the form must ask who
+  takes it (below).
+- `handover` is what is still open, as it is now. `titles` are the first 50.
+  `approvals` and `documents` are steps waiting for them; `evaluations`, those
+  they have not submitted as an evaluator. `to_settle` is those three and the
+  tasks: what somebody has to see to. The rest settles itself: `series` stops,
+  `own_requests` are closed. `leave_after` is approved leave after `last_day`,
+  and is empty until one is sent; `leave_left` is the days left that year.
+  **It informs, and stops nothing.**
+- `current` is the open record or `null`, and `records` all of them, newest first,
+  both as below.
+- `completes`: they are منتهي الخدمة with no reason on record (below).
+- `return`: what «إعادة إلى العمل» starts from (below); `null` unless they may be
+  returned.
+
+**Record** — `POST …/employees/{employee}/separations`:
+
+| Field | Rule |
+|---|---|
+| `reason` | required, one of `reasons` |
+| `last_day` | required, `YYYY-MM-DD`; not before `hire_date`. It may be past |
+| `company` | required when the reason asks for it; at most 150 |
+| `explanation` | required when the reason asks for it; at most 500 |
+| `note` | optional, at most 1000: for whoever may read the record |
+| `next_manager_id` **or** `leave_vacant: true` | exactly one when they manage a unit, and neither when they do not. The unit changes hands at closing |
+
+**201** «سُجّل إنهاء الخدمة.» with `{ "id": 7, "state": { "value": 1, "label": "…" } }`
+alone: read the record for the rest. `state` is `1`, or `2` at once for a death, a
+transfer, or when المدير العام records it, and `3` when the last day is over as
+well.
+
+**The record** — `GET /api/hr/separations/{separation}`:
+
+```json
+{
+  "id": 7,
+  "employee": { "id": 42, "full_name": "…", "employee_number": "1042",
+                "department": { "id": 3, "name": "إدارة المشاريع" }, "job_title": { "id": 7, "name": "مهندس مدني" } },
+  "state": { "value": 1, "label": "بانتظار الاعتماد" },
+  "reason": { "value": 1, "label": "استقالة" }, "company": null,
+  "last_day": "2027-01-31", "returned_on": null, "days_left": 31,
+  "open": { "tasks": 2, "approvals": 1, "documents": 0, "evaluations": 3, "to_settle": 6 },
+  "explanation": null, "note": "قدّم استقالته في 2026-12-28", "starts_on": null,
+  "unit": { "id": 3, "name": "إدارة المشاريع",
+            "next_manager": { "id": 9, "full_name": "…", "employee_number": "1009" }, "leave_vacant": false },
+  "recorded_by": { "id": 5, "full_name": "…", "employee_number": "1005" }, "recorded_at": "2026-12-31T10:00:00+03:00",
+  "approval_id": 88, "decided_by": null, "refusal_note": null,
+  "approved_at": null, "closed_at": null, "cancelled_by": null, "cancel_reason": null,
+  "handover": { "…": "as above" },
+  "can": { "decide": false, "cancel": true, "change_unit": true, "correct": false }
+}
+```
+
+- `days_left` is `0` on the last day, negative after it, and `null` once it is not
+  open.
+- `handover` is live while the record is open. **At closing it is written once and
+  never changes**, with `unit` added: `{ id, name, manager_id, manager_name,
+  vacant, unavailable }`, where `unavailable` means the manager chosen could no
+  longer take it, so the post is empty. It is `null` on one refused, cancelled, or
+  completed for someone who had already left.
+- `starts_on` is the first day of the period that ended, written at closing.
+- `returned_on` is the day they came back to work after it, or `null`.
+- `can` is the caller's: draw the buttons from it. **Approving and refusing are the
+  approval's own endpoints** (§15.4) on `approval_id`; **a refusal needs a
+  `note`**. Withdrawing (§15.6) is for whoever recorded it.
+
+**`PATCH`** takes two different things, and any other key is **422** «لا يُعدَّل هذا
+الحقل هنا.»:
+
+- while it is open (`can.change_unit`): `next_manager_id` or `leave_vacant`, the
+  choice as a whole. The approval stands. **200** «حُفظ خيار الوحدة.»
+- once it is closed (`can.correct`): any of `reason`, `company`, `explanation`,
+  `last_day` and `note`; what is not sent stays. The employee's last day and the
+  posting it ended follow. The status and the account do not change. After a
+  return only that period changes, and its last day stays before the return: **422**
+  on `last_day` «آخر يوم عمل يجب أن يسبق العودة إلى العمل (2026-05-10).» **200**
+  «حُفظ التصحيح.»
+
+**`POST …/cancel`** takes `reason` (3–500 characters), until it is closed, from
+any holder: the employee stays, and the last day is cleared. **200** «أُلغي إنهاء
+الخدمة.»
+
+**Someone who left before this** has no reason on record: they are the page's
+`unrecorded`. The same `POST` completes it: «سُجّل سبب انتهاء الخدمة.», `state` `3` at
+once, with no approval and no message, but to a manager given their unit. The
+status and the account stay as they are. `last_day` may not be in the future.
+Until it is completed they cannot be returned to work.
+
+**Someone who left is back** — `POST …/employees/{employee}/return`, «إعادة إلى
+العمل». The same record, with a second period of work: no approval, and nothing
+of the first period changes. They are نشط, `hire_date` is the return date, the last
+day is cleared, and a new تعيين posting opens. If the leaving was approved late, a
+posting that ran past the last day is ended on it, and one that began after it is
+removed: neither was worked.
+
+| Field | Rule |
+|---|---|
+| `returns_on` | required, `YYYY-MM-DD`; after the last day, and not in the future |
+| `department_id` | required: a unit within the caller's scope |
+| `job_title_id` | optional; left out, it stays as it was |
+| `organizational_grade` | optional, `1`–`5`; left out, it stays. **Needs `hr.employees.viewSalary`** over both units, else **422** «لا تملك صلاحية تعديل حقول الرواتب ومعاييرها.» |
+| `employment_type` | optional (§8.5); left out, it stays |
+
+**200** «أُعيد الموظف إلى العمل.»:
+
+```json
+{ "employee_id": 42, "hire_date": "2026-05-10", "account": { "id": 57, "is_active": false } }
+```
+
+⚠️ **The account stays disabled** until someone who may manage accounts enables it
+(§4.3): say so, and link there. `account` is `null` when they have none. Nobody is
+notified. They do not get their old unit back. What was theirs and nobody moved is
+theirs again: the work schedule, open tasks, and approved leave after the return.
+A date in the past counts from that day: a scheduled day with no check-in is an
+absence until it is excused.
+
+The form starts from `return` of `GET …/employees/{employee}/separations`:
+
+```json
+"return": {
+  "earliest": "2026-04-01",
+  "department": { "id": 3, "name": "إدارة المشاريع" }, "job_title": { "id": 7, "name": "مهندس مدني" },
+  "employment_type": 4, "organizational_grade": 3,
+  "schedule": { "id": 2, "name": "دوام الحراسة" },
+  "account": { "id": 57, "is_active": false }
+}
+```
+
+`earliest` is the first day `returns_on` may be. `department` is `null` when the
+unit has been dissolved: ask for one. `schedule` is the one they would come back
+to; `null` is the company's default. `organizational_grade` is **absent** without
+`hr.employees.viewSalary`.
+
+| Refusal of a return | |
+|---|---|
+| **422** on `returns_on` | «تاريخ العودة يجب أن يكون بعد 2026-03-31.» · «تاريخ العودة لا يكون في المستقبل.» |
+| **409** «هذا الموظف على رأس عمله.» | they have not left, or someone returned them first |
+| **409** «أكمِل سبب انتهاء خدمته وآخر يوم عمل أولاً.» | no reason on record (above) |
+| **403** «إعادتك إلى العمل يسجّلها شخص آخر.» | one's own |
+| **403** «لا يمكنك إسناد موظف إلى وحدة تنظيمية خارج نطاق صلاحياتك.» | the new unit |
+
+**Periods of work** — `GET …/employees/{employee}/periods`, «فترات العمل», oldest
+first:
+
+```json
+{
+  "first_hired_on": "2020-01-01",
+  "periods": [
+    { "from": "2020-01-01", "to": "2020-01-10", "days": 10, "current": false,
+      "separation_id": 7, "reason": { "value": 1, "label": "استقالة" } },
+    { "from": "2024-02-01", "to": null, "days": null, "current": true, "separation_id": null, "reason": null }
+  ]
+}
+```
+
+`days` counts both ends, and is `null` while the period goes on or when one of the
+dates is not known. `separation_id` and `reason` are **absent** without
+`hr.separations.manage` over the employee, and always of one's own, where a last
+day still to come is not shown either.
+
+⚙️ **The days between two periods are not employment, everywhere:** attendance
+shows them as `7` عطلة, neither expected nor absent (§14); a task that fell due on
+one counts for nobody (§22.12); and an evaluation or a monthly board that has days
+of both periods is one, over the days worked (§23.3, §23.19).
+
+| Refusal | |
+|---|---|
+| **422** «لا يوجد مدير عام في الهيكل التنظيمي، فلا يمكن إرسال الطلب.» | nobody manages the top unit |
+| **422** «عيّن المدير العام الجديد أولاً.» | the employee is المدير العام |
+| **422** «حسابك غير مرتبط بموظف، فلا يمكنك تسجيل إنهاء خدمة.» | the caller's account has no employee |
+| **422** on `last_day` | «آخر يوم عمل لا يمكن أن يسبق تاريخ التعيين (…).» · «انتهت الخدمة، فلا يكون آخر يوم عمل في المستقبل.» (completing or correcting) |
+| **422** on `next_manager_id` | «يدير وحدة «…». اختر مديرها الجديد أو أن تبقى شاغرة.» · «هذا الموظف لا يدير وحدة.» · «اختر مديراً غير الموظف نفسه.» · «المدير الجديد ليس على رأس عمله.» · «المدير الجديد يدير وحدة «…»، ولا يدير الموظف أكثر من وحدة واحدة.» · §7's, when the new manager is leaving too |
+| **409** «لهذا الموظف إنهاء خدمة مفتوح.» | one at a time |
+| **409** «انتهت خدمة هذا الموظف.» | already left, with the reason on record |
+| **409** «لم يعد إنهاء الخدمة مفتوحاً: ….» | cancelling or changing one closed, refused or cancelled meanwhile |
+| **403** «هذا السجل خارج نطاق صلاحياتك.» | out of scope |
+
+**The page** — `state` is `pending` when not sent, or `unrecorded` besides the five
+above. Open ones come by last day, the soonest first; the others newest first;
+`unrecorded` by name.
+
+```json
+{
+  "data": [{ "id": 7, "employee": { "…": "as above" }, "state": { "value": 2, "label": "معتمد" },
+             "reason": { "value": 1, "label": "استقالة" }, "company": null, "last_day": "2027-01-31",
+             "returned_on": null, "days_left": 31, "open": { "tasks": 4, "approvals": 2, "documents": 0, "evaluations": 0, "to_settle": 6 } }],
+  "meta": { "…": "…" },
+  "counts": { "pending": 2, "approved": 3, "closed": 41, "rejected": 1, "cancelled": 0, "unrecorded": 6 },
+  "reasons": [{ "value": 1, "label": "استقالة", "asks": null, "needs_approval": true }]
+}
+```
+
+`counts` obeys every filter **but `state`**, for tabs. `from` and `to` are the last
+day's; `department_id` includes the units under it; `search` reads names and the
+number. An `unrecorded` row has `null` for `id`, `state`, `reason`, `returned_on`,
+`days_left` and `open`, and `last_day` as stored, which may be `null`: complete it from the
+employee. A closed row's `open` is what was open at closing.
+
+**At closing** (`hr:separations-close`, hourly), once the last day is over in
+company time, and after the night shift that began on it: the employee becomes
+منتهي الخدمة, their account is disabled and signed out, their posting ends on the
+last day, their unit goes to the manager chosen, and their own undecided leave and
+exchanges are closed («أُغلقت بانتهاء خدمة مقدِّم الطلب»). All of it or none; one
+that fails is tried again the next hour. **A last day that passes with no decision
+closes nothing**, and the account goes on working: HR is told once.
+
+---
+
 ## 9. Audit log — سجل التدقيق
 
 Read-only access to `audit_logs`: who changed what, when, and from where.
@@ -2206,7 +2526,7 @@ exist.
 | `actor_type` | `user` \| `system` | `system` selects rows with no authenticated actor — a seeder, console command or queued job. Composes with `user_id` rather than replacing it |
 | `event` | CSV of event keys | `created,updated,deleted`. An unknown key is a **422**, and so is an empty list |
 | `event_group` | CSV of `model` \| `auth` \| `request` | `request` is the `api_request` firehose. Same empty-list rule as `event` |
-| `auditable_type` | short key | `employee` · `employee_assignment` · `employee_document` · `employee_paper_upload` · `employee_paper_requirement` · `employee_contract` · `employee_warning` · `job_title` · `department` · `user` · `role` · `permission`. **Never a PHP class name** |
+| `auditable_type` | short key | `employee` · `employee_assignment` · `employee_document` · `employee_paper_upload` · `employee_paper_requirement` · `employee_contract` · `employee_separation` · `employee_warning` · `job_title` · `department` · `user` · `role` · `permission`. **Never a PHP class name** |
 | `auditable_id` | int | Requires `auditable_type` — **422** without it |
 | `request_id` | string (≤64) | The correlation drill-down; the column is indexed, so this is cheap |
 | `ip_address` | string (≤45) | |
@@ -2289,6 +2609,14 @@ note (`hr_note`) is redacted before storage. The manager's opinion (`advice`,
 `advice_note`) is not in the trail at all, not even in `changed_fields`: an
 opinion given shows as `advised_by` and `advised_at`. The reader may be the
 employee it is about (§8.9).
+
+⚙️ **An `employee_separation` row (2026-12-31) needs `hr.separations.manage`**, and
+so do the `approval` and `approval_step` rows of one, beside `approvals.view`. It
+is also the only row here that depends on who reads it: rows about the end of the
+reader's **own** service, and about its approval, are in neither the list nor its
+total, and **404** by id, for the administrator too (§8.10). The last day written
+on the employee at approval has no `employee` row of its own; the record's row
+holds it.
 
 ⚙️ **Since 2026-09-24 (GAP-3), the module permissions must be held
 COMPANY-WIDE.** A role grant now carries a scope (§5.4), and the trail is not
@@ -2565,6 +2893,14 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzxt| DELETE   | `/api/hr/employees/{employee}/contracts/{contract}` | bearer | `hr.contracts.manage` + row scope (§8.9) |
 | 18zzzxu| POST     | `/api/hr/employees/{employee}/contracts/{contract}/copy` | bearer | `hr.contracts.manage` + row scope, and `hr.employees.viewSalary` (§8.9) |
 | 18zzzxv| GET      | `/api/hr/contracts` | bearer | `hr.contracts.manage`; own scope (§8.9) |
+| 18zzzxv1| GET     | `/api/hr/employees/{employee}/separations` | bearer | `hr.separations.manage` + row scope (§8.10) |
+| 18zzzxv2| POST    | `/api/hr/employees/{employee}/separations` | bearer | `hr.separations.manage` + row scope (§8.10) |
+| 18zzzxv3| GET     | `/api/hr/separations` | bearer | `hr.separations.manage`; own scope (§8.10) |
+| 18zzzxv4| GET     | `/api/hr/separations/{separation}` | bearer | `hr.separations.manage` over the employee, or a step of its approval (§8.10) |
+| 18zzzxv5| PATCH   | `/api/hr/separations/{separation}` | bearer | `hr.separations.manage` over the employee (§8.10) |
+| 18zzzxv6| POST    | `/api/hr/separations/{separation}/cancel` | bearer | `hr.separations.manage` over the employee (§8.10) |
+| 18zzzxv7| POST    | `/api/hr/employees/{employee}/return` | bearer | `hr.separations.manage` + row scope (§8.10) |
+| 18zzzxv8| GET     | `/api/hr/employees/{employee}/periods` | bearer | `hr.employees.view` + row scope (§8.10) |
 | 18zzzxw| GET      | `/api/me/contracts` | bearer | — (self-scoped, §17.6) |
 | 18zzzxx| GET      | `/api/me/contract-renewals` | bearer | — (self-scoped, §17.7) |
 | 18zzzxy| PUT      | `/api/me/contract-renewals/{contract}` | bearer | — (the employee's direct manager, §17.7) |
@@ -3104,7 +3440,8 @@ Legacy used two names for a completed day (`checked_out` on the board,
 `present` in the grid); both are `2` here. ⚙️ 2026-11-09: `7` is a date
 without a shift in the person's schedule — a Friday under the default, a
 guard's rest days — ⚙️ and since 2026-12-14 an official holiday on a schedule
-that observes holidays (§19.9); the grid then names it in `holiday`.
+that observes holidays (§19.9); the grid then names it in `holiday` — ⚙️ and
+since 2026-12-31 a day between two periods of work (§8.10).
 
 **Not paginated, on purpose.** The three reports are computed objects whose
 totals must cover every row — a page of a monthly report with totals for the
@@ -3349,7 +3686,7 @@ redraw the screen from it, never from a cached copy.
 | `can_reassign` | the caller's `approvals.reassign` reaches this request, and it is pending |
 | `steps[].resolver` | how the approver was found: `1` المدير المباشر · `2` مدير وحدة محددة (`resolver_ref` is its code) · `3` موظف محدد |
 | `steps[].status` | `1` بانتظار القرار · `2` موافقة · `3` رفض · `4` لم تُطلب. On a **document** (§20.8, 2026-12-07) a status-`4` step's `label` is its `skip_reason`'s words instead, e.g. «المعتمد هو مقدِّم الطلب»; this object (§15) still says «لم تُطلب» |
-| `steps[].skip_reason` | with status `4`: `1` the same approver as the step before · `2` the approver is the requester · `3` closed by a rejection · `4` closed by a withdrawal · `5` no manager above the requester (§15.7) · `6` «أُغلقت بقرار مدير النظام» — the administrator's closing of a document (§15.8) |
+| `steps[].skip_reason` | with status `4`: `1` the same approver as the step before · `2` the approver is the requester · `3` closed by a rejection · `4` closed by a withdrawal · `5` no manager above the requester (§15.7) · `6` «أُغلقت بقرار مدير النظام» — the administrator's closing of a document (§15.8) · ⚙️ 2026-12-31 `7` «أُغلقت بانتهاء خدمة مقدِّم الطلب» — whoever asked has left (§8.10) |
 | `steps[].acted_by` | the **account** that decided — `name` is its employee's name, or its email |
 
 ### 15.2 My inbox
@@ -3444,6 +3781,14 @@ requester's outcome notification is the request's own (`leave.approved`, …).
 also for an HR reader) · «يمكن اتخاذ القرار في الطلبات قيد الاعتماد فقط.» · the
 request's own refusal of its final approval, in its words (leave: the balance
 re-check).
+
+⚙️ **2026-12-31 — the end of a service** (`subject.type` `employee_separation`,
+§8.10) is decided here like any other, with two differences. **A refusal needs a
+`note`**: without one, **422** on `note` «اكتب سبب الرفض.» And its step is
+المدير العام's alone: `can_reassign` is always `false`, and reassigning it is refused
+(«قرار إنهاء الخدمة للمدير العام وحده.»). If المدير العام has changed since it was sent, approving is **422**
+«تغيّر المدير العام. يُسحب هذا الطلب ويُسجَّل من جديد.» The person it is about finds
+none of it: **404** here, and absent from §15.7.
 
 ### 15.5 Reassign a step
 
@@ -3793,7 +4138,8 @@ to file again. **200** «تم سحب طلب الإجازة.» with the request. 
 
 ⚙️ **2026-10-20 (parity audit C-5):** a withdrawn request carries
 `cancelled_at` and `cancelled_by` (the requester's account), as HR's
-cancellations do. Nobody is notified; the approver who opens it from an
+cancellations do. ⚙️ 2026-12-31: `cancelled_by` is `null` on one the system closed
+because the requester left (§8.10). Nobody is notified; the approver who opens it from an
 earlier `approval.step_pending` reads status `4` and, on the approval, «مسحوب»
 with their step «أُغلقت بسحب الطلب».
 
@@ -4001,7 +4347,7 @@ The employee object of §8.1 — `department`, `job_title` and the resolved
 `manager` embedded — **with the caller's own pay block and national id**
 (decision 17; D10 = B, 2026-10-19): every key `hr.employees.viewSalary` and
 `hr.employees.viewIdentity` unlock in §2, present for the owner without either
-permission. Plus:
+permission. ⚙️ Since 2026-12-31 `termination_date` is **absent** here (§8.1). Plus:
 
 | Key | |
 |---|---|
@@ -4547,7 +4893,11 @@ nothing is kept. **201** — the run:
   were added by hand. **Reported only:** a leaver is terminated in the employee
   screen.
 - A terminated or suspended employee still in the workbook is left untouched:
-  `skipped`, with a warning.
+  `skipped`, with a warning. ⚙️ 2026-12-31: for one who left it points to
+  «إعادة إلى العمل» (§8.10), and one deleted since is not restored either.
+- ⚙️ Someone who returned to work keeps the return date: the workbook has the
+  first one only. When the two differ an `info` issue on `hire_date` says so:
+  «عاد هذا الموظف إلى العمل في 2026-05-10، فلم يُؤخذ تاريخ التعيين من الملف.»
 - `report` becomes `null` an hour after the upload (§18.3); `summary` stays.
 
 ### 18.2 A run, and its report as a file
@@ -5134,6 +5484,7 @@ manager rule: the approver was fixed at filing). Each refusal is a 422:
 |---|---|
 | «لا يمكنك تبديل مناوبة مع نفسك.» | the partner is the requester |
 | «الزميل المحدد ليس على رأس عمله.» | the partner has left by his duty |
+| «تنتهي خدمة مقدِّم الطلب قبل المناوبة التي يأخذها.» | ⚙️ 2026-12-31, to the manager approving, never at filing: the requester's last day is before the end of the duty he takes (§8.10) |
 | «تبديل المناوبات متاح لموظفي الحراسة فقط.» | either is not on a cycle schedule on a date of the exchange |
 | «يجب أن يكون للزميل المدير المباشر نفسه.» | different direct managers (filing only) |
 | «التاريخ المحدد ليس بداية مناوبة.» | a date is not the start of that person's duty |
@@ -7218,6 +7569,8 @@ reports).
   once locked, the date it had at the lock. An approved period is closed: a
   task whose date later falls back into one (a holiday or an excuse removed)
   counts the day after the last approved date, in the next open period.
+  ⚙️ 2026-12-31: one whose date falls between two periods of work of its assignee
+  (§8.10) counts nowhere.
 - `on_time`: done on or before it (dated at the accepted submission);
   `late`: done after it, even after the period; `not_done`: past its date and
   not done. `counted` = the three. `pending_review`: the not-done ones now
@@ -7425,6 +7778,9 @@ template's version and their days. **Later moves change none of it.**
   manager · worked less than the rules' `min_day_share` of their own scheduled
   days (leave and excuses subtract, unexcused absence does not; days before
   hiring count against it).
+- ⚙️ **Someone who left and came back (2026-12-31, §8.10) has one evaluation**,
+  over the days of both periods in the quarter. `employed_from` and `employed_to`
+  are the first and last of them; the days between count as days before hiring do.
 
 «بدأ إدخال التقييمات.» The entry deadline is today plus the rules' `entry_days`.
 If nobody is to be evaluated the cycle is complete at once: «لا أحد يُقيَّم في هذه
@@ -8107,7 +8463,7 @@ read live, with no score** and nothing proposed: it is not an evaluation.
 Readers as §23.18, but by the unit each is in **today** (a manager by the unit they
 manage), and never oneself. Everyone employed any day of the month is on it,
 leavers included, each over **their own days**: from their hire, to their last
-day. Attendance runs to today (`counted_to`); tasks over the whole month, so
+day, and ⚙️ nothing of the days between two periods of work (§8.10). Attendance runs to today (`counted_to`); tasks over the whole month, so
 those still to come show as `upcoming`. A month not yet begun: **422**
 `errors.month` «لا تُعرض لوحة شهر لم يبدأ.».
 

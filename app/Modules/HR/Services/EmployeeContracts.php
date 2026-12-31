@@ -63,8 +63,8 @@ class EmployeeContracts
                 ...$details->columns(),
                 'recorded_by' => $by->getKey(),
             ]);
-            $before = new ContractHistory($employee->contracts()->get());
-            $after = new ContractHistory([...$before->all(), $contract]);
+            $before = self::historyOf($employee);
+            $after = $before->with([...$before->all(), $contract]);
 
             $this->check($employee, $contract, $before, $after, $confirmed);
 
@@ -89,11 +89,11 @@ class EmployeeContracts
             $this->papers->lock($employee);
             $this->reread($contract);
 
-            $before = new ContractHistory($employee->contracts()->get());
+            $before = self::historyOf($employee);
             $contract->fill($details->columns());
             $others = array_filter($before->all(), static fn (EmployeeContract $one): bool => ! $one->is($contract));
 
-            $this->check($employee, $contract, $before, new ContractHistory([...$others, $contract]), $confirmed);
+            $this->check($employee, $contract, $before, $before->with([...$others, $contract]), $confirmed);
 
             // A new last day has not been told to anyone.
             if ($contract->isDirty('ends_on')) {
@@ -195,6 +195,12 @@ class EmployeeContracts
         }
 
         return $paperId;
+    }
+
+    /** As it is under the lock. */
+    private static function historyOf(Employee $employee): ContractHistory
+    {
+        return ContractHistory::of($employee->load('pastPeriods'), $employee->contracts()->get());
     }
 
     /** @throws ValidationException */

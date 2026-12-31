@@ -52,6 +52,7 @@ class ApprovalListResource extends JsonResource
                 ])->values()->all(),
 
             'can_reassign' => $this->isPending()
+                && ! $this->isDecidedInPerson()
                 && RequestRowScopes::for($request, 'approvals.reassign')->covers($unit === null ? null : (int) $unit->getKey()),
         ];
     }

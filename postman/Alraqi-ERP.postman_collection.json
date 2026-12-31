@@ -2158,6 +2158,818 @@
 			]
 		},
 		{
+			"name": "HR - End of service",
+			"description": "§8.10 — why and when someone leaves, its approval, and what is still open. Nobody reads their own.",
+			"item": [
+				{
+					"name": "What the form needs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/separations?last_day=2027-01-31",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"separations"
+							],
+							"query": [
+								{
+									"key": "last_day",
+									"value": "2027-01-31"
+								}
+							]
+						},
+						"description": "§8.10 — hr.separations.manage over the employee. The reasons and what each asks, the unit they manage, what is still open (last_day adds the leave after it), and their records. 404 on one's own."
+					},
+					"response": []
+				},
+				{
+					"name": "Record the end of a service",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/separations",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"separations"
+							]
+						},
+						"description": "§8.10 — hr.separations.manage over the employee. Goes to المدير العام, but for reasons 4 and 6, or when he records it. next_manager_id or leave_vacant when they manage a unit, exactly one. For someone منتهي الخدمة with no record it completes the reason, with no approval.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": 1,\n    \"last_day\": \"2027-01-31\",\n    \"note\": \"قدّم استقالته في 2026-12-28\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "One is open already",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/separations",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										"{{employeeId}}",
+										"separations"
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لهذا الموظف إنهاء خدمة مفتوح.\"\n}"
+						},
+						{
+							"name": "A manager, and nothing said of the unit",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/separations",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										"{{employeeId}}",
+										"separations"
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"يدير وحدة «إدارة المشاريع». اختر مديرها الجديد أو أن تبقى شاغرة.\",\n    \"errors\": {\n        \"next_manager_id\": [\n            \"يدير وحدة «إدارة المشاريع». اختر مديرها الجديد أو أن تبقى شاغرة.\"\n        ]\n    }\n}"
+						},
+						{
+							"name": "One's own",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/separations",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										"{{employeeId}}",
+										"separations"
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"إنهاء خدمتك يسجّله شخص آخر.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Record a manager's, and who takes the unit",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/separations",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"separations"
+							]
+						},
+						"description": "§8.10 — the unit changes hands at closing. leave_vacant: true instead leaves it with no manager.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": 4,\n    \"company\": \"شركة شقيقة\",\n    \"last_day\": \"2027-01-31\",\n    \"next_manager_id\": 9\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "The page",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/separations?state=pending&page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"separations"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "pending"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§8.10 — hr.separations.manage; the caller's scope, never their own. state: pending (when not sent), approved, closed, rejected, cancelled, unrecorded. counts obeys every filter but state."
+					},
+					"response": []
+				},
+				{
+					"name": "The page, filtered",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/separations?state=closed&reason=1&from=2027-01-01&to=2027-03-31&search=أحمد",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"separations"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "closed"
+								},
+								{
+									"key": "reason",
+									"value": "1"
+								},
+								{
+									"key": "from",
+									"value": "2027-01-01"
+								},
+								{
+									"key": "to",
+									"value": "2027-03-31"
+								},
+								{
+									"key": "search",
+									"value": "أحمد"
+								}
+							]
+						},
+						"description": "§8.10 — reason, department_id (with the units under it), from and to (the last day), search (name or number)."
+					},
+					"response": []
+				},
+				{
+					"name": "One record",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/separations/:separation",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"separations",
+								":separation"
+							],
+							"variable": [
+								{
+									"key": "separation",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§8.10 — hr.separations.manage over the employee, or whoever its approval was sent to, with no permission. Draw the buttons from can; approve and refuse through approval_id (§15.4), a refusal with a note."
+					},
+					"response": []
+				},
+				{
+					"name": "Change who takes the unit",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/separations/:separation",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"separations",
+								":separation"
+							],
+							"variable": [
+								{
+									"key": "separation",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§8.10 — while it is open: next_manager_id or leave_vacant, and nothing else.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"next_manager_id\": 9\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Refused or cancelled meanwhile",
+							"originalRequest": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/separations/:separation",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"separations",
+										":separation"
+									],
+									"variable": [
+										{
+											"key": "separation",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لم يعد إنهاء الخدمة مفتوحاً: ملغى.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Correct a closed record",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/separations/:separation",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"separations",
+								":separation"
+							],
+							"variable": [
+								{
+									"key": "separation",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§8.10 — once it is closed: reason, company, explanation, last_day and note; what is not sent stays. The employee's last day and posting follow; the status and the account do not change.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"last_day\": \"2027-01-28\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel it",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/separations/:separation/cancel",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"separations",
+								":separation",
+								"cancel"
+							],
+							"variable": [
+								{
+									"key": "separation",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§8.10 — until it is closed, by any holder over the employee. reason required, 3-500 characters.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"عاد عن استقالته\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Closed meanwhile",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/separations/:separation/cancel",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"separations",
+										":separation",
+										"cancel"
+									],
+									"variable": [
+										{
+											"key": "separation",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لم يعد إنهاء الخدمة مفتوحاً: مغلق.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Return someone to work",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/return",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"return"
+							]
+						},
+						"description": "§8.10 — hr.separations.manage over the employee and the new unit; never one's own. returns_on after the last day, not in the future. job_title_id, organizational_grade (hr.employees.viewSalary) and employment_type stay as they were when left out. The account stays disabled until someone enables it.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"returns_on\": \"2026-05-10\",\n    \"department_id\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Returned",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/return",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										"{{employeeId}}",
+										"return"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"message\": \"أُعيد الموظف إلى العمل.\",\n    \"data\": {\n        \"employee_id\": 42,\n        \"hire_date\": \"2026-05-10\",\n        \"account\": {\n            \"id\": 57,\n            \"is_active\": false\n        }\n    }\n}"
+						},
+						{
+							"name": "Already at work",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/return",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										"{{employeeId}}",
+										"return"
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"هذا الموظف على رأس عمله.\"\n}"
+						},
+						{
+							"name": "No reason on record",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/return",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										"{{employeeId}}",
+										"return"
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"أكمِل سبب انتهاء خدمته وآخر يوم عمل أولاً.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Periods of work",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/periods",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"{{employeeId}}",
+								"periods"
+							]
+						},
+						"description": "§8.10 — hr.employees.view over the employee. Oldest first. separation_id and reason are left out without hr.separations.manage, and of one's own."
+					},
+					"response": [
+						{
+							"name": "Two periods",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/{{employeeId}}/periods",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										"{{employeeId}}",
+										"periods"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": true,\n    \"data\": {\n        \"first_hired_on\": \"2020-01-01\",\n        \"periods\": [\n            {\n                \"from\": \"2020-01-01\",\n                \"to\": \"2020-01-10\",\n                \"days\": 10,\n                \"current\": false,\n                \"separation_id\": 7,\n                \"reason\": {\n                    \"value\": 1,\n                    \"label\": \"استقالة\"\n                }\n            },\n            {\n                \"from\": \"2024-02-01\",\n                \"to\": null,\n                \"days\": null,\n                \"current\": true,\n                \"separation_id\": null,\n                \"reason\": null\n            }\n        ]\n    }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "Scheduling - Work shifts",
 			"description": "Work shifts (API_DOCUMENTATION.md §19). HR only: `scheduling.view` reads, `scheduling.manage` writes; both company-only.",
 			"item": [

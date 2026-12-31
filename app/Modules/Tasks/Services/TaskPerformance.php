@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tasks\Services;
 
 use App\Modules\Attendance\Support\AttendanceCalendar;
+use App\Modules\HR\Support\WorkPeriods;
 use App\Modules\Tasks\Enums\ExtensionStatus;
 use App\Modules\Tasks\Enums\SubmissionOutcome;
 use App\Modules\Tasks\Enums\TaskOutcome;
@@ -193,7 +194,8 @@ final class TaskPerformance
     /**
      * The tasks of these employees whose counted due date falls in
      * `[from, to]`, each with that date, its live effective due date and its
-     * outcome. Deleted tasks are not here; cancelled ones are, as such.
+     * outcome. Deleted tasks are not here; cancelled ones are, as such. One
+     * that counts on a day between two periods of work is nobody's.
      *
      * A due date moves at most `TaskCalendar::MAX_DAYS` forward, so a task
      * due that long before the period may still fall in it.
@@ -224,13 +226,14 @@ final class TaskPerformance
         $tasks = $query->get();
         $effective = $this->calendar->effectiveDues($tasks);
         $marks = self::lockMarks($employeeIds);
+        $gaps = WorkPeriods::gapsOf($employeeIds);
         $today = $this->today->today();
         $result = [];
 
         foreach ($tasks as $task) {
             $due = self::countedDue($task, $effective[$task->id], $marks[(int) $task->assignee_id] ?? null);
 
-            if ($due < $from || $due > $to) {
+            if ($due < $from || $due > $to || WorkPeriods::inGap($gaps[(int) $task->assignee_id] ?? [], $due)) {
                 continue;
             }
 

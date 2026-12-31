@@ -233,15 +233,15 @@ class EmployeeTest extends TestCase
         $employee = Employee::factory()->named('Jane Doe')->create();
 
         $this->putJson("/api/hr/employees/{$employee->id}", [
-            'status' => EmployeeStatus::Terminated->value,
+            'status' => EmployeeStatus::Suspended->value,
         ])
             ->assertOk()
-            ->assertJsonPath('data.status', EmployeeStatus::Terminated->value)
-            ->assertJsonPath('data.status_label', 'منتهي الخدمة');
+            ->assertJsonPath('data.status', EmployeeStatus::Suspended->value)
+            ->assertJsonPath('data.status_label', 'موقوف');
 
         $this->assertDatabaseHas('employees', [
             'id'     => $employee->id,
-            'status' => EmployeeStatus::Terminated->value,
+            'status' => EmployeeStatus::Suspended->value,
         ]);
     }
 

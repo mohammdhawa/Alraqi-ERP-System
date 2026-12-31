@@ -13,8 +13,10 @@ use App\Modules\HR\Enums\Gender;
 use App\Modules\HR\Enums\Governorate;
 use App\Modules\HR\Enums\MaritalStatus;
 use App\Modules\HR\Enums\SalaryMode;
+use App\Modules\HR\Enums\SeparationStatus;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Resources\EmployeeResource;
+use App\Modules\HR\Services\EmployeeSeparations;
 use App\Modules\HR\Support\EmployeeClassificationGuard;
 use App\Modules\HR\Support\HireDateGuard;
 use App\Shared\Support\RequestRowScopes;
@@ -397,7 +399,69 @@ class EmployeeRequest extends FormRequest
         return [
             fn (Validator $validator) => $this->applyClassificationGuard($validator),
             fn (Validator $validator) => $this->applyHireDateGuard($validator),
+            fn (Validator $validator) => $this->leaveTheEndOfServiceAlone($validator),
         ];
+    }
+
+    /**
+     * Neither field ends a service, nor begins one again: that is recorded
+     * with its reason under «إنهاء الخدمة» (end-of-service design §4.2). The
+     * present value passes, so a client may send the whole record back.
+     */
+    protected function leaveTheEndOfServiceAlone(Validator $validator): void
+    {
+        $employee = $this->subject();
+        $sent = $this->has('status') ? EmployeeStatus::tryFrom((int) $this->input('status')) : null;
+
+        if ($employee !== null && $sent !== null && $sent !== $employee->status) {
+            if ($employee->status === EmployeeStatus::Terminated) {
+                $validator->errors()->add('status', 'يُعاد الموظف إلى العمل من «إعادة إلى العمل» في سجله.');
+            } elseif ($sent === EmployeeStatus::Terminated) {
+                $validator->errors()->add('status', 'تُنهى الخدمة من «إنهاء الخدمة».');
+            }
+        }
+
+        if ($this->has('termination_date') && ! $validator->errors()->has('termination_date') && ! $this->mayKeepTerminationDate($employee)) {
+            $validator->errors()->add('termination_date', 'يُسجَّل آخر يوم عمل من «إنهاء الخدمة».');
+        }
+    }
+
+    /**
+     * One's own is answered the same whatever is stored, since it is shown as
+     * empty (design §9).
+     */
+    private function mayKeepTerminationDate(?Employee $employee): bool
+    {
+        $sent = $this->input('termination_date');
+
+        if ($employee === null || EmployeeSeparations::isOwn($this->user(), (int) $employee->getKey())) {
+            return $sent === null;
+        }
+
+        return $sent === null
+            ? $employee->termination_date === null || $this->clearsLeftoverDate($employee)
+            : $employee->termination_date?->isSameDay(Carbon::parse($sent)) === true;
+    }
+
+    /** A last day the old form left on someone who is still here (plan S12). */
+    private function clearsLeftoverDate(Employee $employee): bool
+    {
+        return $employee->status !== EmployeeStatus::Terminated
+            && ! EmployeeSeparations::isOwn($this->user(), (int) $employee->getKey())
+            && ! $employee->separations()->inState(SeparationStatus::Approved)->exists();
+    }
+
+    /** The last day is never written from here, only cleared where it is a leftover. */
+    public function validated($key = null, $default = null): mixed
+    {
+        $validated = parent::validated();
+        $employee = $this->subject();
+
+        if ($employee === null || ! $this->clearsLeftoverDate($employee)) {
+            unset($validated['termination_date']);
+        }
+
+        return data_get($validated, $key, $default);
     }
 
     /**
@@ -409,11 +473,11 @@ class EmployeeRequest extends FormRequest
     {
         $employee = $this->subject();
 
-        if ($validator->errors()->isNotEmpty() || $employee === null || ! $this->filled('hire_date')) {
+        if ($validator->errors()->isNotEmpty() || $employee === null || ! $this->has('hire_date')) {
             return;
         }
 
-        $violation = (new HireDateGuard)->hireDateViolation($employee, Carbon::parse($this->input('hire_date')));
+        $violation = (new HireDateGuard)->hireDateViolation($employee, $this->filled('hire_date') ? Carbon::parse($this->input('hire_date')) : null);
 
         if ($violation !== null) {
             $validator->errors()->add($violation->field, $violation->message);

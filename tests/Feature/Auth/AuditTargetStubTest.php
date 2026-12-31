@@ -114,6 +114,12 @@ class AuditTargetStubTest extends TestCase
                 // admitting the field-level reads the catalogue actually has.
                 $action = (string) strrchr($permission, '.');
 
+                // The end of service has one permission, which is also the only
+                // way to read a record (its design §9, owner 2026-12-31).
+                if ($permission === 'hr.separations.manage') {
+                    continue;
+                }
+
                 $this->assertStringStartsWith(
                     '.view',
                     $action,

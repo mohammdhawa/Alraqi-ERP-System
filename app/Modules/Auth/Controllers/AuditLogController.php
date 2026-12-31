@@ -11,6 +11,7 @@ use App\Modules\Auth\Services\AuditTrailService;
 use App\Shared\Models\AuditLog;
 use App\Shared\Traits\ApiRespond;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
 /**
@@ -56,6 +57,7 @@ class AuditLogController extends Controller
             perPage: $this->perPage($request),
             filters: $request->validated(),
             sort: $request->validated('sort'),
+            reader: $request->user(),
         );
 
         return $this->paginated(
@@ -70,8 +72,10 @@ class AuditLogController extends Controller
      * AuditLogResource and its detail subclass dereference `user.employee` and
      * `auditable`, and a Resource that lazy-loads breaks its own contract.
      */
-    public function show(AuditLog $auditLog): JsonResponse
+    public function show(Request $request, AuditLog $auditLog): JsonResponse
     {
+        abort_unless($this->auditTrailService->shows($auditLog, $request->user()), 404);
+
         return $this->success(
             data: new AuditLogDetailResource($auditLog->load(['user.employee', 'auditable'])),
             message: 'تم جلب تفاصيل السجل.',

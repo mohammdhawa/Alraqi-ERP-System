@@ -50,6 +50,14 @@ class ShiftSwapCheck
             return 'الزميل المحدد ليس على رأس عمله.';
         }
 
+        // The same of whoever asks, by the duty he takes, and only when it is
+        // decided: the manager knows of the leaving, he may not (end-of-service
+        // design §6, §8).
+        $taken = $theirs?->shifts[array_key_last($theirs->shifts)]->date;
+        if (! $atFiling && $taken !== null && $requester->termination_date !== null && $requester->termination_date->toDateString() < $taken) {
+            return 'تنتهي خدمة مقدِّم الطلب قبل المناوبة التي يأخذها.';
+        }
+
         // 2. Both guards, on every date of both duties.
         if (! $this->onCycle($requester, $dates) || ! $this->onCycle($partner, $dates)) {
             return 'تبديل المناوبات متاح لموظفي الحراسة فقط.';

@@ -68,3 +68,13 @@ Schedule::command('hr:papers-daily')
 Schedule::command('hr:contracts-daily')
     ->timezone($attendance->timezone())
     ->dailyAt('08:00');
+
+// The end of service (its design §6): every hour, so that a night shift's last
+// check-out is waited for and a missed run is made up by the next.
+Schedule::command('hr:separations-close')->hourly()->withoutOverlapping(50);
+
+// Its morning (§8): HR 7 days and 1 day before a last day, and once when one
+// has passed with no decision, at 08:00 company time.
+Schedule::command('hr:separations-daily')
+    ->timezone($attendance->timezone())
+    ->dailyAt('08:00');

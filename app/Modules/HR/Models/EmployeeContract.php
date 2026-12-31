@@ -6,7 +6,9 @@ namespace App\Modules\HR\Models;
 
 use App\Modules\HR\Enums\ContractKind;
 use App\Modules\HR\Enums\RenewalAdvice;
+use App\Modules\HR\Enums\SeparationStatus;
 use App\Shared\Traits\HasAuditLog;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -55,27 +57,46 @@ class EmployeeContract extends Model
     /**
      * The last contract of whoever works here, in force and ending this many
      * days from today or sooner, or ended with none after it. A renewal, or
-     * leaving, takes one out.
+     * leaving, takes one out; coming back does not bring it in again.
      *
      * @param  Builder<self>  $query
      */
     public function scopeEndingWithin(Builder $query, int $days, string $today): void
     {
-        $query->unrenewed()
+        $query->unrenewed()->ofThisPeriod()
             ->whereDate('starts_on', '<=', $today)
             ->whereDate('ends_on', '<=', Carbon::parse($today)->addDays($days)->toDateString())
-            ->whereHas('employee', static fn (Builder $employee) => $employee->employed())
+            ->whereHas('employee', static fn (Builder $employee) => $employee->employed()->notLeaving())
             ->orderBy('ends_on')->orderBy('id');
     }
 
-    /** @param  Builder<self>  $query  the last of its employee's: none starts after it */
+    /** @param  Builder<self>  $query  neither begun nor recorded in a period of work that is over: `ContractHistory` says why */
+    public function scopeOfThisPeriod(Builder $query): void
+    {
+        $query->whereNotExists(self::pastPeriodOf('employee_contracts'));
+    }
+
+    /** The closed records of leaving that ended a contract. */
+    private static function pastPeriodOf(string $contracts): Closure
+    {
+        return static fn (QueryBuilder $past) => $past->selectRaw('1')
+            ->from('employee_separations')
+            ->whereColumn('employee_separations.employee_id', "{$contracts}.employee_id")
+            ->where('employee_separations.status', SeparationStatus::Closed->value)
+            ->where(static fn (QueryBuilder $of) => $of
+                ->whereColumn('employee_separations.last_day', '>=', "{$contracts}.starts_on")
+                ->orWhereColumn('employee_separations.closed_at', '>', "{$contracts}.created_at"));
+    }
+
+    /** @param  Builder<self>  $query  the last of its employee's: none that counts starts after it */
     public function scopeUnrenewed(Builder $query): void
     {
         $query->whereNotExists(static fn (QueryBuilder $later) => $later->selectRaw('1')
             ->from('employee_contracts', 'later')
             ->whereColumn('later.employee_id', 'employee_contracts.employee_id')
             ->whereColumn('later.starts_on', '>', 'employee_contracts.starts_on')
-            ->whereNull('later.deleted_at'));
+            ->whereNull('later.deleted_at')
+            ->whereNotExists(self::pastPeriodOf('later')));
     }
 
     /** @return BelongsTo<Employee, $this> */

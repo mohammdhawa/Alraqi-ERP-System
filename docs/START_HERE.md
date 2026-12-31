@@ -78,7 +78,7 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 |---|---|
 | **Branch** | ⚙️ (2026-12-30) Everything built is on `main` in all three repositories but the app's «أوراقي» (its pull request 12, open) and, on top of it, its part of the contracts (branch `contracts-app`, not merged): the tasks module, the performance evaluation, and the backend and dashboard of the employee file and the contracts included. `fcd6b81` here (pull request 33), `6e9f468` in `../erp-dashboard` (its pull request 15), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks, the evaluation, the employee file and the contracts are not deployed.** The branches §10 names are history: cut new work from `main` |
 | **Test suite** | ⚙️ On those commits, 2026-12-30: **2818 passing, 1 skipped**, Pint clean; the dashboard 774; the app 2468, 14 skipped (2026-12-29). On real databases (2026-12-29, before the contracts, whose own tests pass on both), 1,181 HR, Documents, Auth and Me tests were run too: 8 older ones fail on MySQL 8.0 and 5 on MariaDB 10.4, because they compare SQLite's own quoting or JSON format, not because of what they test. No repository runs its tests on GitHub |
-| **API** | ⚙️ 286 routes under `/api`, 60 permissions (2026-12-30) |
+| **API** | ⚙️ 286 routes under `/api`, 60 permissions (2026-12-30). With the branch `end-of-service` (2026-12-31, not merged): 294 and 61 |
 | **Working tree** | ⚙️ Everything is committed and pushed. The development database has every migration and permission (2026-12-30), the contracts' table and `hr.contracts.manage` among them. No role holds `hr.contracts.manage`, `hr.papers.manage` or `hr.employees.viewIdentity` yet |
 | **Open gaps** | none — `API_BUILD_STANDARD.md` §12 (the last, GAP-20, closed 2026-10-16) |
 | **Production data** | none — the real import has not run. The work order records "no real employee on a production server" as an assumption (§8, 2026-10-24) |
@@ -1676,12 +1676,35 @@ of the second is not built:
   `my-papers-app`, not merged: plan
   `alraqi-erp-app/docs/superpowers/plans/2026-12-30-contracts-app.md`. Its run
   sheet, `docs/manual-test-scenarios/contracts-app.md` there, has not been run on
-  a device. With it goes a small change here, branch `contracts-new-manager`, not
-  merged (suite 2819, 1 skipped): a contract only the manager before answered now counts as
+  a device. With it goes a small change here, merged 2026-12-31 (pull request 35,
+  `a4e2fc6`; suite 2819, 1 skipped): a contract only the manager before answered now counts as
   waiting for the new one (owner, 2026-12-30; design §16). The dashboard groups it
-  so too, on its own branch `contracts-new-manager`, not merged (its suite 774).
-  **Next:** both on real phones, then merged, «أوراقي» first; then the HR module's
-  next piece.
+  so too, merged the same day (`cd309b6`; its suite 774).
+  **Next:** both on real phones, then merged, «أوراقي» first.
+  ⚙️ **Piece 3, the end of service, is built** (2026-12-31): the backend here on
+  branch `end-of-service`, not merged: design
+  `docs/superpowers/specs/2026-12-31-end-of-service-design.md`, plans
+  `docs/superpowers/plans/2026-12-31-end-of-service-backend.md` and
+  `…/2026-12-31-return-to-work-backend.md`, API §8.10. HR
+  records why and when someone leaves, المدير العام approves, and
+  `hr:separations-close` (hourly) ends the service once the last day is over;
+  `hr:separations-daily` (08:00) reminds HR. One migration and one new permission,
+  `hr.separations.manage`, which at least two people need with
+  `hr.employees.view`. Neither is on the development database yet.
+  **Its dashboard part** is on `end-of-service-dashboard` in `../erp-dashboard`,
+  cut from its `main`, not merged: plan
+  `docs/superpowers/plans/2026-12-31-end-of-service-dashboard.md` there; its §18.10
+  says what was walked; its suite 806. The app needs nothing.
+  ⚠️ **The backend and the dashboard are deployed together:** the employee form no
+  longer ends a service, and the dashboard before this one still sends it.
+  **Returning to work** is the same record with a second period: a closed
+  `employee_separations` row is a finished period, and the present one is
+  `hire_date` to `termination_date`. ⚠️ `hire_date` is therefore the return date
+  for whoever came back. Read a person's days through `WorkPeriods` or
+  `Employee::employedBetween()`, never from the two columns. Its suite 2990, 1
+  skipped; its own tests pass on MySQL 8.0 and MariaDB 10.4 too.
+  Before deploying, run `departments:managers-of-several`: closing hands over one
+  unit, so an old row with two would leave the second with the manager who left.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

@@ -194,4 +194,18 @@ class ShiftSwapCheckTest extends TestCase
 
         $this->assertNull($this->check($swap));
     }
+
+    /** The manager is told, who knows of the leaving; the guard who asks may not. */
+    public function test_a_requester_who_leaves_before_the_duty_he_takes_is_refused_at_the_decision(): void
+    {
+        $swap = $this->exchange($this->guardA, '2026-11-14', $this->guardB, '2026-11-17');
+        foreach (['2026-11-16', '2026-11-18'] as $lastDay) {
+            $this->guardA->update(['termination_date' => $lastDay]);
+            $this->assertNull($this->check($swap));
+            $this->assertSame('تنتهي خدمة مقدِّم الطلب قبل المناوبة التي يأخذها.', $this->check($swap, atFiling: false));
+        }
+
+        $this->guardA->update(['termination_date' => '2026-11-19']);
+        $this->assertNull($this->check($swap, atFiling: false));
+    }
 }

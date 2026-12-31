@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Services;
 
+use App\Modules\Auth\Models\User;
+use App\Modules\HR\Support\SeparationPrivacy;
 use App\Shared\Models\AuditLog;
 use App\Shared\Support\AuditEventCatalogue;
 use App\Shared\Support\CsvList;
@@ -90,14 +92,21 @@ class AuditTrailService
     ];
 
     /**
-     * Paginated slice of the trail.
+     * Paginated slice of the trail, without what it says of the reader's own
+     * leaving (end-of-service design §8).
      *
      * @param  array<string, mixed>  $filters
      * @return LengthAwarePaginator<AuditLog>
      */
-    public function paginate(int $perPage = 15, array $filters = [], ?string $sort = null): LengthAwarePaginator
+    public function paginate(int $perPage = 15, array $filters = [], ?string $sort = null, ?User $reader = null): LengthAwarePaginator
     {
-        return $this->query($filters, $sort)->paginate($perPage);
+        return SeparationPrivacy::trail($this->query($filters, $sort), $reader?->employee_id)->paginate($perPage);
+    }
+
+    /** Whether this reader finds this row in it. */
+    public function shows(AuditLog $log, ?User $reader): bool
+    {
+        return SeparationPrivacy::trail(AuditLog::query()->whereKey($log->getKey()), $reader?->employee_id)->exists();
     }
 
     /**
