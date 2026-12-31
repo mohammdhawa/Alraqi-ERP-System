@@ -15,6 +15,7 @@ use App\Modules\HR\Enums\SeparationStatus;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeSeparation;
 use App\Modules\Leave\Models\LeaveRequest;
+use App\Modules\Requests\Models\AdministrativeRequest;
 use App\Modules\Scheduling\Models\ShiftSwap;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -107,12 +108,12 @@ class SeparationClosing
         }, attempts: 3);
     }
 
-    /** @return Collection<int, Approval> their own leave and exchanges, locked in one order */
+    /** @return Collection<int, Approval> their own leave, exchanges and requests, locked in one order */
     private function undecided(int $employeeId): Collection
     {
         return Approval::query()
             ->where('requested_by', $employeeId)
-            ->whereIn('approvable_type', [(new LeaveRequest)->getMorphClass(), (new ShiftSwap)->getMorphClass()])
+            ->whereIn('approvable_type', [(new LeaveRequest)->getMorphClass(), (new ShiftSwap)->getMorphClass(), (new AdministrativeRequest)->getMorphClass()])
             ->where('status', ApprovalStatus::Pending)
             ->orderBy('id')->lockForUpdate()->get();
     }

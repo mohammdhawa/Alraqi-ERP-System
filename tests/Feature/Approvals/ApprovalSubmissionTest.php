@@ -16,6 +16,8 @@ use App\Modules\Approvals\Models\ApprovalStep;
 use App\Modules\Approvals\Support\ApprovalRoute;
 use App\Modules\Approvals\Support\StepDefinition;
 use App\Modules\Auth\Models\Notification;
+use App\Modules\Departments\Enums\DepartmentLevel;
+use App\Modules\Departments\Models\Department;
 use App\Shared\Models\AuditLog;
 use App\Shared\Support\NotificationEventCatalogue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -382,5 +384,24 @@ class ApprovalSubmissionTest extends TestCase
 
         $this->assertDatabaseHas('audit_logs', ['auditable_type' => 'approval', 'auditable_id' => $approval->id, 'event' => 'created']);
         $this->assertSame(2, AuditLog::where('auditable_type', 'approval_step')->where('event', 'created')->count());
+    }
+
+    public function test_a_unit_named_by_id(): void
+    {
+        $unit = Department::create(['name' => 'المستودع', 'level' => DepartmentLevel::cases()[1]->value, 'parent_id' => $this->units['gm']->id]);
+        $this->assertNull($unit->code);
+        $route = ApprovalRoute::sequential(RejectionPolicy::Ends, StepDefinition::managerOf($unit->id));
+
+        $this->assertRefused(fn () => $this->submit($this->people['staff'], $route), 'لا يمكن تقديم الطلب: منصب مدير «المستودع» شاغر.');
+
+        $unit->update(['manager_id' => ($head = $this->person($unit))->id]);
+        $step = $this->submit($this->people['staff'], $route)->steps->sole();
+        $this->assertSame([$head->id, StepResolver::ManagerOf, (string) $unit->id], [(int) $step->approver_id, $step->resolver, $step->resolver_ref]);
+        $this->assertSame('مدير وحدة محددة', $step->resolver->label());
+
+        Approval::query()->forceDelete();
+        ApprovalStep::query()->forceDelete();
+        $unit->delete();
+        $this->assertRefused(fn () => $this->submit($this->people['staff'], $route), 'لا يمكن تقديم الطلب: الوحدة المحددة لم تعد موجودة.');
     }
 }

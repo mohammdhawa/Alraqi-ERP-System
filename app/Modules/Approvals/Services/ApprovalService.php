@@ -6,6 +6,8 @@ namespace App\Modules\Approvals\Services;
 
 use App\Modules\Approvals\Contracts\Approvable;
 use App\Modules\Approvals\Contracts\DecidedInPerson;
+use App\Modules\Approvals\Contracts\LimitsReassignment;
+use App\Modules\Approvals\Contracts\RefusedWithReason;
 use App\Modules\Approvals\Enums\ApprovalStatus;
 use App\Modules\Approvals\Enums\ApproverNotice;
 use App\Modules\Approvals\Enums\Decision;
@@ -208,7 +210,7 @@ class ApprovalService
             /** @var Model&Approvable $subject */
             $subject = $approval->approvable;
 
-            if ($decision === Decision::Reject && $subject instanceof DecidedInPerson && trim((string) $note) === '') {
+            if ($decision === Decision::Reject && $subject instanceof RefusedWithReason && trim((string) $note) === '') {
                 throw ValidationException::withMessages(['note' => 'اكتب سبب الرفض.']);
             }
 
@@ -360,6 +362,12 @@ class ApprovalService
                 throw new ApprovalException('لا يمكن الإسناد إلا إلى موظف نشط لديه حساب فعّال.');
             }
 
+            $subject = $approval->approvable;
+            $refusal = $subject instanceof LimitsReassignment ? $subject->refusalToReassign($step, $to) : null;
+            if ($refusal !== null) {
+                throw new ApprovalException($refusal);
+            }
+
             $isCurrent = $step->step_order === $approval->currentOrder();
             $from = (int) $step->approver_id;
 
@@ -376,7 +384,6 @@ class ApprovalService
             ]);
 
             /** @var Model&Approvable $subject */
-            $subject = $approval->approvable;
             $message = $subject->describeForApprover($isCurrent ? ApproverNotice::ReassignedNow : ApproverNotice::ReassignedAhead);
 
             $this->notifications->sendToUsers(

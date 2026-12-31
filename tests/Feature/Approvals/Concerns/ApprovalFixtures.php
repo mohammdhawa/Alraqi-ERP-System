@@ -21,6 +21,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Approvals\Fakes\FakeApprovable;
+use Tests\Feature\Approvals\Fakes\GuardedApprovable;
 
 /**
  * The tree the engine tests resolve chains over, and the fake subject.
@@ -110,9 +111,16 @@ trait ApprovalFixtures
         return app(ApprovalService::class);
     }
 
+    /** The next subject asks for a reason when refused, and limits whom its first step goes to. */
+    protected function guarded(?Employee $only = null): void
+    {
+        Relation::morphMap([FakeApprovable::MORPH_ALIAS => GuardedApprovable::class]);
+        GuardedApprovable::$only = $only?->id;
+    }
+
     protected function subjectFor(Employee $requester, array $attributes = []): FakeApprovable
     {
-        return FakeApprovable::create(['employee_id' => $requester->id] + $attributes);
+        return Relation::getMorphedModel(FakeApprovable::MORPH_ALIAS)::create(['employee_id' => $requester->id] + $attributes);
     }
 
     protected function leaveRoute(): ApprovalRoute

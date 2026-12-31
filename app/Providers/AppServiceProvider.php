@@ -55,6 +55,8 @@ use App\Modules\Performance\Models\PerformanceNote;
 use App\Modules\Performance\Models\PerformanceRuleVersion;
 use App\Modules\Performance\Models\PerformanceTemplate;
 use App\Modules\Performance\Models\PerformanceTemplateVersion;
+use App\Modules\Requests\Models\AdministrativeRequest;
+use App\Modules\Requests\Models\AdministrativeRequestType;
 use App\Modules\Scheduling\Contracts\BlockingLeave;
 use App\Modules\Scheduling\Models\EmployeeWorkSchedule;
 use App\Modules\Scheduling\Models\OfficialHoliday;
@@ -258,6 +260,8 @@ class AppServiceProvider extends ServiceProvider
             'performance_rule_version'     => PerformanceRuleVersion::class,
             'performance_note'       => PerformanceNote::class,
             'performance_improvement_plan' => ImprovementPlan::class,
+            'administrative_request'      => AdministrativeRequest::class,
+            'administrative_request_type' => AdministrativeRequestType::class,
         ]);
 
         // Super-admin bypass: a super admin passes EVERY Gate/policy check

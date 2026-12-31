@@ -16,6 +16,7 @@ use App\Modules\Me\Controllers\MyContractsController;
 use App\Modules\Me\Controllers\MyPapersController;
 use App\Modules\Me\Controllers\MyPhotoController;
 use App\Modules\Me\Controllers\MyProfileController;
+use App\Modules\Me\Controllers\MyRequestsController;
 use App\Modules\Me\Controllers\MySummaryController;
 use App\Modules\Performance\Controllers\MyEvaluationController;
 use App\Modules\Scheduling\Controllers\MyShiftSwapController;
@@ -80,6 +81,14 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
     Route::prefix('/contract-renewals')->name('me.contract-renewals.')->group(function () {
         Route::get('/', [MyContractRenewalsController::class, 'index'])->name('index');
         Route::put('/{contract}', [MyContractRenewalsController::class, 'update'])->whereNumber('contract')->name('update');
+    });
+
+    // The caller's own administrative requests (their design §4, §11): the
+    // types they may ask for, with what each form needs, and sending one.
+    Route::prefix('/requests')->name('me.requests.')->group(function () {
+        Route::get('/', [MyRequestsController::class, 'index'])->name('index');
+        Route::get('/types', [MyRequestsController::class, 'types'])->name('types');
+        Route::post('/', [MyRequestsController::class, 'store'])->name('store');
     });
 
     // The caller's own signature (documents design §10.1): drawn once, the

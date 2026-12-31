@@ -182,6 +182,19 @@ class ApprovalReassignmentTest extends TestCase
         $this->assertSame(1, ApprovalReassignment::count());
     }
 
+    public function test_a_subject_limits_whom_a_step_goes_to(): void
+    {
+        $allowed = $this->person();
+        $this->guarded($allowed);
+        $this->approval = $this->submit($this->people['staff']);
+
+        $this->assertRefused(fn () => $this->reassign(1, $this->person()), 'هذه الخطوة لشخص بعينه.');
+        $this->assertSame($this->people['headA']->id, (int) $this->step(1)->approver_id);
+
+        $this->assertSame($allowed->id, (int) $this->reassign(1, $allowed)->approver_id);
+        $this->assertSame(2, $this->reassign(2, $this->person())->step_order);
+    }
+
     public function test_a_reason_of_three_to_five_hundred_characters_is_required(): void
     {
         $message = 'سبب إعادة الإسناد مطلوب، من 3 إلى 500 حرف.';

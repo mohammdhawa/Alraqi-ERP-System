@@ -18,6 +18,7 @@ use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Shared\Support\NotificationEventCatalogue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Tests\Feature\Approvals\Concerns\ApprovalFixtures;
 use Tests\Feature\Approvals\Fakes\FakeApprovable;
@@ -205,6 +206,25 @@ class ApprovalActingTest extends TestCase
 
         $approval = $this->decide($approval, $this->people['hrHead'], Decision::Reject, 'الرصيد لا يسمح');
         $this->assertSame('الرصيد لا يسمح', $approval->steps[1]->note);
+    }
+
+    public function test_a_subject_may_ask_for_a_reason_and_still_be_reassigned(): void
+    {
+        $this->guarded($deputy = $this->person());
+        $approval = $this->submit($this->people['staff']);
+
+        foreach ([null, '', '  '] as $note) {
+            try {
+                $this->decide($approval, $this->people['headA'], Decision::Reject, $note);
+                $this->fail('A refusal must say why.');
+            } catch (ValidationException $e) {
+                $this->assertSame(['note' => ['اكتب سبب الرفض.']], $e->errors());
+            }
+        }
+        $this->assertTrue($approval->fresh()->isPending());
+
+        $this->engine()->reassign($this->stepOf($approval, $this->people['headA']), $deputy, $this->accountOf($this->people['hrStaff']), 'في إجازة طويلة.');
+        $this->assertSame(ApprovalStatus::Rejected, $this->decide($approval, $deputy, Decision::Reject, 'لا حاجة')->status);
     }
 
     public function test_a_blank_note_is_stored_as_none(): void

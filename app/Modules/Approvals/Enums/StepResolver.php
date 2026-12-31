@@ -14,18 +14,22 @@ namespace App\Modules\Approvals\Enums;
  *   leave's second step, Q1 = B). A vacant post does not climb: it refuses
  *   the submission (§9 Q2).
  * - `NamedEmployee` — a person the requester chose (documents, November).
+ * - `ManagerOf` — `UnitManager`'s rule for a unit named by its id: most have
+ *   no code (administrative requests, types HR adds).
  */
 enum StepResolver: int
 {
     case DirectManager = 1;
     case UnitManager   = 2;
     case NamedEmployee = 3;
+    case ManagerOf     = 4;
 
     public function label(): string
     {
         return match ($this) {
             self::DirectManager => 'المدير المباشر',
-            self::UnitManager   => 'مدير وحدة محددة',
+            self::UnitManager,
+            self::ManagerOf     => 'مدير وحدة محددة',
             self::NamedEmployee => 'موظف محدد',
         };
     }

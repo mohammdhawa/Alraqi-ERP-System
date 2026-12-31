@@ -250,20 +250,12 @@ class EmployeeRequest extends FormRequest
             'birth_date'            => ['sometimes', 'nullable', 'date', 'before:today'],
             'birth_place'           => ['sometimes', 'nullable', 'string', 'max:255'],
             'origin_governorate'    => ['sometimes', 'nullable', 'integer', Rule::enum(Governorate::class)],
-            'residence_governorate' => ['sometimes', 'nullable', 'integer', Rule::enum(Governorate::class)],
             'nationality'           => ['sometimes', 'string', 'max:60'],
             'second_nationality'    => ['sometimes', 'nullable', 'string', 'max:60'],
 
-            'marital_status'  => ['sometimes', 'nullable', 'integer', Rule::enum(MaritalStatus::class)],
-            'wives_count'     => ['sometimes', 'integer', 'min:0', 'max:4'],
-            'sons_count'      => ['sometimes', 'integer', 'min:0', 'max:50'],
-            'daughters_count' => ['sometimes', 'integer', 'min:0', 'max:50'],
-
             // ── Contact ───────────────────────────────────────────────────
-            'phone'           => ['sometimes', 'nullable', 'string', 'max:50'],
-            'phone_secondary' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'email'           => ['sometimes', 'nullable', 'email', 'max:255'],
-            'address'         => ['sometimes', 'nullable', 'string', 'max:1000'],
+            ...self::ownDetails(),
+            'email' => ['sometimes', 'nullable', 'email', 'max:255'],
 
             // ── Military service ──────────────────────────────────────────
             'did_military_service'    => ['sometimes', 'nullable', 'boolean'],
@@ -345,6 +337,27 @@ class EmployeeRequest extends FormRequest
         }
 
         return $messages;
+    }
+
+    /**
+     * Residence, family and contact: what an employee may also ask to change
+     * themself, by these same rules (administrative requests design §5).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function ownDetails(): array
+    {
+        return [
+            'residence_governorate' => ['sometimes', 'nullable', 'integer', Rule::enum(Governorate::class)],
+            'marital_status'        => ['sometimes', 'nullable', 'integer', Rule::enum(MaritalStatus::class)],
+            'wives_count'           => ['sometimes', 'integer', 'min:0', 'max:4'],
+            'sons_count'            => ['sometimes', 'integer', 'min:0', 'max:50'],
+            'daughters_count'       => ['sometimes', 'integer', 'min:0', 'max:50'],
+            'phone'                 => ['sometimes', 'nullable', 'string', 'max:50'],
+            'phone_secondary'       => ['sometimes', 'nullable', 'string', 'max:50'],
+            // The column's own length: MySQL refuses a longer one, after the form took it.
+            'address'               => ['sometimes', 'nullable', 'string', 'max:255'],
+        ];
     }
 
     /**

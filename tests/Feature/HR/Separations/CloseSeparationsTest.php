@@ -16,12 +16,14 @@ use App\Modules\HR\Models\EmployeeAssignment;
 use App\Modules\HR\Models\EmployeeSeparation;
 use App\Modules\HR\Services\SeparationClosing;
 use App\Modules\Leave\Enums\LeaveStatus;
+use App\Modules\Requests\Enums\RequestStatus;
 use App\Modules\Scheduling\Enums\ShiftSwapStatus;
 use App\Modules\Scheduling\Models\Shift;
 use App\Modules\Scheduling\Models\WorkSchedule;
 use App\Modules\Scheduling\Services\ScheduleAssigner;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
 use RuntimeException;
@@ -65,7 +67,7 @@ class CloseSeparationsTest extends TestCase
         $this->assertFalse($employee->user->fresh()->is_active);
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $token->accessToken->id]);
         $this->assertSame($next->id, (int) $unit->fresh()->manager_id);
-        $this->assertEquals(['leaves' => 1, 'swaps' => 1], $record->handover['own_requests']);   // MySQL keeps JSON keys in an order of its own
+        $this->assertEquals(['leaves' => 1, 'swaps' => 1, 'requests' => 0], $record->handover['own_requests']);   // MySQL keeps JSON keys in an order of its own
         $this->assertEquals(
             ['id' => $unit->id, 'name' => $unit->name, 'manager_id' => $next->id, 'manager_name' => $next->full_name, 'vacant' => false, 'unavailable' => false],
             $record->handover['unit'],
@@ -77,6 +79,25 @@ class CloseSeparationsTest extends TestCase
         $this->assertSame('أُغلقت بانتهاء خدمة مقدِّم الطلب', SkipReason::RequesterLeft->label());
         $this->assertSame(LeaveStatus::Pending, $others->fresh()->status);
         $this->assertSame($this->day(), $employee->assignments()->sole()->to_date->toDateString());
+    }
+
+    public function test_what_they_had_asked_is_closed(): void
+    {
+        $employee = $this->leaver();
+        $this->separationOf($employee, $this->day());
+        $request = $this->undecidedRequest($employee);
+        $others = $this->undecidedRequest($this->leaver());
+        $this->forget();
+
+        $this->at($this->day(1).' 00:00');
+        $this->close();
+
+        $this->assertSame(RequestStatus::Withdrawn, $request->refresh()->status);
+        $this->assertNotNull($request->decided_at);
+        $this->assertSame([null, SkipReason::RequesterLeft], $request->approval->steps->pluck('skip_reason')->all());
+        $this->assertSame(1, EmployeeSeparation::sole()->handover['own_requests']['requests']);
+        $this->assertSame(0, DB::table('notifications')->where('user_id', $employee->user->id)->count());
+        $this->assertSame(RequestStatus::Pending, $others->refresh()->status);
     }
 
     public function test_what_is_not_closed(): void

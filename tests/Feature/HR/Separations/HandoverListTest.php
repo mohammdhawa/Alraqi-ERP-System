@@ -81,7 +81,7 @@ class HandoverListTest extends TestCase
             'approvals'    => 0,
             'documents'    => 0,
             'evaluations'  => 0,
-            'own_requests' => ['leaves' => 0, 'swaps' => 0],
+            'own_requests' => ['leaves' => 0, 'swaps' => 0, 'requests' => 0],
             'leave_after'  => [],
             'leave_left'   => 15,
             'to_settle'    => 0,
@@ -100,18 +100,20 @@ class HandoverListTest extends TestCase
         $this->evaluation($this->employee);
         $this->undecidedLeave($this->employee);
         $this->undecidedSwap($this->employee);
+        $this->undecidedRequest($this->employee);
+        ApprovalStep::query()->whereKey($this->undecidedRequest($this->leaver())->approval->steps->last()->id)->update(['approver_id' => $this->employee->id]);
         $this->leaveOf($this->employee, $this->day(18), $this->day(23), LeaveStatus::Approved, ['requested_days' => 4]);
 
         $this->assertSame([
             'tasks'        => ['count' => 2, 'titles' => ['قريبة', 'لاحقة']],
             'series'       => 1,
-            'approvals'    => 2,   // at any order: each has to be reassigned
+            'approvals'    => 3,   // at any order: each has to be reassigned
             'documents'    => 1,
             'evaluations'  => 1,
-            'own_requests' => ['leaves' => 1, 'swaps' => 1],
+            'own_requests' => ['leaves' => 1, 'swaps' => 1, 'requests' => 1],
             'leave_after'  => [['from' => $this->day(21), 'to' => $this->day(23)]],
             'leave_left'   => 11,
-            'to_settle'    => 6,
+            'to_settle'    => 7,
         ], $this->list());
     }
 
@@ -137,7 +139,7 @@ class HandoverListTest extends TestCase
         $this->leaveOf($this->employee, $this->day(25), $this->day(26), LeaveStatus::Rejected);
         $this->undecidedSwap($other, $this->employee);
 
-        $this->assertSame([0, 0, 0, 0, 0, ['leaves' => 0, 'swaps' => 0], [], 0], [
+        $this->assertSame([0, 0, 0, 0, 0, ['leaves' => 0, 'swaps' => 0, 'requests' => 0], [], 0], [
             $this->list()['tasks']['count'], $this->list()['series'], $this->list()['approvals'], $this->list()['documents'],
             $this->list()['evaluations'], $this->list()['own_requests'], $this->list()['leave_after'], $this->list()['to_settle'],
         ]);

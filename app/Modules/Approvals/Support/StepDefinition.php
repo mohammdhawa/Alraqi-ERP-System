@@ -31,6 +31,12 @@ final class StepDefinition
         return new self(StepResolver::UnitManager, $unitCode);
     }
 
+    /** The manager of the unit with this id. */
+    public static function managerOf(int $unitId): self
+    {
+        return new self(StepResolver::ManagerOf, (string) $unitId);
+    }
+
     public static function namedEmployee(int $employeeId): self
     {
         return new self(StepResolver::NamedEmployee, (string) $employeeId);

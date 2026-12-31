@@ -194,6 +194,11 @@ final class NotificationEventCatalogue
 
     public const UNIT_MANAGER_ASSIGNED = 'unit.manager_assigned';
 
+    /** Administrative requests (their design §9): to whoever sent it. */
+    public const REQUEST_APPROVED = 'request.approved';
+
+    public const REQUEST_REJECTED = 'request.rejected';
+
     /**
      * Arabic display labels — the `type_label` a client shows verbatim (C20).
      *
@@ -268,6 +273,8 @@ final class NotificationEventCatalogue
         self::SEPARATION_CANCELLED         => 'أُلغي إنهاء خدمة',
         self::SEPARATIONS_ATTENTION        => 'إنهاء خدمة يحتاج متابعة',
         self::UNIT_MANAGER_ASSIGNED        => 'أصبحت مديراً لوحدة',
+        self::REQUEST_APPROVED             => 'تمت الموافقة على طلبك',
+        self::REQUEST_REJECTED             => 'رُفض طلبك',
     ];
 
     /**
