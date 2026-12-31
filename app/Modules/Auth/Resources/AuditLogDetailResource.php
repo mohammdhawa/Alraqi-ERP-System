@@ -7,6 +7,7 @@ namespace App\Modules\Auth\Resources;
 use App\Modules\Auth\Models\User;
 use App\Modules\HR\Services\EmployeeSeparations;
 use App\Modules\HR\Support\SeparationPrivacy;
+use App\Modules\Requests\Support\RequestReach;
 use App\Shared\Services\AccessScope;
 use Illuminate\Http\Request;
 
@@ -165,8 +166,8 @@ class AuditLogDetailResource extends AuditLogResource
         // A person's leave: dates, the reason, who decided (LEAVE_BUILD.md §7).
         'leave_request'         => ['leave.requests.view'],
         'leave_balance'         => ['leave.balances.view'],
-        // A file's name and its subject. Leave is its only consumer today;
-        // documents (November) will make this the subject's own read.
+        // A file's name and its subject: leave's, and the administrative
+        // requests', which need their own read too (`RequestReach`).
         'attachment'            => ['leave.requests.view'],
         // Work shifts: who works when (work shifts spec §9.1), HR only.
         'shift'                  => ['scheduling.view'],
@@ -221,6 +222,11 @@ class AuditLogDetailResource extends AuditLogResource
         'performance_evaluation'       => ['auth.audit.view'],
         'performance_note'             => ['auth.audit.view'],
         'performance_improvement_plan' => ['auth.audit.view'],
+        // What someone asked of HR: phones, a family, their own words
+        // (administrative requests design §9). The types are HR's list, as
+        // the warnings'.
+        'administrative_request'       => ['hr.requests.view'],
+        'administrative_request_type'  => ['auth.audit.view'],
     ];
 
     /**
@@ -302,6 +308,7 @@ class AuditLogDetailResource extends AuditLogResource
         if (SeparationPrivacy::isApprovalRow($this->resource)) {
             $permissions = [...$permissions, EmployeeSeparations::PERMISSION];
         }
+        $permissions = [...$permissions, ...RequestReach::auditPermissions($this->resource)];
 
         // EVERY permission listed, not any of them. The map is a conjunction:
         // `employee` needs the module's view grant AND the salary grant,

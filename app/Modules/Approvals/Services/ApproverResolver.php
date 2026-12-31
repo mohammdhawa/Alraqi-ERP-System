@@ -39,6 +39,7 @@ class ApproverResolver
         return match ($definition->resolver) {
             StepResolver::DirectManager => $this->directManager($requester),
             StepResolver::UnitManager   => $this->unitManager((string) $definition->ref),
+            StepResolver::ManagerOf     => $this->managerOf((int) $definition->ref),
             StepResolver::NamedEmployee => $this->namedEmployee((int) $definition->ref),
         };
     }
@@ -104,6 +105,17 @@ class ApproverResolver
         $unit = Department::query()->where('code', $code)->first()
             ?? throw new ApprovalException("لا يمكن تقديم الطلب: الوحدة ذات الرمز «{$code}» غير موجودة.");
 
+        return $this->managerOfUnit($unit);
+    }
+
+    private function managerOf(int $unitId): Employee
+    {
+        return $this->managerOfUnit(Department::query()->find($unitId)
+            ?? throw new ApprovalException('لا يمكن تقديم الطلب: الوحدة المحددة لم تعد موجودة.'));
+    }
+
+    private function managerOfUnit(Department $unit): Employee
+    {
         // A pointer at a soft-deleted employee is a vacant post, as in
         // ManagementChain: the global scope leaves them out.
         $manager = $unit->manager_id === null ? null : Employee::query()->find($unit->manager_id);

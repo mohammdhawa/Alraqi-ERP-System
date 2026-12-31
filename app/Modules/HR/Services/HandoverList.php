@@ -16,6 +16,8 @@ use App\Modules\Performance\Enums\EvaluationPart;
 use App\Modules\Performance\Enums\EvaluationStatus;
 use App\Modules\Performance\Models\PerformanceEvaluation;
 use App\Modules\Performance\Support\PartCriteria;
+use App\Modules\Requests\Enums\RequestStatus;
+use App\Modules\Requests\Models\AdministrativeRequest;
 use App\Modules\Scheduling\Enums\ShiftSwapStatus;
 use App\Modules\Scheduling\Models\ShiftSwap;
 use App\Modules\Tasks\Enums\TaskStatus;
@@ -40,7 +42,7 @@ class HandoverList
 
     /**
      * @param  ?string  $lastDay  null while the form has not asked for it
-     * @return array{tasks: array{count: int, titles: list<string>}, series: int, approvals: int, documents: int, evaluations: int, own_requests: array{leaves: int, swaps: int}, leave_after: list<array{from: string, to: string}>, leave_left: int, to_settle: int}
+     * @return array{tasks: array{count: int, titles: list<string>}, series: int, approvals: int, documents: int, evaluations: int, own_requests: array{leaves: int, swaps: int, requests: int}, leave_after: list<array{from: string, to: string}>, leave_left: int, to_settle: int}
      */
     public function for(Employee $employee, ?string $lastDay, string $today): array
     {
@@ -58,8 +60,9 @@ class HandoverList
             'documents'    => $counts['documents'],
             'evaluations'  => $counts['evaluations'],
             'own_requests' => [
-                'leaves' => LeaveRequest::query()->where('employee_id', $id)->where('status', LeaveStatus::Pending)->count(),
-                'swaps'  => ShiftSwap::query()->where('requester_id', $id)->where('status', ShiftSwapStatus::Pending)->count(),
+                'leaves'   => LeaveRequest::query()->where('employee_id', $id)->where('status', LeaveStatus::Pending)->count(),
+                'swaps'    => ShiftSwap::query()->where('requester_id', $id)->where('status', ShiftSwapStatus::Pending)->count(),
+                'requests' => AdministrativeRequest::query()->where('employee_id', $id)->inState(RequestStatus::Pending)->count(),
             ],
             'leave_after' => $lastDay === null ? [] : $this->leaveAfter($id, $lastDay),
             'leave_left'  => $this->balances->remaining($id, Carbon::parse($lastDay ?? $today)->year),

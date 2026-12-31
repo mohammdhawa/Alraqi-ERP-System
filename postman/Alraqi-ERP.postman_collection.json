@@ -2970,6 +2970,757 @@
 			]
 		},
 		{
+			"name": "Administrative requests",
+			"description": "§24 — what employees ask HR for, and the types HR adds. Deciding, refusing, withdrawing and reassigning are the approvals' own endpoints (§15).",
+			"item": [
+				{
+					"name": "What I may ask for",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/requests/types",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"requests",
+								"types"
+							]
+						},
+						"description": "§24.1 — any account with an employee. The built-in types first. form says what to draw: text, or data_change, which carries current and options."
+					},
+					"response": []
+				},
+				{
+					"name": "Send a general request",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"requests"
+							]
+						},
+						"description": "§24.2 — type_id and text. Multipart when there are files: attachments[], at most 5, PDF, JPG or PNG, 10 MB each.",
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "type_id",
+									"value": "2",
+									"type": "text"
+								},
+								{
+									"key": "text",
+									"value": "أرجو تزويدي بنسخة من النظام الداخلي.",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Off, deleted, or not for this person",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/me/requests",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"me",
+										"requests"
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"هذا النوع من الطلبات غير متاح الآن.\",\n    \"errors\": {\n        \"type_id\": [\n            \"هذا النوع من الطلبات غير متاح الآن.\"\n        ]\n    }\n}"
+						},
+						{
+							"name": "Somebody it goes to is missing",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/me/requests",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"me",
+										"requests"
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لا يمكن تقديم الطلب: منصب مدير «الموارد البشرية» شاغر.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Ask to change my data",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"requests"
+							]
+						},
+						"description": "§24.2 — the whole form may be sent back: only what differs from the record is kept. text is optional here.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"type_id\": 1,\n    \"changes\": {\n        \"phone\": \"0944000111\",\n        \"residence_governorate\": 2\n    },\n    \"text\": \"انتقلت إلى منزل جديد\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Nothing differs",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/me/requests",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"me",
+										"requests"
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لم تغيّر شيئاً.\",\n    \"errors\": {\n        \"changes\": [\n            \"لم تغيّر شيئاً.\"\n        ]\n    }\n}"
+						},
+						{
+							"name": "One is waiting already",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/me/requests",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"me",
+										"requests"
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لديك طلب من هذا النوع بانتظار القرار.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Mine",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/requests?state=pending&page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"requests"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "pending"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§24.3 — every state when none is sent. Each row is the full request. Withdraw through approval.id (§15.6)."
+					},
+					"response": []
+				},
+				{
+					"name": "One request",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/requests/:request",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"requests",
+								":request"
+							],
+							"variable": [
+								{
+									"key": "request",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§24.4 — whoever sent it, whoever holds a step on it, or hr.requests.view over the employee. Draw the buttons from can; approve and refuse through approval (§15.4), a refusal with a note."
+					},
+					"response": [
+						{
+							"name": "Out of the caller's units",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/requests/:request",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"requests",
+										":request"
+									],
+									"variable": [
+										{
+											"key": "request",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"هذا الطلب لموظف خارج نطاق صلاحياتك.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Its file",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/requests/:request/attachments/:attachment",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"requests",
+								":request",
+								"attachments",
+								":attachment"
+							],
+							"variable": [
+								{
+									"key": "request",
+									"value": "1"
+								},
+								{
+									"key": "attachment",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§24.4 — streamed. A file of another request is a 404."
+					},
+					"response": []
+				},
+				{
+					"name": "The page",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/requests?state=pending&page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"requests"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "pending"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§24.5 — hr.requests.view, within its units. state: pending (when not sent), approved, rejected, withdrawn. counts obeys every filter but state."
+					},
+					"response": []
+				},
+				{
+					"name": "The page, filtered",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/requests?state=approved&type_id=1&department_id=1&search=أحمد",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"requests"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "approved"
+								},
+								{
+									"key": "type_id",
+									"value": "1"
+								},
+								{
+									"key": "department_id",
+									"value": "1"
+								},
+								{
+									"key": "search",
+									"value": "أحمد"
+								}
+							]
+						},
+						"description": "§24.5 — type_id, department_id (with the units under it), search (name or number)."
+					},
+					"response": []
+				},
+				{
+					"name": "Types - the list",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/requests/types",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"requests",
+								"types"
+							]
+						},
+						"description": "§24.6 — hr.requests.types.manage, company-wide. problem says why nobody can send one today."
+					},
+					"response": []
+				},
+				{
+					"name": "Types - add one",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/requests/types",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"requests",
+								"types"
+							]
+						},
+						"description": "§24.6 — route is one to three of \"manager\", \"hr\" or {\"unit\": id}, in order. attachment: 1 none, 2 optional, 3 required.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"طلب مفتاح\",\n    \"description\": \"اذكر رقم المكتب.\",\n    \"route\": [\n        \"manager\",\n        {\n            \"unit\": 3\n        }\n    ],\n    \"attachment\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "The name is taken",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/requests/types",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"requests",
+										"types"
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"يوجد نوع طلب بهذا الاسم.\",\n    \"errors\": {\n        \"name\": [\n            \"يوجد نوع طلب بهذا الاسم.\"\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Types - change one",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/requests/types/:type",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"requests",
+								"types",
+								":type"
+							],
+							"variable": [
+								{
+									"key": "type",
+									"value": "3"
+								}
+							]
+						},
+						"description": "§24.6 — any of the fields. What was sent already keeps its name and approvers. For a built-in one, description and is_active only.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"is_active\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "A built-in one's name",
+							"originalRequest": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/requests/types/:type",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"requests",
+										"types",
+										":type"
+									],
+									"variable": [
+										{
+											"key": "type",
+											"value": "3"
+										}
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لا يتغيّر في الأنواع الأساسية إلا الشرح والتفعيل.\",\n    \"errors\": {\n        \"name\": [\n            \"لا يتغيّر في الأنواع الأساسية إلا الشرح والتفعيل.\"\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Types - delete one",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/requests/types/:type",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"requests",
+								"types",
+								":type"
+							],
+							"variable": [
+								{
+									"key": "type",
+									"value": "3"
+								}
+							]
+						},
+						"description": "§24.6 — one that was used is switched off instead, and the answer carries it. A built-in one is refused."
+					},
+					"response": [
+						{
+							"name": "A built-in one",
+							"originalRequest": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/requests/types/:type",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"requests",
+										"types",
+										":type"
+									],
+									"variable": [
+										{
+											"key": "type",
+											"value": "3"
+										}
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لا يُحذف نوع أساسي.\"\n}"
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "Scheduling - Work shifts",
 			"description": "Work shifts (API_DOCUMENTATION.md §19). HR only: `scheduling.view` reads, `scheduling.manage` writes; both company-only.",
 			"item": [

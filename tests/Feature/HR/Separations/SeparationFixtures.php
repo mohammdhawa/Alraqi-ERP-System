@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\HR\Separations;
 
 use App\Modules\Approvals\Contracts\Approvable;
+use App\Modules\Approvals\Enums\Decision;
 use App\Modules\Approvals\Enums\RejectionPolicy;
 use App\Modules\Approvals\Models\Approval;
 use App\Modules\Approvals\Services\ApprovalService;
@@ -25,6 +26,9 @@ use App\Modules\Leave\Enums\LeaveOrigin;
 use App\Modules\Leave\Enums\LeaveStatus;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveType;
+use App\Modules\Requests\Enums\RequestKind;
+use App\Modules\Requests\Models\AdministrativeRequest;
+use App\Modules\Requests\Models\AdministrativeRequestType;
 use App\Modules\Scheduling\Enums\ShiftSwapStatus;
 use App\Modules\Scheduling\Models\ShiftSwap;
 use Illuminate\Database\Eloquent\Model;
@@ -203,6 +207,18 @@ trait SeparationFixtures
     }
 
     /** An exchange they asked a colleague for that nobody has decided. */
+    /** A general request that its first approver has approved, and its second has not. */
+    protected function undecidedRequest(Employee $employee): AdministrativeRequest
+    {
+        $type = AdministrativeRequestType::query()->where('key', RequestKind::General)->sole();
+        $request = AdministrativeRequest::create(['employee_id' => $employee->id, 'type_id' => $type->id, 'type_name' => $type->name, 'text' => 'نص']);
+        $first = $this->leaver();
+        $step = $this->waitsFor($request, $first, $this->approver())->steps->first();
+        app(ApprovalService::class)->act($step, $first->user, Decision::Approve);
+
+        return $request;
+    }
+
     protected function undecidedSwap(Employee $employee, ?Employee $partner = null): ShiftSwap
     {
         $swap = ShiftSwap::create([

@@ -114,6 +114,8 @@ final class AuditTargetStub
         'performance_rule_version'     => 'نسخة قواعد التقييم',
         'performance_note'             => 'ملاحظة أداء',
         'performance_improvement_plan' => 'خطة تحسين',
+        'administrative_request'      => 'طلب إداري',
+        'administrative_request_type' => 'نوع طلب',
     ];
 
     /**

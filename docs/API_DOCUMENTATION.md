@@ -359,6 +359,7 @@ Permission string format: `{module}.{resource}.{action}`.
 | HR – Papers       | `hr.papers.manage` — ⚙️ 2026-12-29, **row-scoped**, no seeded role: add, correct and remove an employee's papers, review what employees send, the required papers and who is missing what ([§8.6–§8.8](#86-filed-documents--وثائق-الموظف)) |
 | HR – Contracts    | `hr.contracts.manage` — ⚙️ 2026-12-30, **row-scoped**, no seeded role: record, correct and remove an employee's contracts, and read where everyone stands ([§8.9](#89-contracts--عقود-الموظفين)). Nobody writes their own, so give it to two people at least, with `hr.employees.view` |
 | HR – End of service | `hr.separations.manage` — ⚙️ 2026-12-31, **row-scoped**, no seeded role: record, cancel and correct the end of an employee's service, and read why ([§8.10](#810-end-of-service--إنهاء-الخدمة)). Nobody records or reads their own, so give it to two people at least, with `hr.employees.view` |
+| HR – Requests     | `hr.requests.view` — ⚙️ 2026-12-31, **row-scoped**: the administrative requests of the units it covers; `hr.requests.types.manage` — **company-only**: the types HR adds ([§24](#24-administrative-requests--الطلبات-الإدارية)). No seeded role. Deciding a request is not a permission but its step's |
 | Auth – Users      | `auth.users.view`, `auth.users.create`, `auth.users.update`, `auth.users.delete`             |
 | Auth – Roles      | `auth.roles.view`, `auth.roles.create`, `auth.roles.update`, `auth.roles.delete`, `auth.roles.assign` — **`update` edits a role's definition; `assign` grants roles to users** (split 2026-09-26) |
 | Auth – Audit      | `auth.audit.view` — **no create/update/delete**, see [§9](#9-audit-log--سجل-التدقيق); `auth.audit.viewValues` — **field-level**, see below |
@@ -974,8 +975,8 @@ absent from `/auth/me`, and a route requiring it answers the ordinary **403**.
 
 | From any grant (scope applied where it means something) | Only from a company-wide grant |
 | --- | --- |
-| `hr.employees.*` (incl. `viewSalary` / `viewIdentity`), `hr.assignments.*`, `hr.warnings.*`, `hr.papers.manage`, `hr.contracts.manage`, `hr.separations.manage` — **row-scoped** (§8.1) | `departments.create` / `update` / `delete` |
-| `auth.roles.assign` — **bounded by the assigner's reach and by what they hold** (above) | `hr.job_titles.create` / `update` / `delete` |
+| `hr.employees.*` (incl. `viewSalary` / `viewIdentity`), `hr.assignments.*`, `hr.warnings.*`, `hr.papers.manage`, `hr.contracts.manage`, `hr.separations.manage`, `hr.requests.view` — **row-scoped** (§8.1) | `departments.create` / `update` / `delete` |
+| `auth.roles.assign` — **bounded by the assigner's reach and by what they hold** (above) | `hr.job_titles.create` / `update` / `delete`, `hr.requests.types.manage` |
 | `departments.view`, `hr.job_titles.view`, `auth.roles.view` — **company catalogues**, readable from any grant so a scoped user's pickers work | `auth.users.*`, `auth.roles.create` / `update` / `delete`, `auth.audit.view` / `viewValues` |
 
 Why: those routes check the permission by name and nothing else, and three of
@@ -1072,6 +1073,7 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `separation.cancelled` (2026-12-31) | المدير العام and the direct manager, when one already approved is cancelled; never whoever cancelled it | the record, for who decided it; otherwise **none** | the record, or the full text | the full text |
 | `separations.attention` (2026-12-31) | holders of `hr.separations.manage` over the employee: a week and a day before the last day; when it passes with no decision; when the service is closed, or could not be | the record (`employee_separation`) | the record | the full text |
 | `unit.manager_assigned` (2026-12-31) | the new manager of a unit whose manager has left | **none** | the full text | the same |
+| `request.approved`, `request.rejected` (2026-12-31) | whoever sent an administrative request, once it is decided: the type, and the note or the reason (§24) | the request (`administrative_request`) | the full text | the request (`GET /api/requests/{id}`, §24.4) |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
@@ -1102,6 +1104,7 @@ otherwise (`ATTENDANCE_BUILD.md` §4). A client should still handle them.
 > | `employee_paper_upload` | a paper an employee sent (2026-12-29) |
 > | `employee_contract` | an employee's contract (2026-12-30) |
 > | `employee_separation` | the end of an employee's service (2026-12-31) |
+> | `administrative_request` | an administrative request (2026-12-31) |
 >
 > **If you were switching on the class name, switch on the alias instead.** The
 > aliases are deliberately decoupled from PHP namespaces, so a model moving
@@ -1508,7 +1511,7 @@ required; required applies on create only.
 | `sons_count` / `daughters_count` | int | optional, 0–50. `children_count` is derived and read-only |
 | `phone` / `phone_secondary` | string | optional, nullable, max 50 |
 | `email` | string | optional, nullable, email, max 255 |
-| `address` | string | optional, nullable, max 1000 |
+| `address` | string | optional, nullable, max 255 (⚙️ 2026-12-31: it said 1000, which the column never held, so a longer one was a **500**) |
 | `did_military_service` | bool | optional, nullable |
 | `military_discharge_date` | date | optional, nullable |
 | `education_level` | int | optional, nullable, 1–13 (see §8.5) |
@@ -2273,7 +2276,7 @@ The last column is what the page's `state` filter takes.
   "handover": {
     "tasks": { "count": 2, "titles": ["تسليم مخططات الموقع", "جرد المستودع"] },
     "series": 1, "approvals": 1, "documents": 0, "evaluations": 3,
-    "own_requests": { "leaves": 1, "swaps": 0 },
+    "own_requests": { "leaves": 1, "swaps": 0, "requests": 2 },
     "leave_after": [{ "from": "2027-02-03", "to": "2027-02-05" }],
     "leave_left": 9, "to_settle": 6
   },
@@ -2293,7 +2296,8 @@ The last column is what the page's `state` filter takes.
   `approvals` and `documents` are steps waiting for them; `evaluations`, those
   they have not submitted as an evaluator. `to_settle` is those three and the
   tasks: what somebody has to see to. The rest settles itself: `series` stops,
-  `own_requests` are closed. `leave_after` is approved leave after `last_day`,
+  `own_requests` are closed (⚙️ `requests`, the administrative ones of §24, since
+  2026-12-31; a record closed before has no such key). `leave_after` is approved leave after `last_day`,
   and is empty until one is sent; `leave_left` is the days left that year.
   **It informs, and stops nothing.**
 - `current` is the open record or `null`, and `records` all of them, newest first,
@@ -2526,7 +2530,7 @@ exist.
 | `actor_type` | `user` \| `system` | `system` selects rows with no authenticated actor — a seeder, console command or queued job. Composes with `user_id` rather than replacing it |
 | `event` | CSV of event keys | `created,updated,deleted`. An unknown key is a **422**, and so is an empty list |
 | `event_group` | CSV of `model` \| `auth` \| `request` | `request` is the `api_request` firehose. Same empty-list rule as `event` |
-| `auditable_type` | short key | `employee` · `employee_assignment` · `employee_document` · `employee_paper_upload` · `employee_paper_requirement` · `employee_contract` · `employee_separation` · `employee_warning` · `job_title` · `department` · `user` · `role` · `permission`. **Never a PHP class name** |
+| `auditable_type` | short key | `employee` · `employee_assignment` · `employee_document` · `employee_paper_upload` · `employee_paper_requirement` · `employee_contract` · `employee_separation` · `employee_warning` · `administrative_request` · `administrative_request_type` · `job_title` · `department` · `user` · `role` · `permission`. **Never a PHP class name** |
 | `auditable_id` | int | Requires `auditable_type` — **422** without it |
 | `request_id` | string (≤64) | The correlation drill-down; the column is indexed, so this is cheap |
 | `ip_address` | string (≤45) | |
@@ -2617,6 +2621,10 @@ reader's **own** service, and about its approval, are in neither the list nor it
 total, and **404** by id, for the administrator too (§8.10). The last day written
 on the employee at approval has no `employee` row of its own; the record's row
 holds it.
+
+⚙️ **An `administrative_request` row (2026-12-31) needs `hr.requests.view`**, and so
+do the `approval`, `approval_step`, `approval_reassignment` and `attachment` rows of
+one, beside what those need by themselves (§24).
 
 ⚙️ **Since 2026-09-24 (GAP-3), the module permissions must be held
 COMPANY-WIDE.** A role grant now carries a scope (§5.4), and the trail is not
@@ -2900,6 +2908,16 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzxv5| PATCH   | `/api/hr/separations/{separation}` | bearer | `hr.separations.manage` over the employee (§8.10) |
 | 18zzzxv6| POST    | `/api/hr/separations/{separation}/cancel` | bearer | `hr.separations.manage` over the employee (§8.10) |
 | 18zzzxv7| POST    | `/api/hr/employees/{employee}/return` | bearer | `hr.separations.manage` + row scope (§8.10) |
+| 18zzzxw1| GET     | `/api/me/requests` | bearer | any account with an employee (§24.3) |
+| 18zzzxw2| GET     | `/api/me/requests/types` | bearer | the same (§24.1) |
+| 18zzzxw3| POST    | `/api/me/requests` | bearer | the same (§24.2) |
+| 18zzzxw4| GET     | `/api/requests` | bearer | `hr.requests.view`; own scope (§24.5) |
+| 18zzzxw5| GET     | `/api/requests/{administrativeRequest}` | bearer | its sender, its approvers, or `hr.requests.view` over the employee (§24.4) |
+| 18zzzxw6| GET     | `/api/requests/{administrativeRequest}/attachments/{attachment}` | bearer | the same (§24.4) |
+| 18zzzxw7| GET     | `/api/requests/types` | bearer | `hr.requests.types.manage` (§24.6) |
+| 18zzzxw8| POST    | `/api/requests/types` | bearer | `hr.requests.types.manage` (§24.6) |
+| 18zzzxw9| PATCH   | `/api/requests/types/{administrativeRequestType}` | bearer | `hr.requests.types.manage` (§24.6) |
+| 18zzzxw10| DELETE  | `/api/requests/types/{administrativeRequestType}` | bearer | `hr.requests.types.manage` (§24.6) |
 | 18zzzxv8| GET     | `/api/hr/employees/{employee}/periods` | bearer | `hr.employees.view` + row scope (§8.10) |
 | 18zzzxw| GET      | `/api/me/contracts` | bearer | — (self-scoped, §17.6) |
 | 18zzzxx| GET      | `/api/me/contract-renewals` | bearer | — (self-scoped, §17.7) |
@@ -3684,7 +3702,7 @@ redraw the screen from it, never from a cached copy.
 | `can_act`, `current_step_id` | **the caller's** step that is theirs to decide now — show approve / reject only when `can_act` |
 | `can_withdraw` | the caller is the requester and nobody has decided yet |
 | `can_reassign` | the caller's `approvals.reassign` reaches this request, and it is pending |
-| `steps[].resolver` | how the approver was found: `1` المدير المباشر · `2` مدير وحدة محددة (`resolver_ref` is its code) · `3` موظف محدد |
+| `steps[].resolver` | how the approver was found: `1` المدير المباشر · `2` مدير وحدة محددة (`resolver_ref` is its code) · `3` موظف محدد · ⚙️ 2026-12-31 `4` مدير وحدة محددة too, with the unit's **id** in `resolver_ref` (§24) |
 | `steps[].status` | `1` بانتظار القرار · `2` موافقة · `3` رفض · `4` لم تُطلب. On a **document** (§20.8, 2026-12-07) a status-`4` step's `label` is its `skip_reason`'s words instead, e.g. «المعتمد هو مقدِّم الطلب»; this object (§15) still says «لم تُطلب» |
 | `steps[].skip_reason` | with status `4`: `1` the same approver as the step before · `2` the approver is the requester · `3` closed by a rejection · `4` closed by a withdrawal · `5` no manager above the requester (§15.7) · `6` «أُغلقت بقرار مدير النظام» — the administrator's closing of a document (§15.8) · ⚙️ 2026-12-31 `7` «أُغلقت بانتهاء خدمة مقدِّم الطلب» — whoever asked has left (§8.10) |
 | `steps[].acted_by` | the **account** that decided — `name` is its employee's name, or its email |
@@ -3790,6 +3808,15 @@ re-check).
 «تغيّر المدير العام. يُسحب هذا الطلب ويُسجَّل من جديد.» The person it is about finds
 none of it: **404** here, and absent from §15.7.
 
+⚙️ **2026-12-31 — administrative requests** (`subject.type` `administrative_request`,
+§24). **A refusal needs a `note`** here too, with the same **422**. In the two built-in types, HR's
+step (`resolver` `2`, `resolver_ref` `HR`) is reassigned only to whoever manages HR
+today or to المدير العام: **422** «خطوة الموارد البشرية لا تُسند إلا إلى مدير الموارد البشرية أو المدير
+العام.» When HR's step was skipped or never asked (the HR manager's own request, or
+one from somebody they manage directly), the step left decides in its place and has the
+same limit: **422** «هذه الخطوة تحلّ محل خطوة الموارد البشرية، فلا تُسند إلا إلى مدير الموارد البشرية أو
+المدير العام.» Approving a change of data can be refused by the record itself (§24.4).
+
 ### 15.5 Reassign a step
 
 ```
@@ -3887,7 +3914,13 @@ of the HR manager's own leave.
 this list, and `GET /api/approvals/{approval}` (§15.3) refuses one (403) to
 anyone who is neither its creator nor a step holder and lacks `documents.view`:
 `approvals.view` alone does not open a document's chain (the approvals module's
-`RestrictsApprovalVisibility` contract, which only documents implement).
+`RestrictsApprovalVisibility` contract).
+
+⚙️ **2026-12-31 — administrative requests** (§24) appear here, and open and reassign,
+for whoever holds `hr.requests.view` **company-wide** beside `approvals.view` and
+`approvals.reassign`. Without it, or with it over some units alone, they are left out,
+and §15.3 is **403** to anyone who is not a party. A party who holds
+`approvals.reassign` may reassign without `hr.requests.view`, within §15.4's limit.
 
 ### 15.8 The administrator's cancellation — documents only
 
@@ -8487,3 +8520,220 @@ once a duty.
 the shape of §23.18: the units the caller reaches someone in, by where each is
 placed **today**, and those above up to where they meet. Someone on no month from
 January 2026 to this one brings no unit. Refused as the board is.
+
+---
+
+## 24. Administrative requests — الطلبات الإدارية
+
+⚙️ **New 2026-12-31** (design `docs/superpowers/specs/2026-12-31-administrative-requests-design.md`).
+An employee asks HR for something, whoever decides it answers, and an approved
+change of data reaches the record by itself. Two types are built in, تعديل بيانات and
+طلب عام; HR adds others (§24.6). **شهادة عمل and الاستقالة are not built yet** and are
+not offered.
+
+**Deciding, refusing, withdrawing and reassigning are the approvals' own** (§15),
+through `approval.id` and `approval.current_step_id`. The employee is told the
+outcome (`request.approved`, `request.rejected`, §6), and nothing at a step that is
+not the last.
+
+**Who decides.** The type says who, in order. A step that would be the requester's own
+is skipped; when that would leave nobody, المدير العام decides, and for المدير العام the HR
+manager. So the HR manager's change of data goes to المدير العام.
+
+**Who reads one:** whoever sent it, whoever holds a step on it (decided steps
+included), and `hr.requests.view` over the unit the employee is in **today**.
+`approvals.view` alone does not show them (§15.7).
+
+| State | |
+|---|---|
+| `1` | قيد الاعتماد |
+| `2` | معتمد |
+| `3` | مرفوض |
+| `4` | مسحوب — taken back by whoever sent it, or closed because their service ended (§8.10) |
+
+### 24.1 What I may ask for
+
+```
+GET /api/me/requests/types
+```
+
+Any account with an employee; **403** without one. The built-in types first, then
+HR's by name.
+
+```json
+[
+  { "id": 1, "key": "data_change", "name": "تعديل بيانات", "description": null,
+    "attachment": { "value": 2, "label": "اختياري" }, "form": "data_change", "waiting": false,
+    "current": { "phone": "0933000111", "phone_secondary": null, "residence_governorate": null, "address": "دمشق",
+                 "marital_status": 1, "wives_count": 0, "sons_count": 0, "daughters_count": 0 },
+    "options": { "governorates": [{ "value": 1, "label": "دمشق" }], "marital_statuses": [{ "value": 1, "label": "عازب" }] } },
+  { "id": 2, "key": "general", "name": "طلب عام", "description": null,
+    "attachment": { "value": 2, "label": "اختياري" }, "form": "text", "waiting": false }
+]
+```
+
+- `form`: `text` asks for a text; `data_change` for the eight fields of `current`,
+  with `options` for the two that are chosen. Only that form has the last two keys.
+- `description` is HR's explanation, for above the form.
+- `attachment`: `1` none, `2` optional, `3` required.
+- `waiting`: one of this type is still undecided, and a second would be refused. It is
+  always `false` for a type that may be asked any number of times. More types come with
+  later versions: **show a type whose `form` you do not know as not available**.
+
+### 24.2 Send one
+
+```
+POST /api/me/requests        (multipart when there are files)
+```
+
+| Field | Rules |
+|---|---|
+| `type_id` | required; one that §24.1 offers |
+| `text` | `text`: required, ≤ 2000. `data_change`: optional, the employee's note |
+| `changes[…]` | `data_change` only, and required: any of the eight fields, by the employee form's rules (§8.1) |
+| `attachments[]` | by the type; at most 5, each a PDF, JPG or PNG of at most 10 MB, as leave's |
+
+**201** → `{ "data": { "id": 1 }, "message": "أُرسل طلبك." }`
+
+**In a data change,** the whole form may be sent back: only what differs from the
+record is kept. An empty text clears a phone or the address. When the marital status
+becomes other than متزوج, `wives_count` goes to 0 with it, unasked. The email is not among
+the fields; it is the account's.
+
+**422** on the field: `type_id` «هذا النوع من الطلبات غير متاح الآن.» (off, deleted, or not for
+this person) · `text` «اكتب طلبك.» · `changes` «لم تغيّر شيئاً.», «لا يمكن طلب تغيير هذه البيانات من
+هنا.», «عدد الزوجات يُحدَّد للموظف المتزوج فقط.» · `changes.phone` and the others, by their rules ·
+`attachments` «هذا الطلب لا يقبل مرفقات.», «يجب إرفاق ملف.»
+
+**422** with no field: «لا يمكن تنفيذ هذا الإجراء: الموظف ليس على رأس عمله.» · «لا يمكن تقديم الطلب:
+منصب مدير «الموارد البشرية» شاغر.», «… المعتمد «…» ليس لديه حساب فعّال.», «… الوحدة المحددة لم تعد
+موجودة.» — somebody it goes to is missing: show the message.
+
+**409** «لديك طلب من هذا النوع بانتظار القرار.» for a second change of data.
+
+### 24.3 Mine
+
+```
+GET /api/me/requests        ?state=pending|approved|rejected|withdrawn
+```
+
+Mine, newest first, paginated, **every state by default**; each row is the full
+request of §24.4.
+
+### 24.4 One request, and its files
+
+```
+GET /api/requests/{request}
+GET /api/requests/{request}/attachments/{attachment}
+```
+
+```json
+{
+  "id": 1,
+  "type": { "id": 1, "key": "data_change", "name": "تعديل بيانات" },
+  "state": { "value": 1, "label": "قيد الاعتماد" },
+  "employee": { "id": 4, "full_name": "…", "employee_number": "700000004" },
+  "text": null,
+  "changes": [
+    { "field": "phone", "label": "الهاتف",
+      "from": { "value": "0933000111", "label": "0933000111" },
+      "to": { "value": "0944000111", "label": "0944000111" },
+      "now": { "value": "0933000111", "label": "0933000111" }, "moved": false }
+  ],
+  "attachments": [{ "id": 7, "name": "قيد.pdf", "mime_type": "application/pdf", "size": 10240, "created_at": "2026-12-31T11:34:09+03:00" }],
+  "approval": { "…": "§15.1" },
+  "sent_at": "2026-12-31T11:34:09+03:00", "decided_at": null,
+  "can": { "decide": true, "withdraw": false }
+}
+```
+
+- `type.name` is what it was called when this was sent. `type.key` is `null` for one HR
+  added.
+- `changes` is `null` for any other type. `from` is the record when it was sent, `now` as
+  it is while the request waits; **`moved`** says HR changed it in between: show both to the
+  approver. Once decided, `now` and `moved` are `null`. An empty value is
+  `{ "value": null, "label": null }`.
+- Draw the buttons from `can`. Reading a request gives no right to decide it.
+
+**On approval of a data change** those fields alone are written, whatever the
+approver's permissions. If the record has moved so that the result would break a rule,
+approving is **422** with the rule's words («عدد الزوجات يُحدَّد للموظف المتزوج فقط.»), and nothing is
+decided: refuse it, or correct the record first.
+
+**A file** streams to whoever reads the request; one of another request is **404**.
+**403** to anyone else; `out_of_scope` «هذا الطلب لموظف خارج نطاق صلاحياتك.» for a holder of
+`hr.requests.view` over other units.
+
+### 24.5 The page — HR's
+
+```
+GET /api/requests        (hr.requests.view, within its units)
+```
+
+`state` (`pending` when not sent), `type_id`, `department_id` (with the units under
+it), `search` (name or number), `page`, `per_page`. The waiting ones are oldest first, the
+others newest first. The caller's own are there as any other.
+
+```json
+{
+  "data": [{
+    "id": 1, "type": { "id": 1, "key": "data_change", "name": "تعديل بيانات" },
+    "state": { "value": 1, "label": "قيد الاعتماد" },
+    "employee": { "id": 4, "full_name": "…", "employee_number": "700000004" },
+    "summary": "الهاتف", "waiting_with": ["اويس ماهر الماجد"],
+    "sent_at": "2026-12-31T11:34:09+03:00", "decided_at": null
+  }],
+  "meta": { "…": "§1" },
+  "counts": { "pending": 2, "approved": 0, "rejected": 0, "withdrawn": 0 },
+  "types": [{ "id": 1, "name": "تعديل بيانات" }, { "id": 2, "name": "طلب عام" }]
+}
+```
+
+- `summary` is the names of the fields asked for, or the first 80 characters of the text.
+- `waiting_with` is whose turn it is; empty once decided.
+- `counts` obeys every filter but `state`. `types` is for the filter: those switched off
+  too.
+
+### 24.6 The types — `hr.requests.types.manage`
+
+Company-wide only: a grant over one unit does not count.
+
+```
+GET    /api/requests/types
+POST   /api/requests/types
+PATCH  /api/requests/types/{type}
+DELETE /api/requests/types/{type}
+```
+
+```json
+{
+  "id": 3, "key": null, "name": "طلب مفتاح", "description": null,
+  "route": [
+    { "kind": "unit", "unit": { "id": 3, "name": "المشاريع" }, "label": "مدير المشاريع" },
+    { "kind": "hr", "unit": null, "label": "مدير الموارد البشرية" }
+  ],
+  "attachment": { "value": 1, "label": "بلا مرفقات" },
+  "is_active": true, "built_in": false, "used": false, "problem": null
+}
+```
+
+| Field | Rules |
+|---|---|
+| `name` | required, ≤ 100, not another live type's: «يوجد نوع طلب بهذا الاسم.» |
+| `description` | ≤ 500, or `null` |
+| `route` | required, one to three in order: `"manager"`, `"hr"` or `{ "unit": 3 }`. It is **sent** in this short form and read in the long one |
+| `attachment` | required: `1`, `2` or `3` |
+| `is_active` | `true` when not sent |
+
+**422** on `route`: «ثلاثة معتمدين على الأكثر.» · «المعتمد غير معروف.» · «المعتمد نفسه مذكور
+مرتين.» · «الوحدة المحددة غير موجودة.»
+
+- **What was sent already keeps its name and its approvers,** whatever is changed.
+- `problem`: a unit it asks, HR's included, is gone or has no manager, so nobody can send
+  it: «الوحدة لم تعد موجودة.» or «لا مدير لوحدة «…».» A manager **without an active account** is
+  not shown here; sending is refused all the same (§24.2).
+- **A built-in one:** `description` and `is_active` only; any other field is **422** on it, «لا
+  يتغيّر في الأنواع الأساسية إلا الشرح والتفعيل.», and nothing is saved. Deleting it: **422** «لا يُحذف
+  نوع أساسي.»
+- **Deleting one that was used** switches it off instead: **200** with the type, «نوع الطلب
+  مستخدم، فأُوقف بدلاً من حذفه.» Otherwise **200** «حُذف نوع الطلب.», with no data.

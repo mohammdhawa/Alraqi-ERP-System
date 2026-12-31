@@ -68,6 +68,11 @@ class PermissionSeeder extends Seeder
             // nobody records their own, so two holders at least, with
             // hr.employees.view.
             'hr.separations.manage',
+            // Administrative requests (docs/superpowers/specs/
+            // 2026-12-31-administrative-requests-design.md §9). Seeded into no
+            // role; deciding one is not a permission but the step's.
+            'hr.requests.view',
+            'hr.requests.types.manage',
         ],
         // Auth module.
         //
@@ -208,6 +213,8 @@ class PermissionSeeder extends Seeder
         'hr.papers.manage'          => 'إدارة أوراق الموظفين',
         'hr.contracts.manage'       => 'إدارة عقود الموظفين',
         'hr.separations.manage'     => 'إدارة إنهاء الخدمة',
+        'hr.requests.view'          => 'عرض الطلبات الإدارية',
+        'hr.requests.types.manage'  => 'إدارة أنواع الطلبات',
         'auth.users.view'           => 'عرض المستخدمين',
         'auth.users.create'         => 'إنشاء مستخدم',
         'auth.users.update'         => 'تعديل مستخدم',

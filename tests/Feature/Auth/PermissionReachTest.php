@@ -359,7 +359,7 @@ class PermissionReachTest extends TestCase
             'hr.employees.import',
             'hr.job_titles.create', 'hr.job_titles.delete', 'hr.job_titles.update',
             // A catalogue's writes (evaluation design §11.7).
-            'hr.warning_types.manage',
+            'hr.requests.types.manage', 'hr.warning_types.manage',
             // A catalogue's writes (LEAVE_BUILD.md §7).
             'leave.types.create', 'leave.types.delete', 'leave.types.update',
             // The company's cycles, weights and rules (evaluation design §10).

@@ -81,7 +81,7 @@ deletes on all three (C23); morph aliases `approval`, `approval_step`,
 | `approval_id` | |
 | `step_order` smallint | Steps sharing an order are **parallel** — each must act; ascending orders are **sequential**. One column serves leave (1, 2) and documents (managers 1…n or all 1, the chief last) |
 | `resolver` tinyint | `StepResolver`: `direct_manager` · `unit_manager` (a named post, by department code) · `named_employee` (chosen by the requester — documents). Kept so a skip or a vacancy is explainable later |
-| `resolver_ref` string, nullable | The resolver's argument: the department code (`HR`) for `unit_manager` |
+| `resolver_ref` string, nullable | The resolver's argument: the department code (`HR`) for `unit_manager`; ⚙️ (2026-12-31) the unit's id for `manager_of`, since most units have no code |
 | `approver_id` → `employees` | The person who must act. A **person**, not an account: units name employees as managers. **Never null** — a step that resolves to nobody refuses the submission (§9 Q2 = A) |
 | `decisive` bool | Under the `advisory` policy, the step whose decision ends the approval (the chief). Ignored under `ends` |
 | `status` tinyint | `StepStatus`: pending · approved · rejected · skipped |
@@ -467,3 +467,17 @@ so a page costs the same queries whatever its length (tested).
 so whoever holds `approvals.reassign` needs `hr.employees.view` beside it.
 
 **Next: step 3** — leave on the engine (work order §4.7).
+
+### ⚙️ Later additions, 2026-12-31 — the end of service and the administrative requests
+
+What a subject may ask of the engine, each an interface it implements or not:
+
+- **`RefusedWithReason`** — a refusal must carry a note: 422 on `note` «اكتب سبب الرفض.»
+  `DecidedInPerson` is one of these.
+- **`DecidedInPerson`** — no step of it is reassigned, to anyone (the end of service).
+- **`LimitsReassignment`** — `refusalToReassign(step, to)`: null, or why this step does not
+  go to this person. Asked after the engine's own rules and before anything is written
+  (administrative requests: HR's step of the built-in types).
+
+And one way more to name an approver, **`StepResolver::ManagerOf`**
+(`StepDefinition::managerOf($unitId)`): `unit_manager`'s rule for a unit named by its id.
