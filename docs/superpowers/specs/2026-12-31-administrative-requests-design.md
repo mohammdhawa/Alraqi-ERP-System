@@ -1,8 +1,9 @@
 # Administrative requests (الطلبات الإدارية) — design
 
 > **Status: approved by the owner (2026-12-31).** ⚙️ The backend's part 1 is built and
-> merged (pull request 38: the requests, تعديل بيانات, طلب عام and HR's own types; §14). The certificate, the
-> resignation, the dashboard and the app are not.
+> merged (pull request 38: the requests, تعديل بيانات, طلب عام and HR's own types; §14),
+> and the dashboard's screens for it are built (§15). The certificate, the resignation,
+> their part of the dashboard, and the app are not.
 > Piece 4 of the HR module's ten. Source of the decisions:
 > [`DECISION_ROUND_HR.md`](../../DECISION_ROUND_HR.md) (H15, H18, H19, H20), and the
 > owner's two choices of 2026-12-31: the certificate carries HR's stamp and
@@ -354,6 +355,9 @@ Each part has its own plan:
    choice and its two new values.
 4. **The app:** asking, following, deciding.
 
+⚙️ Part 3 was built before part 2, for the types that exist: part 2 waits for HR's
+wording of the certificate. The certificate's and the resignation's screens come with it.
+
 What the tests must prove, beyond the ordinary paths:
 
 - No certificate exists without the HR manager's or المدير العام's confirmed approval:
@@ -428,3 +432,27 @@ The plan's readings, then the builder's. ★ marks what the design did not say.
   chosen who approves a change to their own record.
 - **From the review:** an address is at most 255 characters, the column's length, in the
   employee form too. A longer one was taken and then failed at approval.
+
+## 15. Settled while building the dashboard (2026-12-31)
+
+★ marks what the design did not say.
+
+- **D1 ★** A request has one page, `hr/requests/{id}`, for HR, the approver and whoever
+  sent it. Whoever sent it opens it from the notification of the answer, and may
+  withdraw it there while nobody has decided, as with leave. The dashboard still has no
+  form to send one.
+- **D2 ★** «عند من» is shown for what still waits; the other tabs show when it ended.
+- **D3 ★** When the record refuses a data change at approval (R5), the server's sentence
+  stays on the page until a decision is taken: the approver needs it to write the
+  reason or to have the record corrected.
+- **D4 ★** A type that was used, or is built in, has no delete button; it is switched
+  off in its form.
+- **D5 ★** Editing a type sends only what changed, so one whose unit was dissolved can
+  still be renamed. What was sent before keeps its approvers, and the form says so.
+- **D6 ★** The handover list at the end of a service has a line for administrative
+  requests nobody has decided.
+- **From the review:** pressing a notification about the request already open reads it
+  again, and a reassignment refused because the request has just ended says so on the page.
+- **Known, not fixed:** the server's `can_reassign` follows `approvals.reassign` alone, so
+  someone who reads these requests over some units (R3) is offered «إعادة إسناد» and then
+  refused. The flag should follow the policy; it is a change in the approvals' resource.

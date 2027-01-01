@@ -1073,7 +1073,7 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `separation.cancelled` (2026-12-31) | المدير العام and the direct manager, when one already approved is cancelled; never whoever cancelled it | the record, for who decided it; otherwise **none** | the record, or the full text | the full text |
 | `separations.attention` (2026-12-31) | holders of `hr.separations.manage` over the employee: a week and a day before the last day; when it passes with no decision; when the service is closed, or could not be | the record (`employee_separation`) | the record | the full text |
 | `unit.manager_assigned` (2026-12-31) | the new manager of a unit whose manager has left | **none** | the full text | the same |
-| `request.approved`, `request.rejected` (2026-12-31) | whoever sent an administrative request, once it is decided: the type, and the note or the reason (§24) | the request (`administrative_request`) | the full text | the request (`GET /api/requests/{id}`, §24.4) |
+| `request.approved`, `request.rejected` (2026-12-31) | whoever sent an administrative request, once it is decided: the type, and the note or the reason (§24) | the request (`administrative_request`) | its page (`hr/requests/{id}`) | the request (`GET /api/requests/{id}`, §24.4) |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
