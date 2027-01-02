@@ -78,9 +78,9 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 | | |
 |---|---|
 | **Branch** | ⚙️ (2027-01-02) Everything built is on `main` in all three repositories but the app's «أوراقي» (its pull request 12, open) and, on top of it, its part of the contracts (branch `contracts-app`, its pull request 13, open), then its part of the administrative requests (branch `administrative-requests-app`, its pull request 14, open): the tasks module, the performance evaluation, the backend and dashboard of the employee file, the contracts, the end of service, part 1 of the administrative requests, and HR's home with the Excel files included. `ad1b53e` here (pull request 43), `43830c1` in `../erp-dashboard` (its pull request 19), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks, the evaluation, the employee file, the contracts, the end of service, the administrative requests and HR's home are not deployed.** The branches §10 names are history: cut new work from `main` |
-| **Test suite** | ⚙️ **3116 passing, 1 skipped**, Pint clean (2027-01-02); the dashboard 850 (2027-01-02); the app 2468, 14 skipped (2026-12-29). On real databases (2026-12-29, before the contracts, the end of service and the administrative requests, whose own tests pass on both), 1,181 HR, Documents, Auth and Me tests were run too: 8 older ones fail on MySQL 8.0 and 5 on MariaDB 10.4, because they compare SQLite's own quoting or JSON format, not because of what they test. No repository runs its tests on GitHub |
-| **API** | ⚙️ 310 routes under `/api`, 63 permissions (2027-01-02) |
-| **Working tree** | ⚙️ Everything is on `main`. The development database has every migration and permission (2026-12-31; HR's home added none), the administrative requests' two tables and two permissions among them. No role holds `hr.requests.view`, `hr.requests.types.manage`, `hr.separations.manage`, `hr.contracts.manage`, `hr.papers.manage` or `hr.employees.viewIdentity` yet |
+| **Test suite** | ⚙️ **3212 passing, 1 skipped**, Pint clean (2027-01-02, branch `custody`; `main` 3116); the dashboard 850 (2027-01-02); the app 2468, 14 skipped (2026-12-29). On real databases (2026-12-29, before the contracts, the end of service and the administrative requests, whose own tests pass on both), 1,181 HR, Documents, Auth and Me tests were run too: 8 older ones fail on MySQL 8.0 and 5 on MariaDB 10.4, because they compare SQLite's own quoting or JSON format, not because of what they test. No repository runs its tests on GitHub |
+| **API** | ⚙️ 336 routes under `/api`, 65 permissions (2027-01-02, branch `custody`; `main` 310 and 63) |
+| **Working tree** | ⚙️ Everything is on `main` but the backend of العهد (branch `custody`), whose migration and two permissions the development database does not have yet. It has every other migration and permission (2026-12-31; HR's home added none), the administrative requests' two tables and two permissions among them. No role holds `hr.requests.view`, `hr.requests.types.manage`, `hr.separations.manage`, `hr.contracts.manage`, `hr.papers.manage` or `hr.employees.viewIdentity` yet; nor, once they are seeded, `custody.manage` or `custody.view` |
 | **Open gaps** | none — `API_BUILD_STANDARD.md` §12 (the last, GAP-20, closed 2026-10-16) |
 | **Production data** | none — the real import has not run. The work order records "no real employee on a production server" as an assumption (§8, 2026-10-24) |
 | **Flutter app** | ⚙️ `../alraqi-erp-app`: slices 0–7 of the 0–8 plan, work shifts piece 4, the documents', the tasks' and the evaluation's screens are on its `main` (`df9b855`). The tasks' and the evaluation's phone checks are not recorded as run (`docs/manual-test-scenarios/` there). Slice 8, pilot hardening, waits for §10 item 0 |
@@ -1741,7 +1741,19 @@ requests, the backend's part 1 is built and merged:
   `erp-dashboard/docs/superpowers/plans/2027-01-02-hr-home-and-exports-dashboard.md`; §18.12 of its
   manual scenarios says what was walked. They need this backend, and `config/cors.php` for the files' names: deploy
   the two together. The app needs nothing. HR sees little beyond the employees
-  and attendance until someone holds the HR permissions. **Next:** piece 6, training (التدريب).
+  and attendance until someone holds the HR permissions.
+  **Next, by the approved order (H4), not by number:** العهد (piece 8), then السلف, الرواتب,
+  التدريب and التوظيف. **The backend of العهد is built** (2027-01-02, branch `custody`): design
+  `docs/superpowers/specs/2027-01-02-custody-design.md`, plan
+  `docs/superpowers/plans/2027-01-02-custody-backend.md`, API §25. Finance records each item, who has
+  it, its return, and what was lost or damaged; the employee signs for it with the drawn signature and
+  the fingerprint, or objects; المدير العام alone approves a deduction, and the person hears of it only then.
+  One migration, two permissions (`custody.manage`, company-wide; `custody.view`, over units),
+  one daily command (`custody:daily`, 08:00). Its suite 3212, 1 skipped, and its own tests pass on
+  MySQL 8.0 and MariaDB 10.4, as do two connections at once. **Left of it:** the dashboard's screens and the
+  app's «عُهدي», each with its own plan. ⚠️ Nobody can sign until the app's is out, so Finance should not
+  start entering items before. Finance says who holds the two permissions (two people at least for
+  `custody.manage`), and whether it keeps a list.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

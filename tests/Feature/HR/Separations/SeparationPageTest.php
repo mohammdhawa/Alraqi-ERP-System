@@ -66,7 +66,7 @@ class SeparationPageTest extends TestCase
         );
         $this->assertSame(['أول', 'ثانٍ'], $this->names());
         $this->assertSame([-2, 9], $response->json('data.*.days_left'));
-        $this->assertSame(['tasks' => 1, 'approvals' => 0, 'documents' => 0, 'evaluations' => 0, 'to_settle' => 1], $response->json('data.1.open'));
+        $this->assertSame(['tasks' => 1, 'approvals' => 0, 'documents' => 0, 'evaluations' => 0, 'custody' => 0, 'to_settle' => 1], $response->json('data.1.open'));
 
         $this->assertSame(['معتمد'], $this->names('state=approved'));
         $this->assertSame(['أحدث', 'أقدم'], $this->names('state=closed'));
@@ -75,7 +75,7 @@ class SeparationPageTest extends TestCase
         $this->assertSame(['بلا'], $this->names('state=unrecorded'));
         $this->getJson('/api/hr/separations?state=closed')
             ->assertJsonPath('data.0.open', null)
-            ->assertJsonPath('data.1.open', ['tasks' => 2, 'approvals' => 1, 'documents' => 0, 'evaluations' => 0, 'to_settle' => 3])
+            ->assertJsonPath('data.1.open', ['tasks' => 2, 'approvals' => 1, 'documents' => 0, 'evaluations' => 0, 'custody' => null, 'to_settle' => 3])
             ->assertJsonPath('data.1.days_left', null);
         $this->getJson('/api/hr/separations?state=gone')->assertUnprocessable();
 

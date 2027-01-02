@@ -78,3 +78,9 @@ Schedule::command('hr:separations-close')->hourly()->withoutOverlapping(50);
 Schedule::command('hr:separations-daily')
     ->timezone($attendance->timezone())
     ->dailyAt('08:00');
+
+// Custody (its design §5.2): whoever has not signed for what they were handed,
+// 3 and 7 days on, at 08:00 company time.
+Schedule::command('custody:daily')
+    ->timezone($attendance->timezone())
+    ->dailyAt('08:00');

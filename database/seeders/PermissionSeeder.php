@@ -179,6 +179,14 @@ class PermissionSeeder extends Seeder
             'performance.cycles.manage', 'performance.templates.manage', 'performance.evaluations.score',
             'performance.evaluations.view', 'performance.reports.view',
         ],
+        // Custody (docs/superpowers/specs/2027-01-02-custody-design.md §9).
+        // Seeded into no role. Recording is Finance's, company-wide only;
+        // reading is row-scoped through the employee's current unit. Signing
+        // for one's own and deciding a deduction need none.
+        'custody' => [
+            'custody.view',
+            'custody.manage',
+        ],
     ];
 
     /**
@@ -251,6 +259,8 @@ class PermissionSeeder extends Seeder
         'performance.evaluations.score' => 'إدخال تقييم الموارد البشرية',
         'performance.evaluations.view' => 'الاطلاع على تقييمات الأداء',
         'performance.reports.view' => 'الاطلاع على تقارير الأداء',
+        'custody.view'               => 'عرض العهد',
+        'custody.manage'             => 'إدارة العهد',
     ];
 
     public function run(): void

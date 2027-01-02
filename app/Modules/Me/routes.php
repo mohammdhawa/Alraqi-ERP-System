@@ -13,6 +13,7 @@ use App\Modules\Me\Controllers\DeviceTokenController;
 use App\Modules\Me\Controllers\MyAttendanceDaysController;
 use App\Modules\Me\Controllers\MyContractRenewalsController;
 use App\Modules\Me\Controllers\MyContractsController;
+use App\Modules\Me\Controllers\MyCustodyController;
 use App\Modules\Me\Controllers\MyPapersController;
 use App\Modules\Me\Controllers\MyPhotoController;
 use App\Modules\Me\Controllers\MyProfileController;
@@ -81,6 +82,14 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
     Route::prefix('/contract-renewals')->name('me.contract-renewals.')->group(function () {
         Route::get('/', [MyContractRenewalsController::class, 'index'])->name('index');
         Route::put('/{contract}', [MyContractRenewalsController::class, 'update'])->whereNumber('contract')->name('update');
+    });
+
+    // What the caller was handed (custody design §5.2, §12): signing for it with
+    // their saved signature, or saying that it is not so. Another's is a 404.
+    Route::prefix('/custody')->name('me.custody.')->group(function () {
+        Route::get('/', [MyCustodyController::class, 'index'])->name('index');
+        Route::post('/sign', [MyCustodyController::class, 'sign'])->name('sign');
+        Route::post('/{handover}/object', [MyCustodyController::class, 'object'])->whereNumber('handover')->name('object');
     });
 
     // The caller's own administrative requests (their design §4, §11): the

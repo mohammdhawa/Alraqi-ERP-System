@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Custody\Controllers\EmployeeCustodyController;
 use App\Modules\Documents\Controllers\EmployeeSignatureController;
 use App\Modules\HR\Controllers\ContractController;
 use App\Modules\HR\Controllers\EmployeeAssignmentController;
@@ -180,6 +181,11 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
             ->middleware(['permission:hr.assignments.view', 'can:viewAssignments,employee'])->name('assignments.index');
         Route::post('employees/{employee}/assignments', [EmployeeAssignmentController::class, 'store'])
             ->middleware(['permission:hr.assignments.create', 'can:recordAssignment,employee'])->name('assignments.store');
+
+        // العهد — what the company's property they have, and had (custody
+        // design §12). No permission of HR's here: it is for whoever records or
+        // reads custody, and the employee themself (`CustodyRecords`).
+        Route::get('employees/{employee}/custody', [EmployeeCustodyController::class, 'index'])->name('custody.index');
 
         // التوقيع — the system administrator's view and deletion of an
         // employee's signature (documents design §10.1, D15): its versions

@@ -39,25 +39,13 @@ final class SeparationPrivacy
         $approvals = DB::table('approvals')->where('approvable_type', $record)->whereIn('approvable_id', $records)->pluck('id')->all();
         $steps = DB::table('approval_steps')->whereIn('approval_id', $approvals)->pluck('id')->all();
 
-        foreach ([$record => $records, (new Approval)->getMorphClass() => $approvals, (new ApprovalStep)->getMorphClass() => $steps] as $type => $ids) {
-            // A row about nothing (a sign-in) has no type, and NOT (null) is not true in SQL.
-            $logs->where(static fn (Builder $row) => $row->whereNull('auditable_type')->orWhere('auditable_type', '!=', $type)->orWhereNotIn('auditable_id', $ids));
-        }
-
-        return $logs;
+        return $logs->exceptAbout([$record => $records, (new Approval)->getMorphClass() => $approvals, (new ApprovalStep)->getMorphClass() => $steps]);
     }
 
     /** Whether an audit row is about the approval of an end of service, or a step of it: anyone's. */
     public static function isApprovalRow(AuditLog $log): bool
     {
-        $approval = match ($log->auditable_type) {
-            (new Approval)->getMorphClass()     => (int) $log->auditable_id,
-            (new ApprovalStep)->getMorphClass() => DB::table('approval_steps')->where('id', $log->auditable_id)->value('approval_id'),
-            default                             => null,
-        };
-
-        return $approval !== null
-            && DB::table('approvals')->where('id', $approval)->where('approvable_type', (new EmployeeSeparation)->getMorphClass())->exists();
+        return Approval::subjectTypeOf($log) === (new EmployeeSeparation)->getMorphClass();
     }
 
     public static function isAbout(Approval $approval, ?int $employeeId): bool

@@ -254,7 +254,9 @@ class EmployeeService
      */
     public function delete(Employee $employee): void
     {
-        $employee->delete();
+        // Locked first, as handing something over to them locks them: whichever
+        // comes second sees what the first did.
+        DB::transaction(static fn () => Employee::query()->lockForUpdate()->findOrFail($employee->getKey())->delete());
     }
 
     /**

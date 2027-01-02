@@ -22,6 +22,11 @@
 > each states the decision and the one dependency that survives it — Stage 4
 > payroll still prints a السلف deduction on every payslip that has one.
 >
+> **⚙️ Amended again 2027-01-02.** The owner brought both back into the HR module's
+> list on 2026-12-29 ([`DECISION_ROUND_HR.md`](DECISION_ROUND_HR.md) H3): إدارة المالية
+> owns and records them, the HR module holds them. The backend of العهد is built (§5.10);
+> السلف come after it.
+>
 > **Last verified against the code:** 2026-09-21, against `phase_1` with Batch 2
 > in the working tree, and against the legacy repo at `work/Raqi-App`.
 
@@ -107,7 +112,7 @@ section is commentary on it.
 | 3 | الدوام | **Stage 3** (ported) | Legacy runs it: GPS + selfie, offline queue, missing-checkout detection. One gap — عطلة, §5.5 |
 | 4 | الإجازات | **Stage 3** (ported), approvals from **Stage 2** | Legacy runs it, with multi-step approvals already (`leave_request_approvals.approval_order`). Two gaps — §4.2 and §5.6 |
 | 5 | الطلبات الإدارية | **Stage 2** engine + per-type modules | The engine does not exist yet. Adds one consumer to its design brief — §5.3. طلب سلفة is no longer among them; it went to إدارة المالية with the ledger |
-| 6 | الملف الوظيفي | **exists**, mostly | ~50 columns, assignments, documents, warnings. Missing: certificates, prior experience, contract dates — §5.8–§5.9. **العهد are إدارة المالية, not HR, and are not built** — §5.10 |
+| 6 | الملف الوظيفي | **exists**, mostly | ~50 columns, assignments, documents, warnings. Missing: certificates, prior experience, contract dates — §5.8–§5.9. ⚙️ العهد: the backend is built (2027-01-02), recorded by إدارة المالية; the app's screen is not — §5.10 |
 | 7 | العقود والمستندات | **Stage 2** | Ported. **"قرأت ووافقت" is new** — the legacy module has no acknowledgement — §5.4. ⚙️ In this release, as a drawn signature (2026-11-22) |
 | 8 | الإشعارات | table **exists**, transport in **Stage 3** | `notifications` + endpoints exist; FCM arrives with the port. Six named triggers = an event catalogue — §5.7 |
 | 9 | التقييم | **no stage owns it** | ⚠️ The biggest finding in this document — §5.1 |
@@ -208,7 +213,8 @@ Ordered by how much it costs to discover late.
 ratified on 2026-09-22 as **إدارة المالية**, not HR. They keep their numbering
 rather than being deleted, because a requirement that was raised and then placed
 elsewhere is worth finding later — the alternative is someone asking the same
-question in six months and getting no answer from this file.
+question in six months and getting no answer from this file. ⚙️ **Both came back on
+2026-12-29** (`DECISION_ROUND_HR.md` H3); §5.10 says where العهد stands.
 
 ### 5.1 ⚠️ تقييم الأداء — an evaluation module, and Stage 4 depends on it
 
@@ -377,7 +383,14 @@ so:
 A contract record (type, start, end, renewal-of) is the natural home, and
 `EmployeeDocumentType::Contract` already exists to attach the scan to it.
 
-### 5.10 العهد المسلمة (الأصول) — ratified out of scope, 2026-09-22
+### 5.10 العهد المسلمة (الأصول) — ⚙️ back in scope, 2026-12-29
+
+> ⚙️ **Superseded.** H3 (2026-12-29): إدارة المالية records العهد, and they are piece 8 of the HR
+> module. Design `superpowers/specs/2027-01-02-custody-design.md`; the backend is built, API §25.
+> **What the app needs:** one screen, «عُهدي», over `GET /api/me/custody`: what waits for the
+> employee's signature, what they have and what they had; signing several at once with the
+> fingerprint and the drawn signature, as documents do, and objecting with a reason. Nobody can sign
+> until it is out. What follows is the earlier ruling, kept for its reasons.
 
 > **القرار: العهد تتبع إدارة المالية، لا الموارد البشرية. لا تُبنى هنا.**
 

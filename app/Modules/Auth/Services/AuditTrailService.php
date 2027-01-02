@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Services;
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Custody\Support\CustodyPrivacy;
 use App\Modules\HR\Support\SeparationPrivacy;
 use App\Shared\Models\AuditLog;
 use App\Shared\Support\AuditEventCatalogue;
@@ -93,20 +94,30 @@ class AuditTrailService
 
     /**
      * Paginated slice of the trail, without what it says of the reader's own
-     * leaving (end-of-service design §8).
+     * leaving (end-of-service design §8) or of a deduction they were not told
+     * of (custody design §9).
      *
      * @param  array<string, mixed>  $filters
      * @return LengthAwarePaginator<AuditLog>
      */
     public function paginate(int $perPage = 15, array $filters = [], ?string $sort = null, ?User $reader = null): LengthAwarePaginator
     {
-        return SeparationPrivacy::trail($this->query($filters, $sort), $reader?->employee_id)->paginate($perPage);
+        return self::seenBy($this->query($filters, $sort), $reader)->paginate($perPage);
     }
 
     /** Whether this reader finds this row in it. */
     public function shows(AuditLog $log, ?User $reader): bool
     {
-        return SeparationPrivacy::trail(AuditLog::query()->whereKey($log->getKey()), $reader?->employee_id)->exists();
+        return self::seenBy(AuditLog::query()->whereKey($log->getKey()), $reader)->exists();
+    }
+
+    /**
+     * @param  Builder<AuditLog>  $logs
+     * @return Builder<AuditLog>
+     */
+    private static function seenBy(Builder $logs, ?User $reader): Builder
+    {
+        return CustodyPrivacy::trail(SeparationPrivacy::trail($logs, $reader?->employee_id), $reader?->employee_id);
     }
 
     /**

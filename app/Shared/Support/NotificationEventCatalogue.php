@@ -200,6 +200,36 @@ final class NotificationEventCatalogue
     public const REQUEST_REJECTED = 'request.rejected';
 
     /**
+     * Custody (its design §11). To the employee: what was handed to them,
+     * corrected, unsigned, returned, lost or damaged, and a deduction once it
+     * is approved.
+     */
+    public const CUSTODY_HANDED = 'custody.handed';
+
+    public const CUSTODY_CORRECTED = 'custody.corrected';
+
+    public const CUSTODY_REMINDER = 'custody.reminder';
+
+    public const CUSTODY_RETURNED = 'custody.returned';
+
+    public const CUSTODY_REPORTED = 'custody.reported';
+
+    public const CUSTODY_DEDUCTION = 'custody.deduction';
+
+    public const CUSTODY_DEDUCTION_CANCELLED = 'custody.deduction_cancelled';
+
+    /** To Finance, never to the person it is about. */
+    public const CUSTODY_OBJECTED = 'custody.objected';
+
+    public const CUSTODY_LEAVER = 'custody.leaver';
+
+    /** To whoever proposed a deduction. */
+    public const CUSTODY_DECIDED = 'custody.decided';
+
+    /** To المدير العام. */
+    public const CUSTODY_WAIVED = 'custody.waived';
+
+    /**
      * Arabic display labels — the `type_label` a client shows verbatim (C20).
      *
      * @var array<string, string>
@@ -275,6 +305,17 @@ final class NotificationEventCatalogue
         self::UNIT_MANAGER_ASSIGNED        => 'أصبحت مديراً لوحدة',
         self::REQUEST_APPROVED             => 'تمت الموافقة على طلبك',
         self::REQUEST_REJECTED             => 'رُفض طلبك',
+        self::CUSTODY_HANDED               => 'عهدة بانتظار توقيعك',
+        self::CUSTODY_CORRECTED            => 'صُحّحت عهدة بانتظار توقيعك',
+        self::CUSTODY_REMINDER             => 'عهدة لم توقّع استلامها',
+        self::CUSTODY_RETURNED             => 'سُجّلت إعادة عهدة',
+        self::CUSTODY_REPORTED             => 'فقدان أو تلف عهدة',
+        self::CUSTODY_DEDUCTION            => 'حسم على عهدة',
+        self::CUSTODY_DEDUCTION_CANCELLED  => 'أُلغي حسم عهدة',
+        self::CUSTODY_OBJECTED             => 'اعتراض على عهدة',
+        self::CUSTODY_LEAVER               => 'موظف لديه عهد يترك العمل',
+        self::CUSTODY_DECIDED              => 'قرار في حسم عهدة',
+        self::CUSTODY_WAIVED               => 'فقدان أو تلف بلا حسم',
     ];
 
     /**

@@ -116,6 +116,10 @@ final class AuditTargetStub
         'performance_improvement_plan' => 'خطة تحسين',
         'administrative_request'      => 'طلب إداري',
         'administrative_request_type' => 'نوع طلب',
+        'custody_item'      => 'غرض في العهدة',
+        'custody_handover'  => 'تسليم عهدة',
+        'custody_incident'  => 'فقدان أو تلف عهدة',
+        'custody_deduction' => 'حسم عهدة',
     ];
 
     /**

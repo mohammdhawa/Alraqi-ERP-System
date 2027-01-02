@@ -13,6 +13,10 @@ use App\Modules\Attendance\Models\AttendanceRecord;
 use App\Modules\Auth\Models\Permission;
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
+use App\Modules\Custody\Models\CustodyDeduction;
+use App\Modules\Custody\Models\CustodyHandover;
+use App\Modules\Custody\Models\CustodyIncident;
+use App\Modules\Custody\Models\CustodyItem;
 use App\Modules\Departments\Models\Department;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\DocumentComment;
@@ -262,6 +266,10 @@ class AppServiceProvider extends ServiceProvider
             'performance_improvement_plan' => ImprovementPlan::class,
             'administrative_request'      => AdministrativeRequest::class,
             'administrative_request_type' => AdministrativeRequestType::class,
+            'custody_item'      => CustodyItem::class,
+            'custody_handover'  => CustodyHandover::class,
+            'custody_incident'  => CustodyIncident::class,
+            'custody_deduction' => CustodyDeduction::class,
         ]);
 
         // Super-admin bypass: a super admin passes EVERY Gate/policy check

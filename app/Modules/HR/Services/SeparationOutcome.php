@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\HR\Services;
 
+use App\Modules\Attendance\Support\AttendanceCalendar;
 use App\Modules\Auth\Models\User;
+use App\Modules\Custody\Services\CustodyNotifier;
 use App\Modules\HR\Enums\SeparationStatus;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeSeparation;
@@ -20,6 +22,8 @@ class SeparationOutcome
     public function __construct(
         private readonly EmployeePapers $papers,
         private readonly SeparationNotifier $notifier,
+        private readonly CustodyNotifier $custody,
+        private readonly AttendanceCalendar $calendar,
     ) {}
 
     public function approve(EmployeeSeparation $record): void
@@ -32,6 +36,10 @@ class SeparationOutcome
             $this->notifier->decided($record);
         }
         $this->notifier->approved($record);
+        // Over already, it closes below, and Finance is told of that alone.
+        if ($record->last_day->toDateString() >= $this->calendar->today()) {
+            $this->custody->leaving($record);
+        }
 
         // Decided after the last day: closed at once. Once this is committed,
         // so that a closing that fails leaves the decision standing for the
@@ -60,6 +68,7 @@ class SeparationOutcome
         if ($wasApproved) {
             $this->writeLastDay($record, null);
             $this->notifier->cancelled($record, $by);
+            $this->custody->leavingCancelled($record);
         }
     }
 

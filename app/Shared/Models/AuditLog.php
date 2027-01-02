@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Models;
 
 use App\Modules\Auth\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -201,6 +202,40 @@ class AuditLog extends Model
         $alias = array_search($stored, Relation::morphMap(), true);
 
         return $alias === false ? null : $alias;
+    }
+
+    /**
+     * Without the rows about these records: what a reader may not learn here
+     * either, whatever they may otherwise read.
+     *
+     * @param  Builder<self>  $query
+     * @param  array<string, array<int, int>>  $records  ids by alias
+     */
+    public function scopeExceptAbout(Builder $query, array $records): void
+    {
+        foreach ($records as $type => $ids) {
+            // A row about nothing (a sign-in) has no type, and NOT (null) is not true in SQL.
+            $query->where(static fn (Builder $row) => $row->whereNull('auditable_type')->orWhere('auditable_type', '!=', $type)->orWhereNotIn('auditable_id', $ids));
+        }
+    }
+
+    /**
+     * Without the requests made to these addresses, or under them: they say
+     * that something was done, and to which record.
+     *
+     * @param  Builder<self>  $query
+     * @param  list<string>  $paths  as `AuditLogMiddleware` writes them: «api/custody/incidents/7»
+     */
+    public function scopeExceptRequestsTo(Builder $query, array $paths): void
+    {
+        $query->where(static function (Builder $row) use ($paths): void {
+            $row->where('event', '!=', 'api_request')->orWhere(static function (Builder $request) use ($paths): void {
+                foreach ($paths as $path) {
+                    // What follows the number ends it: 1 is not 12.
+                    $request->where('description', 'not like', "% {$path} %")->where('description', 'not like', "% {$path}/%");
+                }
+            });
+        });
     }
 
     /**
