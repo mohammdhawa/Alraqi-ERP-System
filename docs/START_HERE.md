@@ -1738,8 +1738,8 @@ requests, the backend's part 1 is built and merged:
   request for the numbers HR starts the day from, each equal to the list it opens, and five
   lists in Excel, each on the audit trail. No migration and no new permission. Its suite 3116,
   1 skipped. The dashboard's page and buttons (its suite 850), plan
-  `erp-dashboard/docs/superpowers/plans/2027-01-02-hr-home-and-exports-dashboard.md`; its §18.12
-  says what was walked. They need this backend, and `config/cors.php` for the files' names: deploy
+  `erp-dashboard/docs/superpowers/plans/2027-01-02-hr-home-and-exports-dashboard.md`; §18.12 of its
+  manual scenarios says what was walked. They need this backend, and `config/cors.php` for the files' names: deploy
   the two together. The app needs nothing. HR sees little beyond the employees
   and attendance until someone holds the HR permissions. **Next:** piece 6, training (التدريب).
 
