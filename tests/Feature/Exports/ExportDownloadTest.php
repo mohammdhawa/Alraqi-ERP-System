@@ -83,6 +83,17 @@ class ExportDownloadTest extends TestCase
         $this->assertNothingLeft();
     }
 
+    /** The file's name is in a header that a page on another address may not read unless it is exposed. */
+    public function test_a_browser_on_another_origin_may_read_the_files_name(): void
+    {
+        $this->actingAsScopedUser([], ScopeType::Company);
+
+        $this->get(self::URL, ['Origin' => 'https://dashboard.example', 'Accept' => 'application/json'])
+            ->assertOk()
+            ->assertHeader('Access-Control-Allow-Origin', '*')
+            ->assertHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+    }
+
     public function test_no_record_no_file(): void
     {
         $this->actingAsScopedUser([], ScopeType::Company);

@@ -2583,8 +2583,10 @@ Whoever may read the list may export it, over the same units.
 | `GET /api/leave/requests/export` | `leave.requests.view` | `الإجازات-{from}-{to}.xlsx` |
 
 The answer is the file: `200`, `Content-Disposition: attachment`, `Cache-Control: private,
-no-store`. Its name in Arabic is in `filename*`. ⚠️ **A browser on another origin cannot read
-that header** (it is not exposed), so the client keeps a name of its own to save under.
+no-store`. Its name in Arabic is in `filename*`. ⚙️ **A browser on another origin may read that
+header** (`Access-Control-Expose-Headers: Content-Disposition`, on every answer since
+2027-01-02). Save under the name of an `attachment` only: a file sent `inline`, as a document
+is, carries its name in storage (`original.pdf`).
 **An error is the usual JSON** (§1): `422`
 with the list's own messages, `403`. So read the body as a blob, and on an error parse that
 blob. Two sheets, right to left, A4 sideways and one page wide

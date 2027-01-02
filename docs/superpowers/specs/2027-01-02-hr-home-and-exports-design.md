@@ -1,7 +1,7 @@
 # HR's home and the Excel files (لوحة الموارد البشرية والتقارير) — design
 
 > **Status: approved by the owner (2027-01-02), §12's calls included.** The backend is
-> built (2027-01-02); §13 says what the build settled. The dashboard's page and buttons are not.
+> built (2027-01-02), and so are the dashboard's page and buttons; §13 says what each settled.
 > Piece 5 of the HR module's ten. Source of the decisions:
 > [`DECISION_ROUND_HR.md`](../../DECISION_ROUND_HR.md) (H21, H22), and the owner's two
 > choices of 2027-01-02: each file holds a summary sheet and the full table (§6), and
@@ -387,3 +387,16 @@ column widths, and where the button sits on a narrow screen.
 12. **Someone filtered by id is named on the summary only within the reader's units** (goal 4).
 13. **A leaving that came to nothing belongs to the last period that had begun by its last
     day,** so a hire date is never after it. This puts item 2 exactly.
+
+**The dashboard** (plan `erp-dashboard/docs/superpowers/plans/2027-01-02-hr-home-and-exports-dashboard.md`):
+
+14. **The browser may read a file's name** (`config/cors.php`), so the five naming rules stay in
+    the backend alone. Only an `attachment`'s name is used: a document is sent `inline` under
+    its name in storage, and keeps its title instead.
+15. **Choosing a unit on the employees page takes in what is under it,** and a tick, «هذه الوحدة
+    وحدها», takes it out again. The row of those directly in الإدارة العامة opens with it on.
+16. **Dates read «السبت 2027-01-02 · 10:04»,** as elsewhere in the dashboard.
+17. **«عند مدير الموارد البشرية» is offered on «قيد الاعتماد» alone** on the requests page.
+18. **While no required paper is set, ناقصة opens «الأوراق المطلوبة».**
+19. **«مسح الفلاتر» on «الغائبون اليوم» leaves the switch where it is:** it says which list
+    this is, and is not a filter of it.
