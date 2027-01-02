@@ -80,7 +80,7 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 | **Branch** | ⚙️ (2026-12-31) Everything built is on `main` in all three repositories but the app's «أوراقي» (its pull request 12, open) and, on top of it, its part of the contracts (branch `contracts-app`, its pull request 13, open): the tasks module, the performance evaluation, the backend and dashboard of the employee file, the contracts and the end of service, and the backend's part 1 of the administrative requests included. `51b62cc` here (pull request 38), `84f7786` in `../erp-dashboard` (its pull request 17), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks, the evaluation, the employee file, the contracts, the end of service and the administrative requests are not deployed.** The branches §10 names are history: cut new work from `main` |
 | **Test suite** | ⚙️ On those commits, 2026-12-31: **3038 passing, 1 skipped**, Pint clean; the dashboard 806; the app 2468, 14 skipped (2026-12-29). On real databases (2026-12-29, before the contracts, the end of service and the administrative requests, whose own tests pass on both), 1,181 HR, Documents, Auth and Me tests were run too: 8 older ones fail on MySQL 8.0 and 5 on MariaDB 10.4, because they compare SQLite's own quoting or JSON format, not because of what they test. No repository runs its tests on GitHub |
 | **API** | ⚙️ 304 routes under `/api`, 63 permissions (2026-12-31) |
-| **Working tree** | ⚙️ Everything is committed and pushed. The development database has every migration and permission (2026-12-31), the administrative requests' two tables and two permissions among them. No role holds `hr.requests.view`, `hr.requests.types.manage`, `hr.separations.manage`, `hr.contracts.manage`, `hr.papers.manage` or `hr.employees.viewIdentity` yet |
+| **Working tree** | ⚙️ Everything is committed and pushed but the dashboard's administrative requests, committed on local branches (§10). The development database has every migration and permission (2026-12-31), the administrative requests' two tables and two permissions among them. No role holds `hr.requests.view`, `hr.requests.types.manage`, `hr.separations.manage`, `hr.contracts.manage`, `hr.papers.manage` or `hr.employees.viewIdentity` yet |
 | **Open gaps** | none — `API_BUILD_STANDARD.md` §12 (the last, GAP-20, closed 2026-10-16) |
 | **Production data** | none — the real import has not run. The work order records "no real employee on a production server" as an assumption (§8, 2026-10-24) |
 | **Flutter app** | ⚙️ `../alraqi-erp-app`: slices 0–7 of the 0–8 plan, work shifts piece 4, the documents', the tasks' and the evaluation's screens are on its `main` (`df9b855`). The tasks' and the evaluation's phone checks are not recorded as run (`docs/manual-test-scenarios/` there). Slice 8, pilot hardening, waits for §10 item 0 |
@@ -1717,8 +1717,14 @@ requests, the backend's part 1 is built and merged:
   permissions no role holds yet: `hr.requests.view` and `hr.requests.types.manage`.
   All are on the development database (2026-12-31). Its suite 3038, 1 skipped; its own tests
   pass on MySQL 8.0 and MariaDB 10.4 too.
-  **Next:** part 2, the work certificate with HR's stamp and the resignation, which
-  waits for HR's wording of the certificate; then the dashboard, then the app.
+  ⚙️ **The dashboard's screens for it are built, not merged** (2027-01-02, local branch
+  `administrative-requests-dashboard` in `../erp-dashboard` and here, where only documents
+  changed): HR's page «الطلبات الإدارية», the request with its decision, and «أنواع
+  الطلبات»; plan `../erp-dashboard/docs/superpowers/plans/2026-12-31-administrative-requests-dashboard.md`,
+  design §15; its §18.11 says what was walked; its suite 824. They need the backend's part 1.
+  **Next:** part 2, the work certificate with HR's stamp and the resignation, with their
+  screens, which waits for HR's wording of the certificate; then the app, without which
+  nobody can send a request.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.
