@@ -2,8 +2,9 @@
 
 > **Status: approved by the owner (2026-12-31).** ⚙️ The backend's part 1 is built and
 > merged (pull request 38: the requests, تعديل بيانات, طلب عام and HR's own types; §14),
-> and the dashboard's screens for it are built and merged (its pull request 18; §15). The certificate, the resignation,
-> their part of the dashboard, and the app are not.
+> and the dashboard's screens for it are built and merged (its pull request 18; §15). The app's
+> part for the two types that work is built, not merged (§16). The certificate, the resignation
+> and their screens are not built.
 > Piece 4 of the HR module's ten. Source of the decisions:
 > [`DECISION_ROUND_HR.md`](../../DECISION_ROUND_HR.md) (H15, H18, H19, H20), and the
 > owner's two choices of 2026-12-31: the certificate carries HR's stamp and
@@ -456,3 +457,25 @@ The plan's readings, then the builder's. ★ marks what the design did not say.
 - **Known, not fixed:** the server's `can_reassign` follows `approvals.reassign` alone, so
   someone who reads these requests over some units (R3) is offered «إعادة إسناد» and then
   refused. The flag should follow the policy; it is a change in the approvals' resource.
+
+## 16. Settled while building the app's part (2027-01-02)
+
+★ marks what the design did not say.
+
+- **A1 ★** «إدارية» is always on «طلباتي», before a first request too, and «طلب إداري» is
+  always in «طلب جديد».
+- **A2 ★** A change of data sends only the fields the employee touched, compared with the
+  values the form opened with. A change HR makes meanwhile is not asked to be undone.
+- **A3 ★** When the answer to a send is lost, the form keeps what was typed and points to
+  «طلباتي» before a second press: a general request may be sent any number of times.
+- **A4 ★** A type whose `form` the installed version does not know stays in the list with
+  «يتطلب هذا الطلب تحديث التطبيق.». Part 2's two types will show so on phones not yet
+  updated.
+- **A5 ★** A request has one page in the app too, for whoever sent it and whoever decides
+  it. The employee sees who decides each step by name, as with leave.
+- **A6 ★** Files open in the app and cannot be shared from it, as with «أوراقي».
+- **A7** An approved change reaches «حسابي» with its notification, or when the app is
+  opened again, without a restart.
+- **From the review:** the list opened after a lost answer always shows every state and is
+  read again on opening, or says it could not be; and with three approvers, the first is
+  no longer told that the second decides last.
