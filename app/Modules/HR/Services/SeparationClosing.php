@@ -10,6 +10,7 @@ use App\Modules\Approvals\Models\Approval;
 use App\Modules\Approvals\Services\ApprovalService;
 use App\Modules\Attendance\Services\LastDuty;
 use App\Modules\Attendance\Support\AttendanceCalendar;
+use App\Modules\Custody\Services\CustodyNotifier;
 use App\Modules\HR\Enums\EmployeeStatus;
 use App\Modules\HR\Enums\SeparationStatus;
 use App\Modules\HR\Models\Employee;
@@ -39,6 +40,7 @@ class SeparationClosing
         private readonly ApprovalService $approvals,
         private readonly AttendanceCalendar $calendar,
         private readonly SeparationNotifier $notifier,
+        private readonly CustodyNotifier $custody,
     ) {}
 
     /** @return array{closed: int, failed: int} */
@@ -100,6 +102,7 @@ class SeparationClosing
             ]);
 
             $this->notifier->closed($record, $handover);
+            $this->custody->left($record);
             if ($unit !== null && $unit['manager_id'] !== null) {
                 $this->notifier->unitAssigned($record->nextManager, $unit['name']);
             }

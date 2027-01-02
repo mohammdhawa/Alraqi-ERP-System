@@ -75,6 +75,10 @@ final class PermissionReach
         // Administrative requests (2026-12-31): RequestReach per row, the page
         // filtered on the builder. Their types are written company-wide only.
         'hr.requests.view',
+        // Custody (2027-01-02): CustodyReach per row, the page filtered on the
+        // builder. Recording it, `custody.manage`, is company-wide only: an
+        // item moves between units.
+        'custody.view',
         'auth.roles.assign',
         // Attendance (2026-10-16): AttendanceRecordPolicy per row, through the
         // employee's current unit; the records list filtered on the builder.

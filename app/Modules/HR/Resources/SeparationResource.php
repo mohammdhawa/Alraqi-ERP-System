@@ -123,6 +123,7 @@ final class SeparationResource
             'approvals'   => $handover['approvals'],
             'documents'   => $handover['documents'],
             'evaluations' => $handover['evaluations'],
+            'custody'     => $handover['custody']['count'] ?? null,   // not written down before there was custody
             'to_settle'   => $handover['to_settle'],
         ];
     }

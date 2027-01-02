@@ -7,6 +7,8 @@ namespace App\Modules\HR\Services;
 use App\Modules\Approvals\Enums\ApprovalStatus;
 use App\Modules\Approvals\Enums\StepStatus;
 use App\Modules\Approvals\Models\ApprovalStep;
+use App\Modules\Custody\Enums\HandoverStatus;
+use App\Modules\Custody\Models\CustodyHandover;
 use App\Modules\Documents\Models\Document;
 use App\Modules\HR\Models\Employee;
 use App\Modules\Leave\Enums\LeaveStatus;
@@ -32,7 +34,7 @@ use Illuminate\Support\Carbon;
  * never stops. Counts, titles and dates alone: whoever reads it may hold no
  * permission of the modules they come from.
  *
- * @phpstan-type Counts array{tasks: int, approvals: int, documents: int, evaluations: int, to_settle: int}
+ * @phpstan-type Counts array{tasks: int, approvals: int, documents: int, evaluations: int, custody: int, to_settle: int}
  */
 class HandoverList
 {
@@ -42,7 +44,7 @@ class HandoverList
 
     /**
      * @param  ?string  $lastDay  null while the form has not asked for it
-     * @return array{tasks: array{count: int, titles: list<string>}, series: int, approvals: int, documents: int, evaluations: int, own_requests: array{leaves: int, swaps: int, requests: int}, leave_after: list<array{from: string, to: string}>, leave_left: int, to_settle: int}
+     * @return array{tasks: array{count: int, titles: list<string>}, series: int, approvals: int, documents: int, evaluations: int, own_requests: array{leaves: int, swaps: int, requests: int}, leave_after: list<array{from: string, to: string}>, leave_left: int, custody: array{count: int, items: list<array{name: string, signed: bool}>}, to_settle: int}
      */
     public function for(Employee $employee, ?string $lastDay, string $today): array
     {
@@ -66,12 +68,17 @@ class HandoverList
             ],
             'leave_after' => $lastDay === null ? [] : $this->leaveAfter($id, $lastDay),
             'leave_left'  => $this->balances->remaining($id, Carbon::parse($lastDay ?? $today)->year),
-            'to_settle'   => $counts['to_settle'],
+            'custody'     => [
+                'count' => $counts['custody'],
+                'items' => CustodyHandover::query()->open()->where('employee_id', $id)->with('item')->orderBy('id')->limit(self::TITLES)->get()
+                    ->map(static fn (CustodyHandover $one): array => ['name' => $one->item->name, 'signed' => $one->status === HandoverStatus::Signed])->all(),
+            ],
+            'to_settle' => $counts['to_settle'],
         ];
     }
 
     /**
-     * What somebody has to see to, for a page of people in three queries.
+     * What somebody has to see to, for a page of people in four queries.
      *
      * @param  list<int>  $employeeIds
      * @return array<int, Counts> with each person asked for
@@ -92,6 +99,9 @@ class HandoverList
             ->whereIn('evaluator_id', $employeeIds)->where('status', EvaluationStatus::Entry)->whereNull('manager_submitted_at')
             ->groupBy('evaluator_id')->selectRaw('evaluator_id, count(*) as many')->pluck('many', 'evaluator_id');
 
+        $custody = CustodyHandover::query()->open()->whereIn('employee_id', $employeeIds)
+            ->groupBy('employee_id')->selectRaw('employee_id, count(*) as many')->pluck('many', 'employee_id');
+
         $document = (new Document)->getMorphClass();
         $counts = [];
         foreach ($employeeIds as $id) {
@@ -101,6 +111,7 @@ class HandoverList
                 'approvals'   => (int) $theirs->where('approvable_type', '!=', $document)->sum('many'),
                 'documents'   => (int) $theirs->where('approvable_type', $document)->sum('many'),
                 'evaluations' => (int) ($evaluations[$id] ?? 0),
+                'custody'     => (int) ($custody[$id] ?? 0),
             ];
             $counts[$id] = [...$one, 'to_settle' => array_sum($one)];
         }

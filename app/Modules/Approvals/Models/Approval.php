@@ -9,8 +9,10 @@ use App\Modules\Approvals\Enums\ApprovalStatus;
 use App\Modules\Approvals\Enums\RejectionPolicy;
 use App\Modules\Approvals\Enums\StepStatus;
 use App\Modules\Approvals\Policies\ApprovalPolicy;
+use App\Modules\Custody\Support\CustodyPrivacy;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Support\SeparationPrivacy;
+use App\Shared\Models\AuditLog;
 use App\Shared\Traits\HasAuditLog;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One subject's approval (design §3) — a leave request now, a document in
@@ -61,15 +64,30 @@ class Approval extends Model
     }
 
     /**
-     * In a URL, one about the end of the reader's own service is not found,
-     * whatever they may otherwise read or do (end-of-service design §9): here,
-     * before any policy, since an administrator is let past those.
+     * In a URL, one about the end of the reader's own service, or a deduction
+     * from them, is not found, whatever they may otherwise read or do
+     * (end-of-service design §9, custody design §9): here, before any policy,
+     * since an administrator is let past those.
      */
     public function resolveRouteBinding($value, $field = null): ?Model
     {
         $approval = parent::resolveRouteBinding($value, $field);
 
-        return $approval instanceof self && SeparationPrivacy::isAbout($approval, request()->user()?->employee_id) ? null : $approval;
+        $own = request()->user()?->employee_id;
+
+        return $approval instanceof self && (SeparationPrivacy::isAbout($approval, $own) || CustodyPrivacy::isAbout($approval, $own)) ? null : $approval;
+    }
+
+    /** The alias of what an audit row's approval is for, or its step's; null for a row about neither. */
+    public static function subjectTypeOf(AuditLog $log): ?string
+    {
+        $id = match ($log->auditable_type) {
+            (new self)->getMorphClass()         => (int) $log->auditable_id,
+            (new ApprovalStep)->getMorphClass() => DB::table('approval_steps')->where('id', $log->auditable_id)->value('approval_id'),
+            default                             => null,
+        };
+
+        return $id === null ? null : DB::table('approvals')->where('id', $id)->value('approvable_type');
     }
 
     public function approvable(): MorphTo

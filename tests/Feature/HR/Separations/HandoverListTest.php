@@ -6,6 +6,7 @@ namespace Tests\Feature\HR\Separations;
 
 use App\Modules\Approvals\Enums\StepStatus;
 use App\Modules\Approvals\Models\ApprovalStep;
+use App\Modules\Custody\Enums\HandoverStatus;
 use App\Modules\Documents\Enums\DocumentStatus;
 use App\Modules\HR\Enums\EmployeeDocumentType;
 use App\Modules\HR\Models\Employee;
@@ -23,13 +24,14 @@ use App\Modules\Tasks\Models\TaskSeries;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Feature\Custody\CustodyFixtures;
 use Tests\TestCase;
 
 /** What someone who leaves still has open (end-of-service design §7). */
 class HandoverListTest extends TestCase
 {
+    use CustodyFixtures;
     use RefreshDatabase;
-    use SeparationFixtures;
 
     private Employee $employee;
 
@@ -84,6 +86,7 @@ class HandoverListTest extends TestCase
             'own_requests' => ['leaves' => 0, 'swaps' => 0, 'requests' => 0],
             'leave_after'  => [],
             'leave_left'   => 15,
+            'custody'      => ['count' => 0, 'items' => []],
             'to_settle'    => 0,
         ], $this->list());
     }
@@ -103,6 +106,8 @@ class HandoverListTest extends TestCase
         $this->undecidedRequest($this->employee);
         ApprovalStep::query()->whereKey($this->undecidedRequest($this->leaver())->approval->steps->last()->id)->update(['approver_id' => $this->employee->id]);
         $this->leaveOf($this->employee, $this->day(18), $this->day(23), LeaveStatus::Approved, ['requested_days' => 4]);
+        $this->signed($this->employee, item: $this->item(['name' => 'Dell 5420']));
+        $this->handed($this->employee, ['status' => HandoverStatus::Objected], $this->item(['name' => 'Kia Rio']));
 
         $this->assertSame([
             'tasks'        => ['count' => 2, 'titles' => ['قريبة', 'لاحقة']],
@@ -113,13 +118,18 @@ class HandoverListTest extends TestCase
             'own_requests' => ['leaves' => 1, 'swaps' => 1, 'requests' => 1],
             'leave_after'  => [['from' => $this->day(21), 'to' => $this->day(23)]],
             'leave_left'   => 11,
-            'to_settle'    => 7,
+            'custody'      => ['count' => 2, 'items' => [['name' => 'Dell 5420', 'signed' => true], ['name' => 'Kia Rio', 'signed' => false]]],
+            'to_settle'    => 9,
         ], $this->list());
     }
 
     public function test_what_does_not_count(): void
     {
         $other = $this->leaver();
+        foreach ([HandoverStatus::Returned, HandoverStatus::Lost, HandoverStatus::Cancelled] as $over) {
+            $this->handed($this->employee, ['status' => $over]);
+        }
+        $this->signed($other);
         $this->task('أُنجزت', $this->employee, ['status' => TaskStatus::Done]);
         $this->task('أُلغيت', $this->employee, ['status' => TaskStatus::Cancelled]);
         $this->task('أسندها', $other, ['assigned_by' => $this->employee->id]);
@@ -171,8 +181,8 @@ class HandoverListTest extends TestCase
         }
 
         $this->assertSame($counts[0], $counts[1]);
-        $this->assertSame(['tasks' => 1, 'approvals' => 0, 'documents' => 0, 'evaluations' => 1, 'to_settle' => 2], $rows[$this->employee->id]);
-        $this->assertSame(['tasks' => 0, 'approvals' => 1, 'documents' => 0, 'evaluations' => 0, 'to_settle' => 1], $rows[$people[4]->id]);
+        $this->assertSame(['tasks' => 1, 'approvals' => 0, 'documents' => 0, 'evaluations' => 1, 'custody' => 0, 'to_settle' => 2], $rows[$this->employee->id]);
+        $this->assertSame(['tasks' => 0, 'approvals' => 1, 'documents' => 0, 'evaluations' => 0, 'custody' => 0, 'to_settle' => 1], $rows[$people[4]->id]);
         $this->assertSame(0, $rows[$people[11]->id]['to_settle']);
     }
 }

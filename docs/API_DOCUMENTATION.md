@@ -360,6 +360,7 @@ Permission string format: `{module}.{resource}.{action}`.
 | HR – Contracts    | `hr.contracts.manage` — ⚙️ 2026-12-30, **row-scoped**, no seeded role: record, correct and remove an employee's contracts, and read where everyone stands ([§8.9](#89-contracts--عقود-الموظفين)). Nobody writes their own, so give it to two people at least, with `hr.employees.view` |
 | HR – End of service | `hr.separations.manage` — ⚙️ 2026-12-31, **row-scoped**, no seeded role: record, cancel and correct the end of an employee's service, and read why ([§8.10](#810-end-of-service--إنهاء-الخدمة)). Nobody records or reads their own, so give it to two people at least, with `hr.employees.view` |
 | HR – Requests     | `hr.requests.view` — ⚙️ 2026-12-31, **row-scoped**: the administrative requests of the units it covers; `hr.requests.types.manage` — **company-only**: the types HR adds ([§24](#24-administrative-requests--الطلبات-الإدارية)). No seeded role. Deciding a request is not a permission but its step's |
+| Custody           | `custody.manage` — ⚙️ 2027-01-02, **company-only**, Finance's: recording what is handed to employees, lost and taken; `custody.view` — **row-scoped**: reading it over the units it covers ([§25](#25-custody--العهد)). No seeded role. Nobody records their own, so give `custody.manage` to two people at least. Signing, and deciding a deduction, need no permission |
 | Auth – Users      | `auth.users.view`, `auth.users.create`, `auth.users.update`, `auth.users.delete`             |
 | Auth – Roles      | `auth.roles.view`, `auth.roles.create`, `auth.roles.update`, `auth.roles.delete`, `auth.roles.assign` — **`update` edits a role's definition; `assign` grants roles to users** (split 2026-09-26) |
 | Auth – Audit      | `auth.audit.view` — **no create/update/delete**, see [§9](#9-audit-log--سجل-التدقيق); `auth.audit.viewValues` — **field-level**, see below |
@@ -975,8 +976,8 @@ absent from `/auth/me`, and a route requiring it answers the ordinary **403**.
 
 | From any grant (scope applied where it means something) | Only from a company-wide grant |
 | --- | --- |
-| `hr.employees.*` (incl. `viewSalary` / `viewIdentity`), `hr.assignments.*`, `hr.warnings.*`, `hr.papers.manage`, `hr.contracts.manage`, `hr.separations.manage`, `hr.requests.view` — **row-scoped** (§8.1) | `departments.create` / `update` / `delete` |
-| `auth.roles.assign` — **bounded by the assigner's reach and by what they hold** (above) | `hr.job_titles.create` / `update` / `delete`, `hr.requests.types.manage` |
+| `hr.employees.*` (incl. `viewSalary` / `viewIdentity`), `hr.assignments.*`, `hr.warnings.*`, `hr.papers.manage`, `hr.contracts.manage`, `hr.separations.manage`, `hr.requests.view`, `custody.view` — **row-scoped** (§8.1) | `departments.create` / `update` / `delete` |
+| `auth.roles.assign` — **bounded by the assigner's reach and by what they hold** (above) | `hr.job_titles.create` / `update` / `delete`, `hr.requests.types.manage`, `custody.manage` |
 | `departments.view`, `hr.job_titles.view`, `auth.roles.view` — **company catalogues**, readable from any grant so a scoped user's pickers work | `auth.users.*`, `auth.roles.create` / `update` / `delete`, `auth.audit.view` / `viewValues` |
 
 Why: those routes check the permission by name and nothing else, and three of
@@ -1074,6 +1075,13 @@ Base path `/api/auth/notifications`. **Protected** (auth only — no permission 
 | `separations.attention` (2026-12-31) | holders of `hr.separations.manage` over the employee: a week and a day before the last day; when it passes with no decision; when the service is closed, or could not be | the record (`employee_separation`) | the record | the full text |
 | `unit.manager_assigned` (2026-12-31) | the new manager of a unit whose manager has left | **none** | the full text | the same |
 | `request.approved`, `request.rejected` (2026-12-31) | whoever sent an administrative request, once it is decided: the type, and the note or the reason (§24) | the request (`administrative_request`) | its page (`hr/requests/{id}`) | the request (`GET /api/requests/{id}`, §24.4) |
+| `custody.handed`, `custody.corrected`, `custody.reminder` (2027-01-02) | the employee: something was handed to them, was corrected, or still waits for their signature after 3 and 7 days (§25) | the handover (`custody_handover`), the first of several | the full text | «عُهدي» (`GET /api/me/custody`, §25.8) |
+| `custody.returned`, `custody.reported` (2027-01-02) | the employee: a return was recorded or corrected; a loss or damage was recorded | the handover | the full text | «عُهدي» |
+| `custody.deduction`, `custody.deduction_cancelled` (2027-01-02) | the employee: المدير العام approved a deduction; one that was approved is cancelled. المدير العام too, for the second | the employee: the handover. المدير العام: the deduction (`custody_deduction`) if they decided it, otherwise **none** | the deduction (`GET /api/custody/deductions/{id}`, §25.7), or the full text | «عُهدي», or the full text |
+| `custody.objected` (2027-01-02) | holders of `custody.manage`: an employee says what they were handed is not so, in their words | the handover | the item, or the employee's custody | the full text |
+| `custody.leaver` (2027-01-02) | holders of `custody.manage`: someone with custody is leaving, stays after all, or has left with something still out. Never why | the handover, the first of theirs | the employee's custody (`GET /api/hr/employees/{id}/custody`) | the full text |
+| `custody.decided` (2027-01-02) | whoever proposed a deduction, once المدير العام has decided | the deduction | the deduction | the full text |
+| `custody.waived` (2027-01-02) | المدير العام: a loss or damage was settled with no deduction, and why | **none** | the full text | the same |
 
 ⚙️ **Sent today (2026-10-16):** `attendance.checkout_reminder` (⚙️ since
 2026-11-09 at each check-in's shift end, once — the shift clock, §12; it was
@@ -1105,6 +1113,8 @@ otherwise (`ATTENDANCE_BUILD.md` §4). A client should still handle them.
 > | `employee_contract` | an employee's contract (2026-12-30) |
 > | `employee_separation` | the end of an employee's service (2026-12-31) |
 > | `administrative_request` | an administrative request (2026-12-31) |
+> | `custody_handover` | one item in one employee's hands (2027-01-02) |
+> | `custody_deduction` | an amount proposed for a loss or damage (2027-01-02) |
 >
 > **If you were switching on the class name, switch on the alias instead.** The
 > aliases are deliberately decoupled from PHP namespaces, so a model moving
@@ -1561,7 +1571,8 @@ as «not shown», not as `null`; and leave it out when saving, since on one's ow
 record any value but `null` is refused.
 
 ⚙️ **`DELETE` on one's own record is 403** «لا يمكنك حذف سجلك.» (2026-12-31), and
-**409** «أُلغِ إنهاء خدمته أولاً، ثم احذف السجل.» on someone whose service is ending.
+**409** «أُلغِ إنهاء خدمته أولاً، ثم احذف السجل.» on someone whose service is ending, and ⚙️ (2027-01-02)
+**409** «لديه عهدة لم تُعَد. سجّل إعادتها أولاً، ثم احذف السجل.» on someone who still has custody (§25).
 
 **`hire_date` and the posting history (2026-09-28, GAP-19).** The opening
 تعيين posting is dated from the hire, so a corrected `hire_date` **moves that
@@ -2283,7 +2294,8 @@ The last column is what the page's `state` filter takes.
     "series": 1, "approvals": 1, "documents": 0, "evaluations": 3,
     "own_requests": { "leaves": 1, "swaps": 0, "requests": 2 },
     "leave_after": [{ "from": "2027-02-03", "to": "2027-02-05" }],
-    "leave_left": 9, "to_settle": 6
+    "leave_left": 9, "custody": { "count": 2, "items": [{ "name": "Dell 5420", "signed": true }, { "name": "مفاتيح المستودع", "signed": false }] },
+    "to_settle": 8
   },
   "current": null,
   "records": [],
@@ -2299,7 +2311,9 @@ The last column is what the page's `state` filter takes.
   takes it (below).
 - `handover` is what is still open, as it is now. `titles` are the first 50.
   `approvals` and `documents` are steps waiting for them; `evaluations`, those
-  they have not submitted as an evaluator. `to_settle` is those three and the
+  they have not submitted as an evaluator. ⚙️ `custody` (2027-01-02) is what they
+  have of the company's, the first 50 by name, signed for or not (§25); a record
+  closed before has no such key. `to_settle` is those four and the
   tasks: what somebody has to see to. The rest settles itself: `series` stops,
   `own_requests` are closed (⚙️ `requests`, the administrative ones of §24, since
   2026-12-31; a record closed before has no such key). `leave_after` is approved leave after `last_day`,
@@ -2337,7 +2351,7 @@ well.
   "state": { "value": 1, "label": "بانتظار الاعتماد" },
   "reason": { "value": 1, "label": "استقالة" }, "company": null,
   "last_day": "2027-01-31", "returned_on": null, "days_left": 31,
-  "open": { "tasks": 2, "approvals": 1, "documents": 0, "evaluations": 3, "to_settle": 6 },
+  "open": { "tasks": 2, "approvals": 1, "documents": 0, "evaluations": 3, "custody": 2, "to_settle": 8 },
   "explanation": null, "note": "قدّم استقالته في 2026-12-28", "starts_on": null,
   "unit": { "id": 3, "name": "إدارة المشاريع",
             "next_manager": { "id": 9, "full_name": "…", "employee_number": "1009" }, "leave_vacant": false },
@@ -2481,7 +2495,7 @@ above. Open ones come by last day, the soonest first; the others newest first;
 {
   "data": [{ "id": 7, "employee": { "…": "as above" }, "state": { "value": 2, "label": "معتمد" },
              "reason": { "value": 1, "label": "استقالة" }, "company": null, "last_day": "2027-01-31",
-             "returned_on": null, "days_left": 31, "open": { "tasks": 4, "approvals": 2, "documents": 0, "evaluations": 0, "to_settle": 6 } }],
+             "returned_on": null, "days_left": 31, "open": { "tasks": 4, "approvals": 2, "documents": 0, "evaluations": 0, "custody": 1, "to_settle": 7 } }],
   "meta": { "…": "…" },
   "counts": { "pending": 2, "approved": 3, "closed": 41, "rejected": 1, "cancelled": 0, "unrecorded": 6 },
   "reasons": [{ "value": 1, "label": "استقالة", "asks": null, "needs_approval": true }]
@@ -2492,7 +2506,8 @@ above. Open ones come by last day, the soonest first; the others newest first;
 day's; `department_id` includes the units under it; `search` reads names and the
 number. An `unrecorded` row has `null` for `id`, `state`, `reason`, `returned_on`,
 `days_left` and `open`, and `last_day` as stored, which may be `null`: complete it from the
-employee. A closed row's `open` is what was open at closing.
+employee. A closed row's `open` is what was open at closing; its
+`custody` is `null` when it was closed before 2027-01-02.
 
 **At closing** (`hr:separations-close`, hourly), once the last day is over in
 company time, and after the night shift that began on it: the employee becomes
@@ -2570,7 +2585,7 @@ alone: say so, or a part reads as the whole.
 
 ### 8.12 The Excel files
 
-⚙️ **New 2027-01-02.** Five lists as `.xlsx`. Each takes **the query of its list, as it
+⚙️ **New 2027-01-02.** Six lists as `.xlsx`. Each takes **the query of its list, as it
 is**, and answers every page of it in the same order; `page` and `per_page` are ignored.
 Whoever may read the list may export it, over the same units.
 
@@ -2581,6 +2596,7 @@ Whoever may read the list may export it, over the same units.
 | `GET /api/hr/separations/export` | `hr.separations.manage` | `المغادرون-…` for `state=closed`; otherwise `إنهاء-الخدمة-معتمد-…` and the like. `pending` when not sent, as the page |
 | `GET /api/attendance/report/monthly/export` | `attendance.records.view` | `الدوام-الشهري-{from}-{to}.xlsx` |
 | `GET /api/leave/requests/export` | `leave.requests.view` | `الإجازات-{from}-{to}.xlsx` |
+| `GET /api/custody/export` | `custody.manage` or `custody.view` | `العهد-مع-الموظفين-2027-01-02.xlsx`, by the `tab` (§25.2) |
 
 The answer is the file: `200`, `Content-Disposition: attachment`, `Cache-Control: private,
 no-store`. Its name in Arabic is in `filename*`. ⚙️ **A browser on another origin may read that
@@ -2648,7 +2664,7 @@ exist.
 | `actor_type` | `user` \| `system` | `system` selects rows with no authenticated actor — a seeder, console command or queued job. Composes with `user_id` rather than replacing it |
 | `event` | CSV of event keys | `created,updated,deleted`. An unknown key is a **422**, and so is an empty list |
 | `event_group` | CSV of `model` \| `auth` \| `request` | `request` is the `api_request` firehose. Same empty-list rule as `event` |
-| `auditable_type` | short key | `employee` · `employee_assignment` · `employee_document` · `employee_paper_upload` · `employee_paper_requirement` · `employee_contract` · `employee_separation` · `employee_warning` · `administrative_request` · `administrative_request_type` · `job_title` · `department` · `user` · `role` · `permission`. **Never a PHP class name** |
+| `auditable_type` | short key | `employee` · `employee_assignment` · `employee_document` · `employee_paper_upload` · `employee_paper_requirement` · `employee_contract` · `employee_separation` · `employee_warning` · `administrative_request` · `administrative_request_type` · `custody_item` · `custody_handover` · `custody_incident` · `custody_deduction` · `job_title` · `department` · `user` · `role` · `permission`. **Never a PHP class name** |
 | `auditable_id` | int | Requires `auditable_type` — **422** without it |
 | `request_id` | string (≤64) | The correlation drill-down; the column is indexed, so this is cheap |
 | `ip_address` | string (≤45) | |
@@ -2743,6 +2759,12 @@ holds it.
 ⚙️ **An `administrative_request` row (2026-12-31) needs `hr.requests.view`**, and so
 do the `approval`, `approval_step`, `approval_reassignment` and `attachment` rows of
 one, beside what those need by themselves (§24).
+
+⚙️ **The `custody_…` rows (2027-01-02) need `custody.view`**, and so do the `approval` and
+`approval_step` rows of a deduction, beside `approvals.view`. They too depend on who reads
+them: what was recorded of the reader's **own** loss or damage, a deduction from them that
+was not approved, and the approval of any, are in neither the list nor its total, and
+**404** by id, for the administrator too (§25.7).
 
 ⚙️ **Since 2026-09-24 (GAP-3), the module permissions must be held
 COMPANY-WIDE.** A role grant now carries a scope (§5.4), and the trail is not
@@ -3043,6 +3065,32 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzxw8| POST    | `/api/requests/types` | bearer | `hr.requests.types.manage` (§24.6) |
 | 18zzzxw9| PATCH   | `/api/requests/types/{administrativeRequestType}` | bearer | `hr.requests.types.manage` (§24.6) |
 | 18zzzxw10| DELETE  | `/api/requests/types/{administrativeRequestType}` | bearer | `hr.requests.types.manage` (§24.6) |
+| 18zzzxx1| GET     | `/api/custody` | bearer | `custody.manage`, or `custody.view` in its scope (§25.2) |
+| 18zzzxx2| GET     | `/api/custody/export` | bearer | the same (§25.2) |
+| 18zzzxx3| GET     | `/api/custody/options` | bearer | the same (§25.1) |
+| 18zzzxx4| GET     | `/api/custody/people` | bearer | `custody.manage` (§25.1) |
+| 18zzzxx5| POST    | `/api/custody/items` | bearer | `custody.manage` (§25.3) |
+| 18zzzxx6| GET     | `/api/custody/items/{item}` | bearer | `custody.manage`, or `custody.view` over someone who has or had it (§25.4) |
+| 18zzzxx7| PATCH   | `/api/custody/items/{item}` | bearer | `custody.manage` (§25.3) |
+| 18zzzxx8| DELETE  | `/api/custody/items/{item}` | bearer | `custody.manage` (§25.3) |
+| 18zzzxx9| POST    | `/api/custody/items/{item}/retire` | bearer | `custody.manage` (§25.3) |
+| 18zzzxx10| POST    | `/api/custody/items/{item}/restore` | bearer | `custody.manage` (§25.3) |
+| 18zzzxx11| POST    | `/api/custody/handovers` | bearer | `custody.manage` (§25.5) |
+| 18zzzxx12| PATCH   | `/api/custody/handovers/{handover}` | bearer | `custody.manage` (§25.5) |
+| 18zzzxx13| POST    | `/api/custody/handovers/{handover}/cancel` | bearer | `custody.manage` (§25.5) |
+| 18zzzxx14| POST    | `/api/custody/handovers/{handover}/return` | bearer | `custody.manage` (§25.6) |
+| 18zzzxx15| PATCH   | `/api/custody/handovers/{handover}/return` | bearer | `custody.manage` (§25.6) |
+| 18zzzxx16| POST    | `/api/custody/handovers/{handover}/incidents` | bearer | `custody.manage` (§25.6) |
+| 18zzzxx17| PATCH   | `/api/custody/incidents/{incident}` | bearer | `custody.manage` (§25.6) |
+| 18zzzxx18| POST    | `/api/custody/incidents/{incident}/waive` | bearer | `custody.manage` (§25.6) |
+| 18zzzxx19| POST    | `/api/custody/incidents/{incident}/deductions` | bearer | `custody.manage` (§25.7) |
+| 18zzzxx20| GET     | `/api/custody/deductions/{deduction}` | bearer | whoever reads that custody, or its step is or was with (§25.7) |
+| 18zzzxx21| POST    | `/api/custody/deductions/{deduction}/cancel` | bearer | `custody.manage` (§25.7) |
+| 18zzzxx22| POST    | `/api/custody/deductions/{deduction}/taken` | bearer | `custody.manage` (§25.7) |
+| 18zzzxx23| GET     | `/api/hr/employees/{employee}/custody` | bearer | whoever reads that custody, or the employee themself (§25.4) |
+| 18zzzxx24| GET     | `/api/me/custody` | bearer | any account with an employee (§25.8) |
+| 18zzzxx25| POST    | `/api/me/custody/sign` | bearer | the same (§25.8) |
+| 18zzzxx26| POST    | `/api/me/custody/{handover}/object` | bearer | the same (§25.8) |
 | 18zzzxv8| GET     | `/api/hr/employees/{employee}/periods` | bearer | `hr.employees.view` + row scope (§8.10) |
 | 18zzzxw| GET      | `/api/me/contracts` | bearer | — (self-scoped, §17.6) |
 | 18zzzxx| GET      | `/api/me/contract-renewals` | bearer | — (self-scoped, §17.7) |
@@ -3948,6 +3996,11 @@ today or to المدير العام: **422** «خطوة الموارد البش�
 one from somebody they manage directly), the step left decides in its place and has the
 same limit: **422** «هذه الخطوة تحلّ محل خطوة الموارد البشرية، فلا تُسند إلا إلى مدير الموارد البشرية أو
 المدير العام.» Approving a change of data can be refused by the record itself (§24.4).
+
+⚙️ **2027-01-02 — a deduction** (`subject.type` `custody_deduction`, §25.7). Decided like the end of a
+service: **a refusal needs a `note`**, `can_reassign` is always `false` («قرار الحسم للمدير العام وحده.»), and approving
+after المدير العام has changed is **422** «تغيّر المدير العام. يُلغى هذا الاقتراح ويُسجَّل من جديد.» The employee it is about finds
+none of it: **404** here. §15.7 lists it for nobody: whoever reads custody reads the decision there.
 
 ### 15.5 Reassign a step
 
@@ -8877,3 +8930,382 @@ DELETE /api/requests/types/{type}
   نوع أساسي.»
 - **Deleting one that was used** switches it off instead: **200** with the type, «نوع الطلب
   مستخدم، فأُوقف بدلاً من حذفه.» Otherwise **200** «حُذف نوع الطلب.», with no data.
+
+## 25. Custody — العهد
+
+⚙️ **New 2027-01-02** (design `docs/superpowers/specs/2027-01-02-custody-design.md`). What the
+company hands to its people: one card per item, whoever has it, their signature for it, and what
+was lost or damaged. Finance records it, the employee signs, and المدير العام alone approves taking
+money for a loss. Nothing is taken from a salary yet: that is payroll's.
+
+| Who | What |
+|---|---|
+| `custody.manage` — **company-wide only** | records and reads everything |
+| `custody.view` — over the units granted | reads what is, or was, with the people of those units, by the unit each is in **today** |
+| the employee | reads their own, signs and objects, with no permission (§25.8) |
+| المدير العام | decides a deduction, with no permission (§25.7) |
+
+**Nobody records anything about their own custody, the system administrator included:** **403**
+«عهدتك يسجّلها شخص آخر.» So give `custody.manage` to two people at least.
+
+**Money is dollars, as a string with two decimals** (`"120.00"`): show `$`. Send a number or a
+string, above 0 and with at most two decimals. Every day is `YYYY-MM-DD` in company time, and none
+may be after today.
+
+⚠️ **For clients of §8.10:** `to_settle` counts custody since this version, and the handover list has
+`custody`. A record closed before has no such key.
+
+| `type` | | `state` of an item | | `status` of a handover | | `state` of a deduction | |
+|---|---|---|---|---|---|---|---|
+| `1` | حاسوب | `1` | مع موظف | `1` | بانتظار التوقيع | `1` | بانتظار المدير العام |
+| `2` | هاتف | `2` | متاح | `2` | معترض عليها | `2` | معتمد |
+| `3` | خط | `3` | مفقود | `3` | موقّعة | `3` | مرفوض |
+| `4` | سيارة | `4` | خارج الاستعمال | `4` | أُعيدت | `4` | ملغى |
+| `5` | مفاتيح | | | `5` | فُقدت | `5` | نُفّذ |
+| `6` | عدّة | | | `6` | ملغاة | | |
+| `7` | أخرى | | | | | | |
+
+### 25.1 What the forms offer
+
+```
+GET /api/custody/options        (custody.manage or custody.view)
+GET /api/custody/people         (custody.manage)
+```
+
+`options`: `types` (each with `number_label`, what its number is called: «رقم اللوحة» for a car),
+`handing_conditions` (`1` جديد, `2` جيد, `3` فيه عيوب), `return_conditions` (`2`, `3`, `4` تالف),
+`kinds` (`1` فُقدت, `2` تلفت), and `statement`, the sentence above the signature.
+
+`people`: whom an item may be handed to, `search` by name or number, 20 a page. Only those على رأس
+عملهم, never the caller, and no permission over employees is asked:
+
+```json
+{ "id": 2, "full_name": "…", "employee_number": "700000002", "department": { "id": 2, "name": "قسم المحاسبة" } }
+```
+
+### 25.2 The page
+
+```
+GET /api/custody?tab=unsigned&type=1&department_id=3&search=dell&page=1&per_page=15
+GET /api/custody/export        the same query
+```
+
+| `tab` | What is in it |
+|---|---|
+| `with_employees` (when not sent) | everything in someone's hands |
+| `unsigned` | of those, what is not signed for, objected to or not |
+| `left` | of those, what is with someone منتهي الخدمة |
+| `available`, `retired` | with nobody. Only for whoever reads the whole company: **403** «هذا التبويب لمن يرى عهد الشركة كلها.» |
+| `lost` | with whoever lost it |
+| `deductions` | what was lost or damaged and is not settled: nothing decided, a deduction waiting, or approved and not taken. The caller's own are never in it |
+
+`department_id` includes the units under it, and leaves `available` and `retired` empty: what is with
+nobody is in no unit. `search` reads the item's name and number, and the name and number of whoever
+has it. The last handed over first; in `deductions`, the last day first.
+
+```json
+{
+  "data": [{
+    "id": 1, "type": { "value": 1, "label": "حاسوب" }, "name": "Dell 5420", "number": "7XK12",
+    "value": "450.00", "state": { "value": 1, "label": "مع موظف" },
+    "holder": { "id": 2, "full_name": "…", "employee_number": "700000002", "department": { "id": 2, "name": "قسم المحاسبة" } },
+    "handover": { "id": 1, "status": { "value": 3, "label": "موقّعة" }, "handed_on": "2027-01-10",
+                  "signed_at": "2027-01-10T09:00:00+03:00", "objection": null }
+  }],
+  "meta": { "…": "§1" },
+  "counts": { "with_employees": 1, "unsigned": 0, "left": 0, "available": 0, "lost": 0, "deductions": 1, "retired": 0 }
+}
+```
+
+- `holder` and `handover` are `null` with nobody. For `lost` they are whoever lost it.
+- `counts` obeys every filter but `tab`, and has **only the tabs the caller may open**.
+
+**A row of `deductions`** is what happened, not an item:
+
+```json
+{
+  "incident_id": 1, "kind": { "value": 2, "label": "تلفت" }, "happened_on": "2027-01-10", "value": "120.00",
+  "settlement": "waiting",
+  "employee": { "id": 2, "full_name": "…", "employee_number": "700000002", "department": { "id": 2, "name": "قسم المحاسبة" } },
+  "item": { "id": 1, "type": { "value": 1, "label": "حاسوب" }, "name": "Dell 5420", "number": "7XK12" },
+  "deduction": { "id": 1, "amount": "60.00", "state": { "value": 1, "label": "بانتظار المدير العام" } }
+}
+```
+
+`settlement`: `undecided`, `waiting`, `approved`, `taken` or `waived` («بلا حسم»). The last two are not
+in this tab. `deduction` is `null` while undecided; a refused or cancelled one leaves it undecided.
+
+**The file** is one tab, all pages of it, as §8.12's: `العهد-مع-الموظفين-2027-01-10.xlsx`. Its audit row
+does not carry how many rows it had.
+
+### 25.3 A card
+
+```
+POST   /api/custody/items
+PATCH  /api/custody/items/{item}              only what is sent
+DELETE /api/custody/items/{item}
+POST   /api/custody/items/{item}/retire       { "reason": "…" }
+POST   /api/custody/items/{item}/restore
+```
+
+All need `custody.manage`.
+
+| Field | Rule |
+|---|---|
+| `type` | required, `1`–`7` |
+| `name` | required, at most 150 |
+| `number` | optional, at most 100. Kept without spaces and in capitals, and no two items **of one type** share one |
+| `value` | optional: what it is worth. Never shown to the employee |
+| `note` | optional, at most 1000. Never shown to the employee |
+
+**201** «أُضيف الغرض.»:
+
+```json
+{ "id": 1, "type": { "value": 1, "label": "حاسوب" }, "name": "Dell 5420", "number": "7XK12", "value": "450.00",
+  "note": null, "state": { "value": 2, "label": "متاح" }, "retire_reason": null }
+```
+
+⚠️ **Correcting the type, name or number of something not signed for asks for the signature again**, and an
+objection to it is cleared. What was signed stays as it read: the new name is the card's alone.
+
+`state` is never sent. It follows from handing over, returning and losing; only `retire` and
+`restore` set it. `restore` is for one خارج الاستعمال, and for one lost and **found**: what was
+recorded of the loss, and any deduction, stay until they are cancelled on their own (§25.7).
+
+| Refusal | |
+|---|---|
+| **409** «هذا الرقم مسجّل لـ«…».» | another item of that type has the number |
+| **409** «هذا الغرض مع …. سجّل إعادته أولاً.» · «هذا الغرض مسجّل مفقوداً.» · «هذا الغرض خارج الاستعمال أصلاً.» | retiring one that is not available |
+| **409** «هذا الغرض ليس مفقوداً ولا خارج الاستعمال.» | restoring any other |
+| **409** «سُلّم هذا الغرض من قبل، فلا يُحذف. أخرجه من الاستعمال.» | deleting one that was ever handed over |
+| **403** «عهدتك يسجّلها شخص آخر.» | the caller has it, or lost it |
+
+### 25.4 An item, and an employee's custody
+
+```
+GET /api/custody/items/{item}                  custody.manage, or custody.view over someone who has or had it
+GET /api/hr/employees/{employee}/custody       the same over the employee, or the employee themself
+```
+
+**An item** is its card (§25.3) and:
+
+```json
+{
+  "current": {
+    "id": 1,
+    "item": { "id": 1, "type": { "value": 1, "label": "حاسوب" }, "name": "Dell 5420", "number": "7XK12" },
+    "employee": { "id": 2, "full_name": "…", "employee_number": "700000002", "department": { "id": 2, "name": "قسم المحاسبة" } },
+    "status": { "value": 3, "label": "موقّعة" }, "handed_on": "2027-01-10",
+    "condition": { "value": 2, "label": "جيد" }, "defects": null, "extras": "الشاحن",
+    "signed_at": "2027-01-10T09:00:00+03:00", "objection": null,
+    "returned_on": null, "return_condition": null, "return_defects": null, "return_note": null,
+    "cancel_reason": null, "recorded_at": "2027-01-10T09:00:00+03:00",
+    "signed_text": { "statement": "استلمت ما يلي، وهو في عهدتي حتى أعيده.", "type": "حاسوب", "name": "Dell 5420",
+                     "number": "7XK12", "condition": "جيد", "defects": null, "extras": "الشاحن", "handed_on": "2027-01-10" },
+    "recorded_by": { "id": 3, "full_name": "…", "employee_number": "700000003" },
+    "incidents": [{
+      "id": 1, "handover_id": 1, "kind": { "value": 2, "label": "تلفت" }, "happened_on": "2027-01-10",
+      "details": "كُسرت الشاشة", "value": "120.00", "settlement": "waiting", "no_deduction_reason": null,
+      "deductions": [{ "id": 1, "amount": "60.00", "state": { "value": 1, "label": "بانتظار المدير العام" },
+                       "approved_at": null, "taken_on": null }],
+      "recorded_at": "2027-01-10T09:00:00+03:00"
+    }]
+  },
+  "handovers": [{ "…": "everyone who had it, in the same shape, the newest first; the current one is the first of them" }],
+  "others": false,
+  "can": { "edit": true, "hand_over": false, "take_back": true, "report": true, "retire": false, "restore": false, "delete": false }
+}
+```
+
+- `handed_on: null` is **«قبل النظام»**: they had it before the system. Write that, not a dash.
+- `current` is `null` when nobody has it, **or when whoever has it is outside the caller's units**: `state` still says
+  «مع موظف» and `others` is `true`. Write that it is with someone outside their units, not that it is available.
+- `others: true` says people outside the caller's units have or had it too. Who, is not said.
+- Draw the buttons from `can`. Correcting and cancelling a handover are for one whose `status` is `1`
+  or `2`; `can.report` is `true` for an item just returned as well, where only damage may
+  be recorded.
+- **403** «هذا الغرض خارج نطاق صلاحياتك.»
+
+**An employee's** is `current` and `past`, lists in the same shape, and `can.manage`. **403** «عهد هذا الموظف
+خارج نطاق صلاحياتك.» **One's own** leaves out Finance's words: no `return_note`, no `no_deduction_reason`, no
+cancelled handover, no deduction that was never approved, and `settlement` is `null` until one is. The same
+holds of an item's page, whose `note` is absent for whoever has it.
+
+### 25.5 Handing over
+
+```
+POST  /api/custody/handovers
+PATCH /api/custody/handovers/{handover}            until it is signed
+POST  /api/custody/handovers/{handover}/cancel     { "reason": "…" }, until it is signed
+```
+
+```json
+{
+  "employee_id": 2, "handed_on": "2027-01-10",
+  "items": [
+    { "item_id": 1, "condition": 2, "extras": "الشاحن" },
+    { "item": { "type": 2, "name": "iPhone 13", "number": "356938035643809", "value": 300 }, "condition": 3, "defects": "خدش في الغطاء" }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `employee_id` | required; someone على رأس عمله, and not the caller |
+| `handed_on` **or** `before_system: true` | exactly one |
+| `items` | 1 to 50, each an `item_id` that is available **or** the card of a new `item` (§25.3) |
+| `items.*.condition` | required: `1`, `2` or `3` |
+| `items.*.defects` | required with `3`, at most 500 |
+| `items.*.extras` | optional, at most 500: what comes with it |
+
+**201** «سُجّل التسليم، وأُرسل إلى الموظف ليوقّع.» with the handovers: all of them or none. Each is
+§25.4's without `signed_text`, `recorded_by` and `incidents`. The employee gets one notification.
+
+**PATCH** takes `handed_on` or `before_system`, `condition`, `defects` and `extras`, only what is sent, and
+asks for the signature again, which also answers an objection. The wrong person or the wrong item is
+cancelled, and handed over anew.
+
+| Refusal | |
+|---|---|
+| **409** ««…» مع …. سجّل إعادته أولاً.» · ««…» غير متاح.» | it is taken, lost or خارج الاستعمال. Nothing is recorded |
+| **422** «هذا الموظف ليس على رأس عمله.» | suspended or gone |
+| **422** on `handed_on` | «حدّد يوم التسليم، أو اختر «قبل النظام».» · «يوم التسليم لا يكون بعد اليوم.» · «يوم التسليم قبل تاريخ التعيين (…).» · ««…» كان مع غيره حتى …، فلا يُسلَّم قبله.» · correcting it, «سُجّل تلفه في …، فلا يكون التسليم بعده.» |
+| **422** on `items.N.…` | «اختر غرضاً متاحاً، أو أدخل بطاقة غرض جديد.» · «الغرض نفسه مضاف مرتين.» · «صف العيوب.» |
+| **409** «وقّعها الموظف، فلا تُعدَّل.» · «وقّعها الموظف، فلا تُلغى. سجّل إعادتها.» · «لم تعد هذه العهدة مفتوحة.» | it has moved on: read it again |
+
+### 25.6 Taking back, and what was lost or damaged
+
+```
+POST  /api/custody/handovers/{handover}/return       returned_on, condition (2, 3 or 4), defects, note, retire
+PATCH /api/custody/handovers/{handover}/return       condition, defects, note
+POST  /api/custody/handovers/{handover}/incidents    kind, happened_on, details, value
+PATCH /api/custody/incidents/{incident}              happened_on, details, value
+POST  /api/custody/incidents/{incident}/waive        { "reason": "…" } — «بلا حسم»
+```
+
+- **Returned**, signed for or not, and by someone suspended or gone too. `defects` is required with `3` and `4`.
+  `note` (at most 1000) is Finance's. `retire: true` puts it خارج الاستعمال at once. **200** «سُجّلت الإعادة.» The
+  correction is allowed until the item is handed over again, and not of the day; the employee is told when
+  the condition or the defects change.
+- **An incident** needs all four: `details` at most 1000, `value` what the loss is worth. A **loss** (`kind` `1`)
+  ends the handover; **damage** does not, and may be recorded after the return too. **201** «سُجّل ما حدث، وأُبلغ
+  الموظف.» with the incident as in §25.4. The employee is told what was recorded, and nothing of a deduction. `kind` is
+  never changed.
+- **`waive`** ends it with no deduction. المدير العام is told, and told again if the `value` is corrected after it.
+  Proposing one later takes it back.
+
+| Refusal | |
+|---|---|
+| **422** «اليوم قبل يوم التسليم (…).» · «يوم الإعادة لا يكون بعد اليوم.» · «صف العيوب أو التلف.» | on the field |
+| **409** «لم تعد هذه العهدة مفتوحة.» | already returned, lost or cancelled |
+| **409** «لم تُسجَّل إعادة هذه العهدة.» · «سُلّم الغرض من جديد، فلا تُعدَّل إعادته.» | correcting a return |
+| **409** «لهذا الفقدان أو التلف حسم، فلا يُعدَّل.» · «لهذا الفقدان أو التلف حسم قائم.» · «سُجّل بلا حسم من قبل.» | a deduction waits, is approved or was taken |
+
+### 25.7 A deduction
+
+```
+POST /api/custody/incidents/{incident}/deductions     { "amount": 60 }             custody.manage
+GET  /api/custody/deductions/{deduction}              who reads it below
+POST /api/custody/deductions/{deduction}/cancel       { "reason": "…" }            custody.manage
+POST /api/custody/deductions/{deduction}/taken        { "taken_on": "2027-01-31" } custody.manage
+```
+
+**Every one goes to المدير العام**, who approves or refuses through `approval_id` (§15, `subject.type`
+`custody_deduction`). **201** «أُرسل الاقتراح إلى المدير العام.»; proposed by المدير العام themself, «اعتُمد الحسم، وأُبلغ
+الموظف.», with `approval_id` `null`. Whoever proposed it may withdraw it there, or anyone with `custody.manage` may
+cancel it here while it waits, or once approved and **not yet taken**. `taken` is for when the money was taken; it is not undone.
+
+```json
+{
+  "id": 1, "amount": "60.00", "state": { "value": 1, "label": "بانتظار المدير العام" }, "approved_at": null, "taken_on": null,
+  "employee": { "id": 2, "full_name": "…", "employee_number": "700000002", "department": { "id": 2, "name": "قسم المحاسبة" } },
+  "item": { "id": 1, "type": { "value": 1, "label": "حاسوب" }, "name": "Dell 5420", "number": "7XK12" },
+  "incident": { "id": 1, "kind": { "value": 2, "label": "تلفت" }, "happened_on": "2027-01-10", "details": "كُسرت الشاشة", "value": "120.00" },
+  "signed": { "text": { "…": "signed_text of §25.4" }, "signed_at": "2027-01-10T09:00:00+03:00" },
+  "recorded_by": { "id": 3, "full_name": "…", "employee_number": "700000003" }, "recorded_at": "2027-01-10T09:00:00+03:00",
+  "approval_id": 1, "decided_at": null, "refusal_note": null, "cancel_reason": null,
+  "can": { "decide": true, "cancel": false, "take": false }
+}
+```
+
+**Who reads it:** `custody.manage`, `custody.view` over the employee, and whoever its step is or was with. To anyone else
+it is **404**, as one that does not exist.
+
+⚠️ **The employee it is about is told only once it is approved.** Until then it does not exist for them: **404** on
+all three addresses, and absent from every other answer, from the audit log and from the approvals, whatever permissions they hold. A
+refused one they never hear of.
+
+| Refusal | |
+|---|---|
+| **422** «لم يوقّع الموظف استلامها، فلا يُقترح حسم.» | nothing is taken for what was not signed for |
+| **422** on `amount` «الحسم أكبر من القيمة المسجّلة.» | |
+| **422** «لا يُقترح حسم على المدير العام من هنا.» · «لا يوجد مدير عام في الهيكل التنظيمي، فلا يمكن إرسال الاقتراح.» · «حسابك غير مرتبط بموظف، فلا يمكنك اقتراح حسم.» | |
+| **409** «لهذا الفقدان أو التلف حسم قائم.» | one at a time |
+| **409** «لا يمكن ذلك في حالة الحسم الحالية.» | cancelling one taken, refused or cancelled; `taken` on one not approved |
+| **422** on `taken_on` | «يوم التنفيذ لا يكون بعد اليوم.» · «يوم التنفيذ قبل اعتماد الحسم (…).» |
+
+### 25.8 Mine — «عُهدي»
+
+```
+GET  /api/me/custody
+POST /api/me/custody/sign
+POST /api/me/custody/{handover}/object        { "reason": "…" }
+```
+
+Any account with an employee. Not paginated.
+
+```json
+{
+  "statement": "استلمت ما يلي، وهو في عهدتي حتى أعيده.",
+  "waiting": [{
+    "id": 1, "version": "18ff9a040181d15592b333892719fae218895031",
+    "state": { "value": 1, "label": "بانتظار التوقيع" },
+    "type": "حاسوب", "name": "Dell 5420", "number": "7XK12", "condition": "جيد", "defects": null, "extras": "الشاحن",
+    "handed_on": "2027-01-10", "signed_at": null, "objection": null,
+    "returned_on": null, "return_condition": null, "return_defects": null, "incidents": []
+  }],
+  "current": [],
+  "past": []
+}
+```
+
+- `waiting` is what is not signed for. One objected to (`state` `2`) stays there with its `objection` and a
+  `version` of `null`: show it, and offer no signature until Finance has corrected it.
+- `current` is what they signed for and have; `past`, what was returned or lost, the newest first. Once signed, the
+  words are **those that were signed**, whatever the card says today.
+- `type`, `condition` and `return_condition` are words here, not objects. `handed_on: null` is «قبل النظام».
+- `incidents[]`: `kind` (a word), `happened_on`, `details`, `value`, and `deduction`: `null`, or `{ amount, state, taken_on }` once one was approved.
+
+**Sign**, one or several, all or none:
+
+```json
+{ "items": [{ "id": 1, "version": "18ff9a…" }], "confirmed_by": 1 }
+```
+
+`confirmed_by` is `1` (fingerprint or face, as the app reports it) or `2` with the account's `password`, as §20.9. **200** «وقّعت
+الاستلام.» with the lists again. `version` is what they were shown: send it back as it came.
+
+| Refusal | |
+|---|---|
+| **428** | no signature drawn yet: draw one (§20.1), then sign. As in §20.9 |
+| **409** «تغيّرت التفاصيل. راجعها ثم وقّع.» | corrected since it was read: read the list again |
+| **409** «لم تعد هذه العهدة بانتظار توقيعك.» · «اعترضت على هذه العهدة. تُصحَّح ثم توقّعها.» | |
+| **422** «كلمة المرور غير صحيحة.» | |
+| **404** | not theirs |
+
+**Object** — `reason` at most 500, and only to what is waiting. No fingerprint is asked. **200** with the lists again. The item
+stays with them until Finance corrects it, cancels it, or takes it back.
+
+### 25.9 Leaving, the reminders and the audit log
+
+- **When a leaving is approved**, `custody.manage` holders hear that someone with custody is leaving and when, never
+  why; again when it is cancelled, and when the service ends with something still out. It stops nothing, and what is out can be
+  returned, or recorded as lost, after they have left. What was not signed for cannot be signed any more: their account is closed.
+- **`DELETE /api/hr/employees/{employee}`** is **409** «لديه عهدة لم تُعَد. سجّل إعادتها أولاً، ثم احذف السجل.» while
+  they have anything.
+- **`custody:daily`**, 08:00 company time: whoever has not signed is reminded 3 and 7 days after they were asked, in one
+  message. Not someone who objected, nor while they are suspended.
+- **The audit log** (§9): `custody_item`, `custody_handover`, `custody_incident` and `custody_deduction` rows need `custody.view`
+  company-wide, and so do the `approval` rows of a deduction. For the person concerned the log leaves out their
+  `custody_incident` rows, those of a deduction they were not told of or that was cancelled, those of every deduction's
+  approval, and the `api_request` rows of what was requested about them.

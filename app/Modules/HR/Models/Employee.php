@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\HR\Models;
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Custody\Exceptions\CustodyException;
+use App\Modules\Custody\Models\CustodyHandover;
 use App\Modules\Departments\Models\Department;
 use App\Modules\HR\Enums\ActivityType;
 use App\Modules\HR\Enums\AssignmentReason;
@@ -356,6 +358,10 @@ class Employee extends Model
         static::deleting(function (self $employee): void {
             if ($employee->separations()->open()->exists()) {
                 throw SeparationException::conflict('أُلغِ إنهاء خدمته أولاً، ثم احذف السجل.');
+            }
+            // Nor someone with an item of the company's in their hands (custody design §8).
+            if (CustodyHandover::query()->open()->where('employee_id', $employee->getKey())->exists()) {
+                throw CustodyException::conflict('لديه عهدة لم تُعَد. سجّل إعادتها أولاً، ثم احذف السجل.');
             }
         });
 

@@ -349,6 +349,9 @@ class PermissionReachTest extends TestCase
             'auth.audit.view', 'auth.audit.viewValues',
             'auth.roles.create', 'auth.roles.delete', 'auth.roles.update',
             'auth.users.create', 'auth.users.delete', 'auth.users.update', 'auth.users.view',
+            // An item moves between units, so Finance records custody for the
+            // whole company (custody design §9).
+            'custody.manage',
             'departments.create', 'departments.delete', 'departments.update',
             // Documents span units: reading every one and building the
             // templates are company-wide (documents design §5).

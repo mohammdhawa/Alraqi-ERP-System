@@ -3933,6 +3933,2281 @@
 			]
 		},
 		{
+			"name": "Custody",
+			"description": "§25 — what the company hands to its employees: recording (custody.manage), reading (custody.view), signing and objecting, and deductions. Approving, refusing and withdrawing a deduction are the approvals' own endpoints (§15).",
+			"item": [
+				{
+					"name": "The page",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody?tab=with_employees&search=&page=1&per_page=15",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody"
+							],
+							"query": [
+								{
+									"key": "tab",
+									"value": "with_employees"
+								},
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "per_page",
+									"value": "15"
+								}
+							]
+						},
+						"description": "§25.2 — custody.manage, or custody.view in its scope. tab: with_employees (when not sent), unsigned, left, available, lost, deductions, retired. counts obeys every filter but tab, and has only the tabs the caller may open."
+					},
+					"response": [
+						{
+							"name": "available or retired, with custody.view over some units",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody?tab=with_employees&search=&page=1&per_page=15",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody"
+									],
+									"query": [
+										{
+											"key": "tab",
+											"value": "with_employees"
+										},
+										{
+											"key": "search",
+											"value": ""
+										},
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "per_page",
+											"value": "15"
+										}
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"هذا التبويب لمن يرى عهد الشركة كلها.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "The page in Excel",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/export?tab=with_employees",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"export"
+							],
+							"query": [
+								{
+									"key": "tab",
+									"value": "with_employees"
+								}
+							]
+						},
+						"description": "§25.2, §8.12 — the same query, one tab, all pages of it."
+					},
+					"response": []
+				},
+				{
+					"name": "What the forms offer",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/options",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"options"
+							]
+						},
+						"description": "§25.1 — types with what their number is called, conditions, kinds, and the sentence above the signature."
+					},
+					"response": []
+				},
+				{
+					"name": "Whom to hand to",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/people?search=700000002",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"people"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "700000002"
+								}
+							]
+						},
+						"description": "§25.1 — custody.manage. Those on duty, never the caller. search by name or number."
+					},
+					"response": []
+				},
+				{
+					"name": "Add a card",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/items",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"items"
+							]
+						},
+						"description": "§25.3 — custody.manage. Dollars, above 0. No two items of one type share a number.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"type\": 1,\n    \"name\": \"Dell 5420\",\n    \"number\": \"7XK12\",\n    \"value\": 450,\n    \"note\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "The number is taken",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/items",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"items"
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"هذا الرقم مسجّل لـ«Dell 5420».\"\n}"
+						}
+					]
+				},
+				{
+					"name": "An item",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/items/:item",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"items",
+								":item"
+							],
+							"variable": [
+								{
+									"key": "item",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.4 — its card, whoever has it, everyone who had it, and what the caller may do (can)."
+					},
+					"response": [
+						{
+							"name": "Nobody of the caller's units had it",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/items/:item",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"items",
+										":item"
+									],
+									"variable": [
+										{
+											"key": "item",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"هذا الغرض خارج نطاق صلاحياتك.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Correct a card",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/items/:item",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"items",
+								":item"
+							],
+							"variable": [
+								{
+									"key": "item",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.3 — only what is sent. The type, name or number of something not signed for asks for the signature again.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"number\": \"7XK13\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "One's own",
+							"originalRequest": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/items/:item",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"items",
+										":item"
+									],
+									"variable": [
+										{
+											"key": "item",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"عهدتك يسجّلها شخص آخر.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Delete a card",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/items/:item",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"items",
+								":item"
+							],
+							"variable": [
+								{
+									"key": "item",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.3 — only one never handed over."
+					},
+					"response": [
+						{
+							"name": "Handed over before",
+							"originalRequest": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/items/:item",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"items",
+										":item"
+									],
+									"variable": [
+										{
+											"key": "item",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"سُلّم هذا الغرض من قبل، فلا يُحذف. أخرجه من الاستعمال.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Out of use",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/items/:item/retire",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"items",
+								":item",
+								"retire"
+							],
+							"variable": [
+								{
+									"key": "item",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.3 — one that is available.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"قديم\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Already",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/items/:item/retire",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"items",
+										":item",
+										"retire"
+									],
+									"variable": [
+										{
+											"key": "item",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"هذا الغرض خارج الاستعمال أصلاً.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Back in use, or found",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/items/:item/restore",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"items",
+								":item",
+								"restore"
+							],
+							"variable": [
+								{
+									"key": "item",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.3 — one retired or lost. A deduction for the loss stays until it is cancelled on its own."
+					},
+					"response": [
+						{
+							"name": "Neither",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/items/:item/restore",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"items",
+										":item",
+										"restore"
+									],
+									"variable": [
+										{
+											"key": "item",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"هذا الغرض ليس مفقوداً ولا خارج الاستعمال.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Hand over",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/handovers",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"handovers"
+							]
+						},
+						"description": "§25.5 — one person, 1 to 50 items: an item_id that is available, or the card of a new item. handed_on, or before_system: true. All or none.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"employee_id\": 2,\n    \"handed_on\": \"2027-01-10\",\n    \"items\": [\n        {\n            \"item_id\": 1,\n            \"condition\": 2,\n            \"extras\": \"الشاحن\"\n        },\n        {\n            \"item\": {\n                \"type\": 2,\n                \"name\": \"iPhone 13\",\n                \"number\": \"356938035643809\",\n                \"value\": 300\n            },\n            \"condition\": 3,\n            \"defects\": \"خدش في الغطاء\"\n        }\n    ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Someone else has it",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/handovers",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"handovers"
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"«Dell 5420» مع أحمد سعيد. سجّل إعادته أولاً.\"\n}"
+						},
+						{
+							"name": "Not on duty",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/handovers",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"handovers"
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"هذا الموظف ليس على رأس عمله.\"\n}"
+						},
+						{
+							"name": "One's own",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/handovers",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"handovers"
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"عهدتك يسجّلها شخص آخر.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Correct a handover",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/handovers/:handover",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"handovers",
+								":handover"
+							],
+							"variable": [
+								{
+									"key": "handover",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.5 — until it is signed; asks for the signature again. handed_on or before_system, condition, defects, extras.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"extras\": \"الشاحن وحقيبة\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Signed",
+							"originalRequest": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/handovers/:handover",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"handovers",
+										":handover"
+									],
+									"variable": [
+										{
+											"key": "handover",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"وقّعها الموظف، فلا تُعدَّل.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Cancel a handover",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/handovers/:handover/cancel",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"handovers",
+								":handover",
+								"cancel"
+							],
+							"variable": [
+								{
+									"key": "handover",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.5 — entered by mistake, and not signed.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"سُجّل للموظف الخطأ\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Signed",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/handovers/:handover/cancel",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"handovers",
+										":handover",
+										"cancel"
+									],
+									"variable": [
+										{
+											"key": "handover",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"وقّعها الموظف، فلا تُلغى. سجّل إعادتها.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Take back",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/handovers/:handover/return",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"handovers",
+								":handover",
+								"return"
+							],
+							"variable": [
+								{
+									"key": "handover",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.6 — signed for or not. condition 2, 3 or 4; defects with 3 and 4; retire puts it out of use.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"returned_on\": \"2027-01-20\",\n    \"condition\": 2,\n    \"note\": null,\n    \"retire\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Not open any more",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/handovers/:handover/return",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"handovers",
+										":handover",
+										"return"
+									],
+									"variable": [
+										{
+											"key": "handover",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لم تعد هذه العهدة مفتوحة.\"\n}"
+						},
+						{
+							"name": "Before it was handed over",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/handovers/:handover/return",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"handovers",
+										":handover",
+										"return"
+									],
+									"variable": [
+										{
+											"key": "handover",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"فشل التحقق من البيانات المُدخلة.\",\n    \"errors\": {\n        \"returned_on\": [\n            \"اليوم قبل يوم التسليم (2027-01-10).\"\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Correct a return",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/handovers/:handover/return",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"handovers",
+								":handover",
+								"return"
+							],
+							"variable": [
+								{
+									"key": "handover",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.6 — condition, defects, note, until the item is handed over again.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"condition\": 3,\n    \"defects\": \"البطارية ضعيفة\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Handed over again",
+							"originalRequest": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/handovers/:handover/return",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"handovers",
+										":handover",
+										"return"
+									],
+									"variable": [
+										{
+											"key": "handover",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"سُلّم الغرض من جديد، فلا تُعدَّل إعادته.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Lost or damaged",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/handovers/:handover/incidents",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"handovers",
+								":handover",
+								"incidents"
+							],
+							"variable": [
+								{
+									"key": "handover",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.6 — kind 1 lost (ends the handover), 2 damaged (may be after the return).",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"kind\": 2,\n    \"happened_on\": \"2027-01-10\",\n    \"details\": \"كُسرت الشاشة\",\n    \"value\": 120\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "One's own",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/handovers/:handover/incidents",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"handovers",
+										":handover",
+										"incidents"
+									],
+									"variable": [
+										{
+											"key": "handover",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"عهدتك يسجّلها شخص آخر.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Correct what happened",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/incidents/:incident",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"incidents",
+								":incident"
+							],
+							"variable": [
+								{
+									"key": "incident",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.6 — until a deduction waits, is approved or was taken. kind is never changed.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"value\": 100\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "A deduction hangs on it",
+							"originalRequest": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/incidents/:incident",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"incidents",
+										":incident"
+									],
+									"variable": [
+										{
+											"key": "incident",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لهذا الفقدان أو التلف حسم، فلا يُعدَّل.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "No deduction",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/incidents/:incident/waive",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"incidents",
+								":incident",
+								"waive"
+							],
+							"variable": [
+								{
+									"key": "incident",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.6 — المدير العام is told.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"عطل مصنعي\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "A deduction is there",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/incidents/:incident/waive",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"incidents",
+										":incident",
+										"waive"
+									],
+									"variable": [
+										{
+											"key": "incident",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لهذا الفقدان أو التلف حسم قائم.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Propose a deduction",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/incidents/:incident/deductions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"incidents",
+								":incident",
+								"deductions"
+							],
+							"variable": [
+								{
+									"key": "incident",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.7 — goes to المدير العام, who decides through approval_id (§15). The employee is told once it is approved, and not before.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 60\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Not signed for",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/incidents/:incident/deductions",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"incidents",
+										":incident",
+										"deductions"
+									],
+									"variable": [
+										{
+											"key": "incident",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لم يوقّع الموظف استلامها، فلا يُقترح حسم.\"\n}"
+						},
+						{
+							"name": "More than the value",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/incidents/:incident/deductions",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"incidents",
+										":incident",
+										"deductions"
+									],
+									"variable": [
+										{
+											"key": "incident",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"فشل التحقق من البيانات المُدخلة.\",\n    \"errors\": {\n        \"amount\": [\n            \"الحسم أكبر من القيمة المسجّلة.\"\n        ]\n    }\n}"
+						},
+						{
+							"name": "One is there",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/incidents/:incident/deductions",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"incidents",
+										":incident",
+										"deductions"
+									],
+									"variable": [
+										{
+											"key": "incident",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لهذا الفقدان أو التلف حسم قائم.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "A deduction",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/deductions/:deduction",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"deductions",
+								":deduction"
+							],
+							"variable": [
+								{
+									"key": "deduction",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.7 — whoever reads that custody, and whoever its step is or was with. 404 to anyone else, and to the employee it is about until it is approved."
+					},
+					"response": [
+						{
+							"name": "Not theirs to read, or not there",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/deductions/:deduction",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"deductions",
+										":deduction"
+									],
+									"variable": [
+										{
+											"key": "deduction",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Not Found",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"العنصر المطلوب غير موجود.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Cancel a deduction",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/deductions/:deduction/cancel",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"deductions",
+								":deduction",
+								"cancel"
+							],
+							"variable": [
+								{
+									"key": "deduction",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.7 — while it waits, or approved and not taken.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"وُجد الغرض\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Taken, refused or cancelled",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/deductions/:deduction/cancel",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"deductions",
+										":deduction",
+										"cancel"
+									],
+									"variable": [
+										{
+											"key": "deduction",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لا يمكن ذلك في حالة الحسم الحالية.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "It was taken",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/custody/deductions/:deduction/taken",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"custody",
+								"deductions",
+								":deduction",
+								"taken"
+							],
+							"variable": [
+								{
+									"key": "deduction",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.7 — an approved one. Not undone.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"taken_on\": \"2027-01-31\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Before it was approved",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/custody/deductions/:deduction/taken",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"custody",
+										"deductions",
+										":deduction",
+										"taken"
+									],
+									"variable": [
+										{
+											"key": "deduction",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Unprocessable Content",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"فشل التحقق من البيانات المُدخلة.\",\n    \"errors\": {\n        \"taken_on\": [\n            \"يوم التنفيذ قبل اعتماد الحسم (2027-01-10).\"\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "An employee's custody",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/:employee/custody",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								":employee",
+								"custody"
+							],
+							"variable": [
+								{
+									"key": "employee",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.4 — current and past. custody.manage, custody.view over them, or themself; no permission of HR's opens it."
+					},
+					"response": [
+						{
+							"name": "Out of scope",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/hr/employees/:employee/custody",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"hr",
+										"employees",
+										":employee",
+										"custody"
+									],
+									"variable": [
+										{
+											"key": "employee",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"عهد هذا الموظف خارج نطاق صلاحياتك.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Mine",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/custody",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"custody"
+							]
+						},
+						"description": "§25.8 — waiting, current and past. Send back each version as it came."
+					},
+					"response": []
+				},
+				{
+					"name": "Sign",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/custody/sign",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"custody",
+								"sign"
+							]
+						},
+						"description": "§25.8 — several at once, all or none. confirmed_by 1 (fingerprint or face), or 2 with password.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"items\": [\n        {\n            \"id\": 1,\n            \"version\": \"18ff9a040181d15592b333892719fae218895031\"\n        }\n    ],\n    \"confirmed_by\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Corrected since it was read",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/me/custody/sign",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"me",
+										"custody",
+										"sign"
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"تغيّرت التفاصيل. راجعها ثم وقّع.\"\n}"
+						},
+						{
+							"name": "No signature drawn yet",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/me/custody/sign",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"me",
+										"custody",
+										"sign"
+									]
+								}
+							},
+							"status": "Precondition Required",
+							"code": 428,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لم ترسم توقيعك بعد. ارسمه ثم أعد المحاولة.\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Object",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/me/custody/:handover/object",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"me",
+								"custody",
+								":handover",
+								"object"
+							],
+							"variable": [
+								{
+									"key": "handover",
+									"value": "1"
+								}
+							]
+						},
+						"description": "§25.8 — to what is waiting. The item stays with them until Finance settles it.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"الرقم ليس رقم جهازي\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Not waiting",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/me/custody/:handover/object",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"me",
+										"custody",
+										":handover",
+										"object"
+									],
+									"variable": [
+										{
+											"key": "handover",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"success\": false,\n    \"message\": \"لم تعد هذه العهدة بانتظار توقيعك.\"\n}"
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "Scheduling - Work shifts",
 			"description": "Work shifts (API_DOCUMENTATION.md §19). HR only: `scheduling.view` reads, `scheduling.manage` writes; both company-only.",
 			"item": [

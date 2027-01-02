@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Resources;
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Custody\Support\CustodyPrivacy;
+use App\Modules\Custody\Support\CustodyReach;
 use App\Modules\HR\Services\EmployeeSeparations;
 use App\Modules\HR\Support\SeparationPrivacy;
 use App\Modules\Requests\Support\RequestReach;
@@ -227,6 +229,12 @@ class AuditLogDetailResource extends AuditLogResource
         // the warnings'.
         'administrative_request'       => ['hr.requests.view'],
         'administrative_request_type'  => ['auth.audit.view'],
+        // Who has what, what was lost and what was proposed for it (custody
+        // design §9).
+        'custody_item'      => ['custody.view'],
+        'custody_handover'  => ['custody.view'],
+        'custody_incident'  => ['custody.view'],
+        'custody_deduction' => ['custody.view'],
     ];
 
     /**
@@ -307,6 +315,10 @@ class AuditLogDetailResource extends AuditLogResource
         // no more for `approvals.view` than the record is (its design §9).
         if (SeparationPrivacy::isApprovalRow($this->resource)) {
             $permissions = [...$permissions, EmployeeSeparations::PERMISSION];
+        }
+        // Nor why a deduction was (custody design §9).
+        if (CustodyPrivacy::isApprovalRow($this->resource)) {
+            $permissions = [...$permissions, CustodyReach::VIEW];
         }
         $permissions = [...$permissions, ...RequestReach::auditPermissions($this->resource)];
 
