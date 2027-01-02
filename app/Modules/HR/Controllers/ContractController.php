@@ -8,23 +8,27 @@ use App\Modules\Attendance\Support\AttendanceCalendar;
 use App\Modules\Auth\Models\User;
 use App\Modules\HR\Enums\ContractKind;
 use App\Modules\HR\Enums\ContractState;
+use App\Modules\HR\Exports\ContractsExport;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Requests\ContractsIndexRequest;
 use App\Modules\HR\Resources\ContractResource;
 use App\Modules\HR\Resources\EmployeeStub;
 use App\Modules\HR\Services\ContractStatusList;
 use App\Modules\HR\Support\ContractHistory;
+use App\Shared\Export\ExportDownload;
 use App\Shared\Services\ManagementChain;
 use App\Shared\Traits\ApiRespond;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controller;
 
 /**
  * Everyone's contracts (contracts design §10.1).
  *
- * ENDPOINT: GET /api/hr/contracts — hr.contracts.manage, filtered to its scope.
+ * ENDPOINTS: GET /api/hr/contracts, and /export for the same list in Excel —
+ * hr.contracts.manage, filtered to its scope.
  * `counts` obeys every filter but `state`, for the tabs above the list.
  */
 class ContractController extends Controller
@@ -42,8 +46,7 @@ class ContractController extends Controller
         $filters = $request->validated();
         $today = $this->calendar->today();
         $all = $this->list->rows($request->user(), $today, $filters);
-        $state = isset($filters['state']) ? ContractState::from($filters['state']) : null;
-        $rows = $state === null ? $all : array_values(array_filter($all, static fn (array $row): bool => $row['state'] === $state));
+        $rows = ContractStatusList::inState($all, $filters['state'] ?? null);
 
         $perPage = $this->perPage($request);
         $page = LengthAwarePaginator::resolveCurrentPage();
@@ -61,6 +64,12 @@ class ContractController extends Controller
             message: 'تم جلب العقود.',
             extra: ['counts' => $this->list->counts($all), 'kinds' => ContractKind::describeAll()],
         );
+    }
+
+    /** The tab as it stands, all pages of it, in Excel. */
+    public function export(ContractsIndexRequest $request, ContractsExport $export, ExportDownload $download): Response
+    {
+        return $download->send($export->file($request->user(), $request->validated()), $request);
     }
 
     /** @return array<string, mixed> */

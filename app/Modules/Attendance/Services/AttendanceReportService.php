@@ -365,6 +365,14 @@ class AttendanceReportService
         ];
     }
 
+    /** The last day before $date on which the default schedule worked; null when a month had none. */
+    public function lastWorkingDayBefore(string $date): ?string
+    {
+        $day = Carbon::parse($date);
+
+        return collect(array_keys($this->shifts->shiftsFor([0], $day->copy()->subDays(31)->toDateString(), $day->copy()->subDay()->toDateString())[0] ?? []))->max();
+    }
+
     /** The default schedule's working days in the window — the page-level fact. */
     private function defaultWorkingDays(string $from, string $to): int
     {
@@ -514,10 +522,13 @@ class AttendanceReportService
      * approved leave over it (work shifts spec §6.3). A day off has no
      * absentees.
      *
+     * With $notYet, the same people while their shift is still running: it has
+     * started, and nobody can call them absent yet (HR's home, its design §4.1).
+     *
      * @param  array<string, mixed>  $filters
      * @return LengthAwarePaginator<int, Employee>
      */
-    public function absent(User $user, string $date, array $filters, ?string $sort, int $perPage): LengthAwarePaginator
+    public function absent(User $user, string $date, array $filters, ?string $sort, int $perPage, bool $notYet = false): LengthAwarePaginator
     {
         $query = $this->population->expected($user, $filters)->with('department');
         $now = Carbon::now($this->calendar->timezone());
@@ -526,7 +537,9 @@ class AttendanceReportService
         $absent = [];
         foreach ($this->dayFacts->for((clone $query)->get(), $date, $date) as $employeeId => $byDate) {
             $day = $byDate[$date];
-            $due = $day->shift !== null && $day->shift->endsAt->lte($now);
+            $due = $day->shift !== null && ($notYet
+                ? $day->shift->startsAt->lte($now) && $day->shift->endsAt->gt($now)
+                : $day->shift->endsAt->lte($now));
             $onLeave = in_array($day->state, [AttendanceDayState::OnLeave, AttendanceDayState::Excused], true);
             if ($due && $day->in === null && ($allowLeave || ! $onLeave)) {
                 $absent[] = (int) $employeeId;

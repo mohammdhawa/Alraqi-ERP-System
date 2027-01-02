@@ -30,6 +30,7 @@ Route::middleware(['auth:sanctum', 'audit', 'permission:attendance.records.view'
     ->group(function () {
         Route::get('/report', [AttendanceReportController::class, 'daily'])->name('report.daily');
         Route::get('/report/monthly', [AttendanceReportController::class, 'monthly'])->name('report.monthly');
+        Route::get('/report/monthly/export', [AttendanceReportController::class, 'exportMonthly'])->name('report.monthly.export');
         Route::get('/report/employee', [AttendanceReportController::class, 'employee'])->name('report.employee');
         Route::get('/absent-today', [AttendanceReportController::class, 'absent'])->name('absent-today');
     });

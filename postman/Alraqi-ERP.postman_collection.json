@@ -2970,6 +2970,218 @@
 			]
 		},
 		{
+			"name": "HR - Home and Excel files",
+			"description": "§8.11 and §8.12 — HR's home, and five lists in Excel. Each file takes the query of its list as it is; use Send and Download. An error is the usual JSON.",
+			"item": [
+				{
+					"name": "HR's home",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/home",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"home"
+							]
+						},
+						"description": "§8.11 — any of hr.employees.view, hr.papers.manage, hr.contracts.manage, hr.separations.manage or hr.requests.view. A number the reader may not see is absent, never 0."
+					},
+					"response": []
+				},
+				{
+					"name": "Employees in Excel",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/employees/export?employed=1&sort=first_name",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"employees",
+								"export"
+							],
+							"query": [
+								{
+									"key": "employed",
+									"value": "1"
+								},
+								{
+									"key": "sort",
+									"value": "first_name"
+								}
+							]
+						},
+						"description": "§8.12 — hr.employees.view. The ID number and the pay columns only with hr.employees.viewIdentity and hr.employees.viewSalary."
+					},
+					"response": []
+				},
+				{
+					"name": "Contracts in Excel",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/contracts/export?state=ending",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"contracts",
+								"export"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "ending"
+								}
+							]
+						},
+						"description": "§8.12 — hr.contracts.manage. Without state, every state."
+					},
+					"response": []
+				},
+				{
+					"name": "End of service in Excel",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/hr/separations/export?state=closed&from=2027-01-01&to=2027-01-31",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"hr",
+								"separations",
+								"export"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "closed"
+								},
+								{
+									"key": "from",
+									"value": "2027-01-01"
+								},
+								{
+									"key": "to",
+									"value": "2027-01-31"
+								}
+							]
+						},
+						"description": "§8.12 — hr.separations.manage. The tab open: pending when not sent."
+					},
+					"response": []
+				},
+				{
+					"name": "Monthly attendance in Excel",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/attendance/report/monthly/export?month=1&year=2027",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"attendance",
+								"report",
+								"monthly",
+								"export"
+							],
+							"query": [
+								{
+									"key": "month",
+									"value": "1"
+								},
+								{
+									"key": "year",
+									"value": "2027"
+								}
+							]
+						},
+						"description": "§8.12 — attendance.records.view. from and to, or month and year; 92 days at most."
+					},
+					"response": []
+				},
+				{
+					"name": "Leave in Excel",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/leave/requests/export?from=2027-01-01&to=2027-01-31",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"leave",
+								"requests",
+								"export"
+							],
+							"query": [
+								{
+									"key": "from",
+									"value": "2027-01-01"
+								},
+								{
+									"key": "to",
+									"value": "2027-01-31"
+								}
+							]
+						},
+						"description": "§8.12 — leave.requests.view. The approved by default; 366 days at most. The employee's reason is not in it."
+					},
+					"response": []
+				}
+			]
+		},
+		{
 			"name": "Administrative requests",
 			"description": "§24 — what employees ask HR for, and the types HR adds. Deciding, refusing, withdrawing and reassigning are the approvals' own endpoints (§15).",
 			"item": [

@@ -77,10 +77,10 @@ module, with the ERP as the host. Not a rewrite, not a big bang. See §8.
 
 | | |
 |---|---|
-| **Branch** | ⚙️ (2027-01-02) Everything built is on `main` in all three repositories but the app's «أوراقي» (its pull request 12, open) and, on top of it, its part of the contracts (branch `contracts-app`, its pull request 13, open), then its part of the administrative requests (branch `administrative-requests-app`, no pull request yet): the tasks module, the performance evaluation, the backend and dashboard of the employee file, the contracts, the end of service and part 1 of the administrative requests included. `0a4c3c4` here (pull request 40), `d4c6204` in `../erp-dashboard` (its pull request 18), `df9b855` in `../alraqi-erp-app` (its pull request 11). **The tasks, the evaluation, the employee file, the contracts, the end of service and the administrative requests are not deployed.** The branches §10 names are history: cut new work from `main` |
-| **Test suite** | ⚙️ **3038 passing, 1 skipped**, Pint clean (2026-12-31; only documents changed here since); the dashboard 824 (2027-01-02); the app 2468, 14 skipped (2026-12-29). On real databases (2026-12-29, before the contracts, the end of service and the administrative requests, whose own tests pass on both), 1,181 HR, Documents, Auth and Me tests were run too: 8 older ones fail on MySQL 8.0 and 5 on MariaDB 10.4, because they compare SQLite's own quoting or JSON format, not because of what they test. No repository runs its tests on GitHub |
-| **API** | ⚙️ 304 routes under `/api`, 63 permissions (2026-12-31) |
-| **Working tree** | ⚙️ Everything is committed and pushed. The development database has every migration and permission (2026-12-31), the administrative requests' two tables and two permissions among them. No role holds `hr.requests.view`, `hr.requests.types.manage`, `hr.separations.manage`, `hr.contracts.manage`, `hr.papers.manage` or `hr.employees.viewIdentity` yet |
+| **Branch** | ⚙️ (2027-01-02) Everything built is on `main` in all three repositories but the app's «أوراقي» (its pull request 12, open) and, on top of it, its part of the contracts (branch `contracts-app`, its pull request 13, open), then its part of the administrative requests (branch `administrative-requests-app`, its pull request 14, open): the tasks module, the performance evaluation, the backend and dashboard of the employee file, the contracts, the end of service and part 1 of the administrative requests included. `0741529` here (pull request 42), `d4c6204` in `../erp-dashboard` (its pull request 18), `df9b855` in `../alraqi-erp-app` (its pull request 11). **HR's home and the Excel files: the backend is on branch `hr-home-reports`, not merged.** **The tasks, the evaluation, the employee file, the contracts, the end of service and the administrative requests are not deployed.** The branches §10 names are history: cut new work from `main` |
+| **Test suite** | ⚙️ **3115 passing, 1 skipped**, Pint clean (2027-01-02, on `hr-home-reports`; `main` has 3038); the dashboard 824 (2027-01-02); the app 2468, 14 skipped (2026-12-29). On real databases (2026-12-29, before the contracts, the end of service and the administrative requests, whose own tests pass on both), 1,181 HR, Documents, Auth and Me tests were run too: 8 older ones fail on MySQL 8.0 and 5 on MariaDB 10.4, because they compare SQLite's own quoting or JSON format, not because of what they test. No repository runs its tests on GitHub |
+| **API** | ⚙️ 310 routes under `/api`, 63 permissions (2027-01-02, on `hr-home-reports`; `main` has 304) |
+| **Working tree** | ⚙️ All but `hr-home-reports` is on `main`. The development database has every migration and permission (2026-12-31), the administrative requests' two tables and two permissions among them. No role holds `hr.requests.view`, `hr.requests.types.manage`, `hr.separations.manage`, `hr.contracts.manage`, `hr.papers.manage` or `hr.employees.viewIdentity` yet |
 | **Open gaps** | none — `API_BUILD_STANDARD.md` §12 (the last, GAP-20, closed 2026-10-16) |
 | **Production data** | none — the real import has not run. The work order records "no real employee on a production server" as an assumption (§8, 2026-10-24) |
 | **Flutter app** | ⚙️ `../alraqi-erp-app`: slices 0–7 of the 0–8 plan, work shifts piece 4, the documents', the tasks' and the evaluation's screens are on its `main` (`df9b855`). The tasks' and the evaluation's phone checks are not recorded as run (`docs/manual-test-scenarios/` there). Slice 8, pilot hardening, waits for §10 item 0 |
@@ -1731,6 +1731,13 @@ requests, the backend's part 1 is built and merged:
   device. ⚠️ Until it is installed, nobody can send a request.
   **Next:** part 2, the work certificate with HR's stamp and the resignation, with their
   screens, which waits for HR's wording of the certificate.
+  ⚙️ **Piece 5, HR's home and the Excel files (لوحة الموارد البشرية والتقارير): the backend is
+  built** on branch `hr-home-reports` (2027-01-02), not merged: design
+  `docs/superpowers/specs/2027-01-02-hr-home-and-exports-design.md`, plan
+  `docs/superpowers/plans/2027-01-02-hr-home-and-exports-backend.md`, API §8.11 and §8.12. One
+  request for the numbers HR starts the day from, each equal to the list it opens, and five
+  lists in Excel, each on the audit trail. No migration and no new permission. Its suite 3115,
+  1 skipped. **Next:** the dashboard's page and the button on each list.
 
 Items 1–3 below wait for item 0; the work-shifts device run of 2026-11-19 and
 its fixes (F1, F2) are recorded in the work order §8.

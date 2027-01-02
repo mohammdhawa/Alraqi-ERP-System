@@ -76,6 +76,9 @@ Route::middleware(['auth:sanctum', 'audit'])
 Route::middleware(['auth:sanctum', 'audit', 'permission:leave.requests.view'])
     ->get('/requests', [LeaveRequestController::class, 'index'])
     ->name('leave.requests.index');
+Route::middleware(['auth:sanctum', 'audit', 'permission:leave.requests.view'])
+    ->get('/requests/export', [LeaveRequestController::class, 'export'])
+    ->name('leave.requests.export');
 
 // Who is on approved leave on one day (legacy's /approved-leave-users;
 // parity audit X2) — an attendance roster, so attendance's grant and reach.

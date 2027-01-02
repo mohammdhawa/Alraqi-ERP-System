@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Attendance\Controllers;
 
+use App\Modules\Attendance\Exports\MonthlyExport;
 use App\Modules\Attendance\Requests\AbsentTodayRequest;
 use App\Modules\Attendance\Requests\DailyReportRequest;
 use App\Modules\Attendance\Requests\EmployeeGridRequest;
@@ -11,8 +12,10 @@ use App\Modules\Attendance\Requests\MonthlyReportRequest;
 use App\Modules\Attendance\Resources\AttendeeResource;
 use App\Modules\Attendance\Services\AttendanceReportService;
 use App\Modules\Attendance\Support\AttendanceCalendar;
+use App\Shared\Export\ExportDownload;
 use App\Shared\Traits\ApiRespond;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 
 /**
@@ -59,6 +62,20 @@ class AttendanceReportController extends Controller
     }
 
     /**
+     * GET /api/attendance/report/monthly/export — the same report in Excel.
+     */
+    public function exportMonthly(MonthlyReportRequest $request, MonthlyExport $export, ExportDownload $download): Response
+    {
+        return $download->send($export->file(
+            $request->user(),
+            $request->validated(),
+            $request->flag('has_absences'),
+            $request->flag('has_missing_checkouts'),
+            $request->validated('sort'),
+        ), $request);
+    }
+
+    /**
      * GET /api/attendance/report/employee — one employee's days.
      */
     public function employee(EmployeeGridRequest $request): JsonResponse
@@ -85,6 +102,7 @@ class AttendanceReportController extends Controller
             $request->validated(),
             $request->validated('sort'),
             $this->perPage($request),
+            $request->validated('state') === 'not_yet',
         )));
     }
 }

@@ -7,6 +7,7 @@ namespace App\Modules\HR\Services;
 use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Services\UserService;
 use App\Modules\Auth\Support\TemporaryPassword;
+use App\Modules\Departments\Models\Department;
 use App\Modules\HR\Enums\EmployeeStatus;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Models\EmployeeAssignment;
@@ -107,10 +108,10 @@ class EmployeeService
      * @var array<string, string>
      */
     public const FILTERABLE = [
-        'status'        => 'status',
-        'department_id' => 'department_id',
-        'job_title_id'  => 'job_title_id',
-        'activity_type' => 'activity_type',
+        'status'          => 'status',
+        'job_title_id'    => 'job_title_id',
+        'activity_type'   => 'activity_type',
+        'employment_type' => 'employment_type',
     ];
 
     /**
@@ -141,7 +142,7 @@ class EmployeeService
      */
     public function paginate(RowScope $scope, int $perPage = 15, array $filters = [], ?string $sort = null): LengthAwarePaginator
     {
-        $page = $scope->applyTo($this->query($filters, $sort))->paginate($perPage);
+        $page = $this->matching($scope, $filters, $sort)->paginate($perPage);
 
         // Resolved for the whole page at once. Doing it per row would be the
         // N+1 the eager loads above exist to avoid, multiplied by the depth of
@@ -152,14 +153,29 @@ class EmployeeService
     }
 
     /**
-     * All employees (unpaginated). For select inputs only — deliberately NOT
-     * wired to a route, and it must stay that way or gain a hard cap (C27).
+     * The list's own query, for HR's home to count with.
      *
+     * @param  array<string, mixed>  $filters
+     * @return Builder<Employee>
+     */
+    public function matching(RowScope $scope, array $filters = [], ?string $sort = null): Builder
+    {
+        return $scope->applyTo($this->query($filters, $sort));
+    }
+
+    /**
+     * The same list, all pages of it, for the Excel file. Never a JSON answer,
+     * which is paged (C27).
+     *
+     * @param  array<string, mixed>  $filters
      * @return Collection<int, Employee>
      */
-    public function all(): Collection
+    public function whole(RowScope $scope, array $filters = [], ?string $sort = null): Collection
     {
-        return $this->query()->get();
+        $employees = $this->matching($scope, $filters, $sort)->get();
+        $this->chain->attachTo($employees);
+
+        return $employees;
     }
 
     /**
@@ -257,6 +273,19 @@ class EmployeeService
             }
         }
 
+        $unit = (int) ($filters['department_id'] ?? 0);
+        if ($unit !== 0) {
+            $query->whereIn('department_id', self::isOn($filters, 'with_sub_units') ? Department::subtreeIds([$unit]) : [$unit]);
+        }
+
+        if (self::isOn($filters, 'employed')) {
+            $query->employed();
+        }
+
+        $query
+            ->when($filters['hired_from'] ?? null, static fn (Builder $hired, string $day) => $hired->whereDate('hire_date', '>=', $day))
+            ->when($filters['hired_to'] ?? null, static fn (Builder $hired, string $day) => $hired->whereDate('hire_date', '<=', $day));
+
         if (($filters['search'] ?? null) !== null && $filters['search'] !== '') {
             $this->applySearch($query, (string) $filters['search']);
         }
@@ -266,6 +295,12 @@ class EmployeeService
         }
 
         return $this->applySort($query, $sort);
+    }
+
+    /** @param  array<string, mixed>  $filters */
+    private static function isOn(array $filters, string $key): bool
+    {
+        return filter_var($filters[$key] ?? false, FILTER_VALIDATE_BOOLEAN);
     }
 
     /**

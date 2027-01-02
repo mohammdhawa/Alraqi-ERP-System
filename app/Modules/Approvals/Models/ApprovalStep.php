@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Modules\Approvals\Models;
 
+use App\Modules\Approvals\Enums\ApprovalStatus;
 use App\Modules\Approvals\Enums\SkipReason;
 use App\Modules\Approvals\Enums\StepResolver;
 use App\Modules\Approvals\Enums\StepStatus;
 use App\Modules\Auth\Models\User;
 use App\Modules\HR\Models\Employee;
 use App\Shared\Traits\HasAuditLog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -89,6 +92,25 @@ class ApprovalStep extends Model
     public function reassignments(): HasMany
     {
         return $this->hasMany(ApprovalReassignment::class)->orderBy('id');
+    }
+
+    /**
+     * Whose turn it is: pending, of a pending approval, at its current order.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeCurrent(Builder $query): void
+    {
+        $query
+            ->where('status', StepStatus::Pending)
+            ->whereHas('approval', static fn (Builder $approval) => $approval->where('status', ApprovalStatus::Pending))
+            ->where('step_order', '=', static function (QueryBuilder $current): void {
+                $current->selectRaw('MIN(current_steps.step_order)')
+                    ->from('approval_steps as current_steps')
+                    ->whereColumn('current_steps.approval_id', 'approval_steps.approval_id')
+                    ->where('current_steps.status', StepStatus::Pending->value)
+                    ->whereNull('current_steps.deleted_at');
+            });
     }
 
     public function isPending(): bool

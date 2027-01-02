@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Approvals\Services;
 
-use App\Modules\Approvals\Enums\ApprovalStatus;
 use App\Modules\Approvals\Enums\StepStatus;
 use App\Modules\Approvals\Models\ApprovalStep;
 use App\Modules\Auth\Models\User;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * What waits on an approver — the inbox the app and the dashboard both read
@@ -32,15 +30,7 @@ class ApprovalInbox
     public function pendingFor(User $user): Builder
     {
         return $this->mine($user)
-            ->where('status', StepStatus::Pending)
-            ->whereHas('approval', static fn (Builder $approval) => $approval->where('status', ApprovalStatus::Pending))
-            ->where('step_order', '=', static function (QueryBuilder $current): void {
-                $current->selectRaw('MIN(current_steps.step_order)')
-                    ->from('approval_steps as current_steps')
-                    ->whereColumn('current_steps.approval_id', 'approval_steps.approval_id')
-                    ->where('current_steps.status', StepStatus::Pending->value)
-                    ->whereNull('current_steps.deleted_at');
-            })
+            ->current()
             ->orderByDesc('approval_id')
             ->orderByDesc('id');
     }

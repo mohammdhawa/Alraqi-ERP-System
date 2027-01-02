@@ -63,6 +63,29 @@ final class WorkPeriods
     }
 
     /**
+     * The first day of the period a record is about. Written on it at its
+     * closing; until then, and for one that came to nothing, it is the last
+     * period that had begun by its last day.
+     */
+    public function startOf(EmployeeSeparation $record): ?string
+    {
+        if ($record->starts_on !== null) {
+            return $record->starts_on->toDateString();
+        }
+        $lastDay = $record->last_day->toDateString();
+        $current = $this->periods[0];
+        foreach (array_slice($this->periods, 1) as $next) {
+            // A return whose day nobody wrote down was after the period before it.
+            if ($next->from === null ? $current->to >= $lastDay : $next->from > $lastDay) {
+                break;
+            }
+            $current = $next;
+        }
+
+        return $current->from;
+    }
+
+    /**
      * What they worked of a range: its first and last day, and how many days
      * of it were in a period.
      *

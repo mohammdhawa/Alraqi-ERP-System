@@ -34,6 +34,26 @@ class RequestPageTest extends TestCase
         return $this->getJson("/api/requests?{$query}")->assertOk()->json('counts');
     }
 
+    public function test_with_hr_s_manager(): void
+    {
+        $this->sent();
+        $withHr = $this->sent();
+        $this->decide($withHr, $this->manager, true)->assertOk();
+        $done = $this->sent();
+        $this->decide($done, $this->manager, true)->assertOk();
+        $this->decide($done, $this->hrManager, true)->assertOk();
+
+        $this->reader();
+        $this->assertSame([$withHr->id], $this->ids('with_hr=1'));
+        $this->assertSame([], $this->ids('with_hr=1&state=approved'));
+        $this->assertSame(['pending' => 1, 'approved' => 0, 'rejected' => 0, 'withdrawn' => 0], $this->counts('with_hr=1'));
+        $this->assertSame(['pending' => 2, 'approved' => 1, 'rejected' => 0, 'withdrawn' => 0], $this->counts('with_hr=0'));
+        $this->getJson('/api/requests?with_hr=maybe')->assertUnprocessable()->assertJsonValidationErrors('with_hr');
+
+        $this->hrUnit->update(['manager_id' => null]);
+        $this->assertSame([], $this->ids('with_hr=1'));
+    }
+
     public function test_the_page(): void
     {
         $waiting = $this->sent();

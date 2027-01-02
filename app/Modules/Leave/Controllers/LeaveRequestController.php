@@ -6,6 +6,7 @@ namespace App\Modules\Leave\Controllers;
 
 use App\Modules\Attendance\Contracts\ExpectedShifts;
 use App\Modules\Attendance\Support\AttendanceCalendar;
+use App\Modules\Leave\Exports\LeaveExport;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Requests\LeaveRegisterRequest;
 use App\Modules\Leave\Requests\OnLeaveRequest;
@@ -18,12 +19,14 @@ use App\Modules\Leave\Services\LeaveRegister;
 use App\Modules\Leave\Services\LeaveRequestQuery;
 use App\Modules\Leave\Services\OnLeaveRoster;
 use App\Modules\Leave\Services\ReturnToWorkService;
+use App\Shared\Export\ExportDownload;
 use App\Shared\Models\Attachment;
 use App\Shared\Services\AttachmentStore;
 use App\Shared\Support\RequestRowScopes;
 use App\Shared\Traits\ApiRespond;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -50,6 +53,14 @@ class LeaveRequestController extends Controller
             'to'      => $filters['to'],
             'summary' => $page['summary'],
         ]);
+    }
+
+    /**
+     * GET /api/leave/requests/export — the register in Excel.
+     */
+    public function export(LeaveRegisterRequest $request, LeaveExport $export, ExportDownload $download): Response
+    {
+        return $download->send($export->file($request->user(), $request->filters()), $request);
     }
 
     /**
