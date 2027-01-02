@@ -2,7 +2,7 @@
 
 > **Status: approved by the owner (2026-12-31).** ⚙️ The backend's part 1 is built and
 > merged (pull request 38: the requests, تعديل بيانات, طلب عام and HR's own types; §14),
-> and the dashboard's screens for it are built (§15). The certificate, the resignation,
+> and the dashboard's screens for it are built and merged (its pull request 18; §15). The certificate, the resignation,
 > their part of the dashboard, and the app are not.
 > Piece 4 of the HR module's ten. Source of the decisions:
 > [`DECISION_ROUND_HR.md`](../../DECISION_ROUND_HR.md) (H15, H18, H19, H20), and the
