@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\HR\Controllers;
 
 use App\Modules\HR\Exceptions\SeparationException;
+use App\Modules\HR\Exports\EmployeesExport;
 use App\Modules\HR\Models\Employee;
 use App\Modules\HR\Policies\EmployeePolicy;
 use App\Modules\HR\Requests\EmployeeIndexRequest;
@@ -12,10 +13,12 @@ use App\Modules\HR\Requests\EmployeeRequest;
 use App\Modules\HR\Resources\EmployeeResource;
 use App\Modules\HR\Services\EmployeeSeparations;
 use App\Modules\HR\Services\EmployeeService;
+use App\Shared\Export\ExportDownload;
 use App\Shared\Support\RequestRowScopes;
 use App\Shared\Traits\ApiRespond;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 
 /**
@@ -81,6 +84,19 @@ class EmployeeController extends Controller
         return $this->paginated(
             data: EmployeeResource::collection($employees),
             message: 'تم جلب الموظفين.',
+        );
+    }
+
+    /** The list as it stands, all pages of it, in Excel. */
+    public function export(EmployeeIndexRequest $request, EmployeesExport $export, ExportDownload $download): Response
+    {
+        $reader = $request->user();
+
+        return $download->send(
+            $export->file($reader, $request->validated(), $request->validated('sort')),
+            $request,
+            salary: $reader->hasPermission(EmployeeResource::VIEW_SALARY),
+            identity: $reader->hasPermission(EmployeeResource::VIEW_IDENTITY),
         );
     }
 

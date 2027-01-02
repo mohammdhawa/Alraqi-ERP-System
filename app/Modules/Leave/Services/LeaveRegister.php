@@ -14,6 +14,7 @@ use App\Modules\Leave\Models\LeaveType;
 use App\Shared\Support\RequestRowScopes;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 /**
@@ -52,13 +53,38 @@ class LeaveRegister
         $summary = $this->summary((clone $query)->reorder(), $from, $to);
 
         $rows = $query->with(LeaveRequestQuery::renderRelations())->paginate($perPage);
-        $rows->getCollection()->each(function (LeaveRequest $leave) use ($from, $to): void {
+        $this->measure($rows->getCollection(), $from, $to);
+
+        return ['rows' => $rows, 'summary' => $summary];
+    }
+
+    /**
+     * The same register, all pages of it, for the Excel file.
+     *
+     * @param  array<string, mixed>  $filters  validated, with `from` and `to`
+     * @return array{rows: Collection<int, LeaveRequest>, summary: array<string, mixed>}
+     */
+    public function whole(User $user, array $filters): array
+    {
+        $from = (string) $filters['from'];
+        $to = (string) $filters['to'];
+        $query = $this->query($user, $filters, $from, $to);
+
+        $summary = $this->summary((clone $query)->reorder(), $from, $to);
+        $rows = $query->with(['employee', 'type'])->get();
+        $this->measure($rows, $from, $to);
+
+        return ['rows' => $rows, 'summary' => $summary];
+    }
+
+    /** @param  Collection<int, LeaveRequest>  $rows  each given its days inside the window */
+    private function measure(Collection $rows, string $from, string $to): void
+    {
+        foreach ($rows as $leave) {
             [$days, $calendar] = $this->inWindow($leave, $from, $to);
             $leave->setAttribute('days_in_range', $days);
             $leave->setAttribute('calendar_days_in_range', $calendar);
-        });
-
-        return ['rows' => $rows, 'summary' => $summary];
+        }
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Requests\Services;
 
 use App\Modules\Approvals\Support\ApprovalRelations;
+use App\Modules\Approvals\Support\WithHrManager;
 use App\Modules\Auth\Models\User;
 use App\Modules\HR\Models\Employee;
 use App\Modules\Requests\Enums\RequestStatus;
@@ -90,6 +91,7 @@ class RequestPage
             ->matchingPeople(array_intersect_key($filters, ['department_id' => 1, 'search' => 1]));
 
         return AdministrativeRequest::query()->whereIn('employee_id', $people->select('id'))
-            ->when($filters['type_id'] ?? null, static fn (Builder $query, mixed $type) => $query->where('type_id', (int) $type));
+            ->when($filters['type_id'] ?? null, static fn (Builder $query, mixed $type) => $query->where('type_id', (int) $type))
+            ->when(filter_var($filters['with_hr'] ?? false, FILTER_VALIDATE_BOOLEAN), static fn (Builder $query) => $query->whereHas('approval', WithHrManager::apply(...)));
     }
 }

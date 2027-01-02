@@ -6,16 +6,19 @@ namespace App\Modules\HR\Controllers;
 
 use App\Modules\Attendance\Support\AttendanceCalendar;
 use App\Modules\HR\Enums\SeparationReason;
+use App\Modules\HR\Exports\SeparationsExport;
 use App\Modules\HR\Models\EmployeeSeparation;
 use App\Modules\HR\Requests\CancelSeparationRequest;
 use App\Modules\HR\Requests\SeparationsIndexRequest;
 use App\Modules\HR\Requests\UpdateSeparationRequest;
 use App\Modules\HR\Services\EmployeeSeparations;
 use App\Modules\HR\Services\SeparationPage;
+use App\Shared\Export\ExportDownload;
 use App\Shared\Traits\ApiRespond;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 
 /**
@@ -24,6 +27,7 @@ use Illuminate\Routing\Controller;
  * ENDPOINTS (module prefix /api/hr/separations), with hr.separations.manage
  * over the employee:
  *   GET   /                      the page; `counts` obeys every filter but `state`
+ *   GET   /export                the same tab and filters, in Excel
  *   GET   /{separation}          also whoever its approval was sent to, with no permission
  *   PATCH /{separation}          the unit until it is closed, corrections after
  *   POST  /{separation}/cancel
@@ -51,6 +55,14 @@ class SeparationController extends Controller
                 'reasons' => SeparationReason::describeAll(),
             ],
         );
+    }
+
+    /** The tab as it stands, all pages of it, in Excel. */
+    public function export(SeparationsIndexRequest $request, SeparationsExport $export, ExportDownload $download): Response
+    {
+        $filters = $request->validated();
+
+        return $download->send($export->file($request->user(), $filters['state'] ?? 'pending', $filters), $request);
     }
 
     public function show(Request $request, EmployeeSeparation $separation): JsonResponse

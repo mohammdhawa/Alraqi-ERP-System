@@ -24,6 +24,7 @@ class RequestsIndexRequest extends FormRequest
             'state'         => ['sometimes', 'nullable', Rule::in(array_keys(RequestPage::STATES))],
             'type_id'       => ['sometimes', 'nullable', 'integer'],
             'department_id' => ['sometimes', 'nullable', 'integer'],
+            'with_hr'       => ['sometimes', 'nullable', 'boolean'],
             'search'        => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }
@@ -31,7 +32,7 @@ class RequestsIndexRequest extends FormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['state' => 'الحالة', 'type_id' => 'النوع', 'department_id' => 'الوحدة', 'search' => 'البحث'];
+        return ['state' => 'الحالة', 'type_id' => 'النوع', 'department_id' => 'الوحدة', 'with_hr' => 'عند مدير الموارد البشرية', 'search' => 'البحث'];
     }
 
     public function state(): ?RequestStatus

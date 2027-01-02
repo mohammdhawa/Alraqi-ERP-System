@@ -68,6 +68,16 @@ class ContractStatusList
 
     /**
      * @param  list<Row>  $rows
+     * @param  ?string  $state  a tab; all of them without one
+     * @return list<Row>
+     */
+    public static function inState(array $rows, ?string $state): array
+    {
+        return $state === null ? $rows : array_values(array_filter($rows, static fn (array $row): bool => $row['state']->value === $state));
+    }
+
+    /**
+     * @param  list<Row>  $rows
      * @return array{ending: int, ended: int, missing: int, upcoming: int, active: int, all: int}
      */
     public function counts(array $rows): array

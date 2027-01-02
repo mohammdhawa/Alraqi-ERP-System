@@ -96,6 +96,7 @@ final class AuditEventCatalogue
             'employees_import_checked',
             'employees_import_excluded',
             'employees_import_executed',
+            'hr_report_exported',
         ],
     ];
 
@@ -128,6 +129,7 @@ final class AuditEventCatalogue
         'employees_import_checked'      => 'فحص ملف استيراد الموظفين',
         'employees_import_excluded'     => 'استبعاد سطور من استيراد الموظفين',
         'employees_import_executed'     => 'استيراد الموظفين من ملف',
+        'hr_report_exported'            => 'تصدير تقرير إلى Excel',
     ];
 
     /**

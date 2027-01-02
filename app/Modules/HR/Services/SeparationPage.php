@@ -12,6 +12,7 @@ use App\Modules\HR\Resources\SeparationResource;
 use App\Shared\Support\RequestRowScopes;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * The end-of-service page (its design §12, §13): everyone's leavings by state,
@@ -43,19 +44,24 @@ class SeparationPage
     public function rows(User $reader, string $state, array $filters, int $perPage, string $today): LengthAwarePaginator
     {
         if ($state === self::UNRECORDED) {
-            return $this->unrecorded($reader, $filters)
-                ->with(['department', 'jobTitle'])->orderBy('first_name')->orderBy('last_name')->orderBy('id')
-                ->paginate($perPage)->through(SeparationResource::unrecorded(...));
+            return $this->listed($reader, $state, $filters)->paginate($perPage)->through(SeparationResource::unrecorded(...));
         }
 
-        $status = self::STATES[$state];
-        $page = $this->records($reader, $filters)->inState($status)
-            ->with(['employee.department', 'employee.jobTitle', 'employee.pastPeriods'])
-            ->orderBy('last_day', $status->isOpen() ? 'asc' : 'desc')->orderBy('id', $status->isOpen() ? 'asc' : 'desc')
-            ->paginate($perPage);
-        $open = $status->isOpen() ? $this->handover->countsFor($page->pluck('employee_id')->map(intval(...))->all()) : [];
+        $page = $this->listed($reader, $state, $filters)->paginate($perPage);
+        $open = self::STATES[$state]->isOpen() ? $this->handover->countsFor($page->pluck('employee_id')->map(intval(...))->all()) : [];
 
         return $page->through(static fn (EmployeeSeparation $record): array => SeparationResource::row($record, $today, $open[(int) $record->employee_id] ?? null));
+    }
+
+    /**
+     * A tab, all pages of it, for the Excel file.
+     *
+     * @param  Filters  $filters  validated
+     * @return Collection<int, EmployeeSeparation>|Collection<int, Employee> people for `unrecorded`
+     */
+    public function whole(User $reader, string $state, array $filters): Collection
+    {
+        return $this->listed($reader, $state, $filters)->get();
     }
 
     /**
@@ -72,6 +78,26 @@ class SeparationPage
             fn (?SeparationStatus $status): int => $status === null ? $this->unrecorded($reader, $filters)->count() : (int) ($byStatus[$status->value] ?? 0),
             self::STATES,
         );
+    }
+
+    /**
+     * One tab, in the page's order.
+     *
+     * @param  Filters  $filters
+     * @return Builder<EmployeeSeparation>|Builder<Employee>
+     */
+    private function listed(User $reader, string $state, array $filters): Builder
+    {
+        $status = self::STATES[$state];
+        if ($status === null) {
+            return $this->unrecorded($reader, $filters)
+                ->with(['department', 'jobTitle'])->orderBy('first_name')->orderBy('last_name')->orderBy('id');
+        }
+        $order = $status->isOpen() ? 'asc' : 'desc';
+
+        return $this->records($reader, $filters)->inState($status)
+            ->with(['employee.department', 'employee.jobTitle', 'employee.pastPeriods'])
+            ->orderBy('last_day', $order)->orderBy('id', $order);
     }
 
     /**

@@ -1443,6 +1443,7 @@ Both gates behave identically on the list and single endpoints.
 | --- | --- | --- |
 | `GET /api/hr/employees` | `hr.employees.view` | Paginated. Filters + sort below |
 | `POST /api/hr/employees` | `hr.employees.create` | 201 on success — **also creates the employee's account** and returns its temporary password once (below) |
+| `GET /api/hr/employees/export` | `hr.employees.view` | ⚙️ *2027-01-02:* the same list in Excel (§8.12) |
 | `GET /api/hr/employees/{employee}` | `hr.employees.view` | Single resource |
 | `PUT\|PATCH /api/hr/employees/{employee}` | `hr.employees.update` | Partial update |
 | `DELETE /api/hr/employees/{employee}` | `hr.employees.delete` | 200 (**soft** delete; frees the `employee_number`, which becomes `<number>-deleted-<id>`, so a wrong one can be re-added — K2) |
@@ -1483,6 +1484,10 @@ carries **that** permission decides which employees it reaches.
 | `department_id` | int | must exist and not be deleted |
 | `job_title_id` | int | must exist and not be deleted |
 | `activity_type` | int | 1–5. ⚙️ **Gated by `hr.employees.viewSalary` (2026-09-26)** — it is a pay input, and a filter reads it. Without the permission: **422** on `activity_type` (`لا تملك صلاحية التصفية حسب حقول الرواتب ومعاييرها.`). With it over some units only: the rows are limited to those units, as with every other scoped read (see Row scope below) |
+| `with_sub_units` | boolean | ⚙️ *2027-01-02:* with `department_id`, the units under it too. Off when not sent: the pickers ask for one unit |
+| `employed` | boolean | ⚙️ *2027-01-02:* `1` the current employees, نشط and موقوف; `0` is no filter |
+| `employment_type` | int | ⚙️ *2027-01-02:* 1–4 (§8.5) |
+| `hired_from` / `hired_to` | date | ⚙️ *2027-01-02:* `YYYY-MM-DD`, both ends included; one alone is accepted. For someone who came back it is the day they returned |
 | `search` | string | matches any name part or `employee_number` |
 | `has_account` | boolean | ⚙️ *2026-12-01:* `1` only employees with an **active**, not deleted, user account (who can sign in); `0` only those without one (none, disabled, or deleted). Used by the dashboard's pickers for a document's recipient and a reassigned approver, since the server refuses anyone who cannot act. Any other value → 422 «قيمة تصفية الحساب غير صحيحة.» |
 | `sort` | string | `employee_number`, `first_name`, `last_name`, `hire_date`, `created_at`; prefix `-` for descending |
@@ -2497,6 +2502,119 @@ exchanges are closed («أُغلقت بانتهاء خدمة مقدِّم الط
 that fails is tried again the next hour. **A last day that passes with no decision
 closes nothing**, and the account goes on working: HR is told once.
 
+### 8.11 HR's home — لوحة الموارد البشرية
+
+⚙️ **New 2027-01-02.** The numbers HR starts the day from, in one request.
+
+```
+GET /api/hr/home        any of: hr.employees.view · hr.papers.manage · hr.contracts.manage
+                                · hr.separations.manage · hr.requests.view
+```
+
+**403** without all five; `attendance.records.view` or `approvals.view` alone do not open
+it, since every manager holds them. No parameters: it is always today, and the month to date.
+
+```json
+{
+  "as_of": "2027-01-02T10:04:11+03:00", "date": "2027-01-02", "month_from": "2027-01-01",
+  "employees": {
+    "whole_company": true, "total": 246, "suspended": 3, "joined": 4,
+    "table": {
+      "types": [{ "value": 1, "label": "متعاقد" }, { "value": 2, "label": "يحتاج تثبيت" }, { "value": 3, "label": "جماعة" }, { "value": 4, "label": "مثبت" }],
+      "rows": [{ "unit": { "id": 2, "name": "إدارة المشاريع" }, "with_sub_units": true, "linked": true, "counts": [30, 4, 0, 12], "total": 46 }],
+      "totals": { "counts": [140, 20, 6, 80], "total": 246 }
+    },
+    "left": 1, "left_unrecorded": 0
+  },
+  "attendance": { "whole_company": true, "present": 188, "not_yet": 21, "on_leave": 9, "absent": 0,
+                  "last_working_day": { "date": "2026-12-31", "absent": 7 } },
+  "contracts": { "whole_company": true, "ending": 5, "ended": 2, "missing": 11 },
+  "papers": { "whole_company": true, "required_set": true, "missing": 34, "expired": 2, "expiring": 6 },
+  "waiting": { "whole_company": true, "papers": 3, "hr_manager": true, "requests": 2, "leave": 1 }
+}
+```
+
+**A number the reader may not see is absent, never 0.** Each needs the permission of the
+page it opens, and counts only the units that permission covers; a card with no line is
+absent too. `whole_company` is `false` when any of a card's permissions covers some units
+alone: say so, or a part reads as the whole.
+
+| Key | Needs | The list it equals |
+|---|---|---|
+| `employees.total` | `hr.employees.view` | `/api/hr/employees?employed=1` |
+| `employees.suspended` | 〃 | `…?status=2` |
+| `employees.joined` | 〃 | `…?hired_from={month_from}&hired_to={date}` |
+| a row of `table` | 〃 | `…?employed=1&department_id={unit.id}`, with `&with_sub_units=1` when `with_sub_units` |
+| a cell of it | 〃 | the same with `&employment_type={types[i].value}` |
+| `employees.left` | `hr.separations.manage` | `/api/hr/separations?state=closed&from={month_from}&to={date}` |
+| `employees.left_unrecorded` | 〃 | the same with `state=unrecorded` |
+| `attendance.present` | `attendance.records.view` | the daily board's `summary.present` (§14.1) |
+| `attendance.not_yet` | 〃 | `/api/attendance/absent-today?state=not_yet` |
+| `attendance.on_leave` | 〃 | `/api/leave/on-leave` |
+| `attendance.absent` | 〃 | `/api/attendance/absent-today` |
+| `attendance.last_working_day.absent` | 〃 | the same with `date` |
+| `contracts.*` | `hr.contracts.manage` | `/api/hr/contracts?state=…` |
+| `papers.*` | `hr.papers.manage` | `/api/hr/paper-status` (§8.8); people, not papers |
+| `waiting.papers` | 〃 | the papers employees sent (§8.7) |
+| `waiting.requests` | `hr.requests.view` | `/api/requests?with_hr=1` (§24.5) |
+| `waiting.leave` | `approvals.view` | `/api/approvals?subject_type=leave_request&with_hr=1` (§15.7) |
+
+- `table`: one row a division, the unit just under الإدارة العامة. Then the people directly
+  in الإدارة العامة, then those with no unit (`unit: null`). `counts` follows `types`, which
+  gains `{ "value": null, "label": "غير محدد" }` when someone's type is not recorded: that
+  column opens nothing. `linked: false` is a dissolved unit, which the lists refuse.
+- `last_working_day` is the last before today on which the office schedule worked, holidays
+  left out; `null` when the month before had none.
+- `papers.missing` is `null` while no paper is required (`required_set: false`).
+- `waiting.hr_manager: false` is a vacant post: `requests` and `leave` are then `null`.
+
+### 8.12 The Excel files
+
+⚙️ **New 2027-01-02.** Five lists as `.xlsx`. Each takes **the query of its list, as it
+is**, and answers every page of it in the same order; `page` and `per_page` are ignored.
+Whoever may read the list may export it, over the same units.
+
+| | Permission | The file |
+|---|---|---|
+| `GET /api/hr/employees/export` | `hr.employees.view` | `الموظفون-2027-01-02.xlsx` |
+| `GET /api/hr/contracts/export` | `hr.contracts.manage` | `العقود-…`, or `العقود-ينتهي-قريباً-…` with `state` |
+| `GET /api/hr/separations/export` | `hr.separations.manage` | `المغادرون-…` for `state=closed`; otherwise `إنهاء-الخدمة-معتمد-…` and the like. `pending` when not sent, as the page |
+| `GET /api/attendance/report/monthly/export` | `attendance.records.view` | `الدوام-الشهري-{from}-{to}.xlsx` |
+| `GET /api/leave/requests/export` | `leave.requests.view` | `الإجازات-{from}-{to}.xlsx` |
+
+The answer is the file: `200`, `Content-Disposition: attachment`, `Cache-Control: private,
+no-store`. Its name in Arabic is in `filename*`. ⚙️ **A browser on another origin may read that
+header** (`Access-Control-Expose-Headers: Content-Disposition`, on every answer since
+2027-01-02). Save under the name of an `attachment` only: a file sent `inline`, as a document
+is, carries its name in storage (`original.pdf`).
+**An error is the usual JSON** (§1): `422`
+with the list's own messages, `403`. So read the body as a blob, and on an error parse that
+blob. Two sheets, right to left, A4 sideways and one page wide
+(the 49-column employees file prints on up to three pages side by side, with the number and
+the name repeated on each):
+
+- **الملخص**: what it is, its period or the moment it was made, the filters in words, who
+  exported it, the totals. «ضمن الوحدات المسموحة لمُصدِّر الملف.» when that is not the whole
+  company.
+- **The table**: the headings repeat on each printed page, with Excel's filter on them. Dates
+  are dates and numbers are numbers; staff, phone and ID numbers are text. No cell is ever a
+  formula.
+
+**Pay and identity are in the employees file alone.** The `national_id` column needs
+`hr.employees.viewIdentity` and the pay columns `hr.employees.viewSalary`; without them the
+columns are not there. Over some units alone, the other rows say «غير متاح لك». The leave
+file never holds the reason the employee wrote. What a list hides of the reader's own is
+hidden here too.
+
+Each file is on the audit trail (§9.5), **before** it is sent: `hr_report_exported`, with
+`report` (`employees`, `contracts`, `separations`, `attendance_monthly`, `leave`), `filters`,
+`rows`, `with_salary` and `with_identity`. ⚠️ The row is open to whoever reads the audit log's
+values, so it names nobody: `search`, `employee_id` and `employee_ids` are `true` when they
+were used, never what was asked for, and `separations` has no `rows`.
+
+**An employee filtered by id is named on الملخص only within the reader's units.** For any
+other id, one that does not exist included, it says «غير متاح لك».
+
 ---
 
 ## 9. Audit log — سجل التدقيق
@@ -2726,6 +2844,7 @@ instead of looking like something else.
 | `model` | `created`, `updated`, `deleted` |
 | `auth` | `user_logged_in`, `user_logged_out`, `tokens_refreshed`, `all_tokens_revoked`, `refresh_token_replay_detected`, `user_created`, `user_updated`, `user_deleted`, `role_created`, `role_updated`, `role_deleted`, `role_assigned`, `role_unassigned` |
 | `request` | `api_request` |
+| `hr` | HR's own, among them ⚙️ `hr_report_exported` (2027-01-02, §8.12): «تصدير تقرير إلى Excel» |
 
 `refresh_token_replay_detected` is a **security signal**, not routine traffic: a
 rotated refresh token was presented twice, which is either a bug or a stolen
@@ -2908,6 +3027,12 @@ columns and carry no offset at all (§1). Read those as Damascus local.
 | 18zzzxv5| PATCH   | `/api/hr/separations/{separation}` | bearer | `hr.separations.manage` over the employee (§8.10) |
 | 18zzzxv6| POST    | `/api/hr/separations/{separation}/cancel` | bearer | `hr.separations.manage` over the employee (§8.10) |
 | 18zzzxv7| POST    | `/api/hr/employees/{employee}/return` | bearer | `hr.separations.manage` + row scope (§8.10) |
+| 18zzzxv8| GET     | `/api/hr/home` | bearer | any of five; each number its own (§8.11) |
+| 18zzzxv9| GET     | `/api/hr/employees/export` | bearer | `hr.employees.view`; own scope (§8.12) |
+| 18zzzxv10| GET    | `/api/hr/contracts/export` | bearer | `hr.contracts.manage`; own scope (§8.12) |
+| 18zzzxv11| GET    | `/api/hr/separations/export` | bearer | `hr.separations.manage`; own scope (§8.12) |
+| 18zzzxv12| GET    | `/api/attendance/report/monthly/export` | bearer | `attendance.records.view`; own scope (§8.12) |
+| 18zzzxv13| GET    | `/api/leave/requests/export` | bearer | `leave.requests.view`; own scope (§8.12) |
 | 18zzzxw1| GET     | `/api/me/requests` | bearer | any account with an employee (§24.3) |
 | 18zzzxw2| GET     | `/api/me/requests/types` | bearer | the same (§24.1) |
 | 18zzzxw3| POST    | `/api/me/requests` | bearer | the same (§24.2) |
@@ -3570,6 +3695,8 @@ day. `rejected_days` are refusals that became absences — already inside
 flagged check-in whose day has an accepted check-out (parity audit S-2), so it
 agrees with the grid.
 
+⚙️ 2027-01-02: `/report/monthly/export` is the same report in Excel (§8.12).
+
 ### 14.3 One employee's days
 
 ```
@@ -3619,6 +3746,11 @@ with no accepted check-in — a refused check-in is not one — and no approved
 leave over it (unless the config allows attendance during leave). Someone with
 no shift that date is never listed. `sort`: `employee_name`,
 `employee_number`; by name by default.
+
+⚙️ **2027-01-02: `state=not_yet`** lists instead those whose shift that date has begun and
+not ended, with no accepted check-in: so also someone whose check-in was refused (the
+board's `8`), and not someone whose shift has not begun (among the board's `9`). `state=absent`, the default, is
+the list as it was; anything else is a **422**.
 
 ```json
 { "success": true, "data": [ { "employee": { … }, "department": { "id": 2, "name": "إدارة أ" } } ], "meta": { … } }
@@ -3899,6 +4031,10 @@ cancelled); the filters of §15.2; `sort`: `submitted_at`, `decided_at`,
   "can_reassign": true
 }
 ```
+
+⚙️ **2027-01-02: `with_hr=1`** keeps what waits for HR's manager now: undecided, and the turn
+of whoever manages the unit coded as HR today. A step reassigned to someone else is not
+theirs; while the post is vacant the list is empty. The inbox (§15.2) does not take it.
 
 `current_steps` is whose turn it is — empty once decided — so a request stuck
 on an absent approver shows at a glance. A row opens §15.3, where it is
@@ -4327,6 +4463,9 @@ June counts 3 days in June's register. Beside `meta`: `from`, `to`, and a
 ```
 
 `by_type` is ordered by days, most first.
+
+⚙️ 2027-01-02: `/api/leave/requests/export` is the same register in Excel (§8.12), without the
+reason the employee wrote.
 
 ---
 
@@ -8671,7 +8810,8 @@ GET /api/requests        (hr.requests.view, within its units)
 ```
 
 `state` (`pending` when not sent), `type_id`, `department_id` (with the units under
-it), `search` (name or number), `page`, `per_page`. The waiting ones are oldest first, the
+it), `search` (name or number), ⚙️ `with_hr` (2027-01-02: those whose turn is HR's manager's,
+as §15.7; `counts` obeys it), `page`, `per_page`. The waiting ones are oldest first, the
 others newest first. The caller's own are there as any other.
 
 ```json

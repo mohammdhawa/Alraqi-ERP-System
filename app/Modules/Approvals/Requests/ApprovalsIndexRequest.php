@@ -49,6 +49,8 @@ class ApprovalsIndexRequest extends FormRequest
             'statuses'   => ['sometimes', 'array'],
             'statuses.*' => ['integer', Rule::enum(ApprovalStatus::class)],
             'sort'       => ['sometimes', 'string', Rule::in(self::SORTS)],
+            // What waits for HR's manager now. Not one of ApprovalFilters': the personal inbox shares those.
+            'with_hr'    => ['sometimes', 'boolean'],
             ...ApprovalFilters::rules(),
         ];
     }
@@ -65,6 +67,7 @@ class ApprovalsIndexRequest extends FormRequest
             'statuses.*.integer' => 'قيمة الحالة غير صالحة.',
             'statuses.*.enum'    => 'قيمة الحالة غير صالحة.',
             'sort.in'            => 'قيمة الترتيب غير صالحة.',
+            'with_hr.boolean'    => 'قيمة «عند مدير الموارد البشرية» غير صالحة.',
         ] + ApprovalFilters::messages();
     }
 
@@ -84,6 +87,6 @@ class ApprovalsIndexRequest extends FormRequest
      */
     public function filters(): array
     {
-        return array_diff_key($this->validated(), array_flip(['status', 'statuses', 'sort', 'page', 'per_page']));
+        return array_diff_key($this->validated(), array_flip(['status', 'statuses', 'sort', 'with_hr', 'page', 'per_page']));
     }
 }

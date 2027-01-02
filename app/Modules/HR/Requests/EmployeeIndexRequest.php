@@ -6,6 +6,7 @@ namespace App\Modules\HR\Requests;
 
 use App\Modules\HR\Enums\ActivityType;
 use App\Modules\HR\Enums\EmployeeStatus;
+use App\Modules\HR\Enums\EmploymentType;
 use App\Modules\HR\Policies\EmployeePolicy;
 use App\Modules\HR\Resources\EmployeeResource;
 use App\Modules\HR\Services\EmployeeService;
@@ -53,6 +54,13 @@ class EmployeeIndexRequest extends FormRequest
                 Rule::exists('departments', 'id')->whereNull('deleted_at')],
             'job_title_id'  => ['sometimes', 'integer',
                 Rule::exists('job_titles', 'id')->whereNull('deleted_at')],
+            // What is under the unit too. Off by default: the pickers ask for one unit.
+            'with_sub_units'  => ['sometimes', 'boolean'],
+            // نشط and موقوف together, which `status` cannot ask for.
+            'employed'        => ['sometimes', 'boolean'],
+            'employment_type' => ['sometimes', 'integer', Rule::enum(EmploymentType::class)],
+            'hired_from'      => ['sometimes', 'date_format:Y-m-d'],
+            'hired_to'        => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:hired_from'],
             'search'        => ['sometimes', 'string', 'max:255'],
             // 1: only employees with an active user account; 0: only those without.
             'has_account'   => ['sometimes', 'boolean'],
@@ -118,6 +126,12 @@ class EmployeeIndexRequest extends FormRequest
             'job_title_id.exists'  => 'المسمى الوظيفي المحدد غير موجود أو تم حذفه.',
             'sort.in'              => 'حقل الترتيب المحدد غير مدعوم.',
             'has_account.boolean'  => 'قيمة تصفية الحساب غير صحيحة.',
+            'employed.boolean'        => 'قيمة تصفية الحاليين غير صحيحة.',
+            'with_sub_units.boolean'  => 'قيمة شمول ما تحت الوحدة غير صحيحة.',
+            'employment_type.enum'    => 'نوع التوظيف المحدد غير معرّف.',
+            'hired_from.date_format'  => 'تاريخ التعيين (من) يجب أن يكون بالصيغة YYYY-MM-DD.',
+            'hired_to.date_format'    => 'تاريخ التعيين (إلى) يجب أن يكون بالصيغة YYYY-MM-DD.',
+            'hired_to.after_or_equal' => 'تاريخ التعيين (إلى) يجب أن يكون بعد تاريخ البداية أو مساوياً له.',
             ...$this->gatedFilterMessages(),
         ];
     }

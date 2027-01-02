@@ -35,6 +35,8 @@ class AbsentTodayRequest extends FormRequest
     {
         return [
             'date'     => ['sometimes', 'date'],
+            // Those whose shift has ended, or those whose shift is running.
+            'state'    => ['sometimes', Rule::in(['absent', 'not_yet'])],
             ...$this->peopleRules(),
             'sort'     => ['sometimes', 'string', Rule::in(RowSort::values(array_keys(AttendanceReportService::ABSENT_SORTS)))],
             'per_page' => ['sometimes', 'integer'],
@@ -47,6 +49,6 @@ class AbsentTodayRequest extends FormRequest
      */
     public function messages(): array
     {
-        return $this->sharedMessages();
+        return ['state.in' => 'الحالة المطلوبة غير معروفة.'] + $this->sharedMessages();
     }
 }

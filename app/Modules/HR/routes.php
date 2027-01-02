@@ -12,6 +12,7 @@ use App\Modules\HR\Controllers\EmployeePeriodController;
 use App\Modules\HR\Controllers\EmployeeSeparationController;
 use App\Modules\HR\Controllers\EmployeeWarningController;
 use App\Modules\HR\Controllers\FiledDocumentController;
+use App\Modules\HR\Controllers\HrHomeController;
 use App\Modules\HR\Controllers\JobTitleController;
 use App\Modules\HR\Controllers\PaperRequirementController;
 use App\Modules\HR\Controllers\PaperUploadController;
@@ -71,6 +72,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'audit'])->group(function () {
 
+    // ── لوحة الموارد البشرية — the controller asks for one of five permissions ─
+    Route::get('home', HrHomeController::class)->name('hr.home');
+
     // ── دليل المسميات الوظيفية — the governed catalogue ──────────────────
     Route::name('job-titles.')->group(function () {
         Route::get('job-titles', [JobTitleController::class, 'index'])
@@ -119,6 +123,8 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
     // العقود — who needs a decision on their contract (contracts design §10.1).
     Route::get('contracts', [ContractController::class, 'index'])
         ->middleware('permission:hr.contracts.manage')->name('contracts.index');
+    Route::get('contracts/export', [ContractController::class, 'export'])
+        ->middleware('permission:hr.contracts.manage')->name('contracts.export');
 
     // إنهاء الخدمة — over everyone (end-of-service design §12). The service
     // decides whose, since one's own is a 404 for the administrator too.
@@ -127,6 +133,7 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
         Route::get('/{separation}', [SeparationController::class, 'show'])->name('show');
         Route::middleware('permission:hr.separations.manage')->group(function () {
             Route::get('/', [SeparationController::class, 'index'])->name('index');
+            Route::get('/export', [SeparationController::class, 'export'])->name('export');
             Route::patch('/{separation}', [SeparationController::class, 'update'])->name('update');
             Route::post('/{separation}/cancel', [SeparationController::class, 'cancel'])->name('cancel');
         });
@@ -161,6 +168,8 @@ Route::middleware(['auth:sanctum', 'audit'])->group(function () {
     Route::name('employees.')->group(function () {
         Route::get('employees', [EmployeeController::class, 'index'])
             ->middleware('permission:hr.employees.view')->name('index');
+        Route::get('employees/export', [EmployeeController::class, 'export'])
+            ->middleware('permission:hr.employees.view')->name('export');
         Route::post('employees', [EmployeeController::class, 'store'])
             ->middleware('permission:hr.employees.create')->name('store');
 
